@@ -17,6 +17,7 @@
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",
     "@crackastore/gateway": "workspace:*",
+    "@crackastore/shared": "workspace:*",
     "@crackastore/store": "workspace:*",
     "@crackastore/ui": "workspace:*",
     "better-auth": "1.7.29",

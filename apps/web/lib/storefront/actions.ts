@@ -2,8 +2,11 @@
 
 import { changeStock } from "../catalog/inventory";
 import { prisma, withTenant } from "@crackastore/db";
+import { createOrderConfirmationInTx } from "@crackastore/store";
+import { enqueueOrderConfirmationSend } from "@crackastore/shared";
 import { formatMoney } from "@crackastore/ui";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { COURIER_CITIES, matchCity } from "../data/couriers";
@@ -99,7 +102,7 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
   const cityMatch = matchCity(cityInput);
   const phone = `+92 ${phoneDigits.slice(0, 3)} ${phoneDigits.slice(3)}`;
 
-  let created: { id: string; number: number; total: number };
+  let created: { id: string; number: number; total: number; confirmationId: string | null };
   try {
     created = await withTenant(tenant.id, async (tx) => {
       const rows = await loadCartLines(tx, cartId);
@@ -134,6 +137,7 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
         data: {
           tenantId: tenant.id, number, placedAt: now, customerName: name, customerPhone: phone, customerCity: cityMatch ?? cityInput,
           customerAddress: address, cityInput, cityMatch, deliveryFee,
+          source: "website",
           weightGrams: rows.reduce((s, r) => s + r.line.qty * 700, 0),
           lines: {
             create: rows.map(({ product, line, art }) => ({
@@ -157,7 +161,18 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
         await tx.product.update({ where: { id: product.id }, data: { sold30d: { increment: line.qty } } });
       }
       await tx.cart.delete({ where: { id: cartId } });
-      return { id: order.id, number, total: subtotal + deliveryFee };
+
+      const confirmation = await createOrderConfirmationInTx(tx, {
+        tenantId: tenant.id,
+        orderId: order.id,
+      });
+
+      return {
+        id: order.id,
+        number,
+        total: subtotal + deliveryFee,
+        confirmationId: confirmation.ok ? confirmation.confirmation.id : null,
+      };
     });
   } catch (e) {
     if (e instanceof CheckoutError) return { errors: { form: e.message } };
@@ -168,6 +183,18 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
   updateTag(tags.products(tenant.id));
   if (tenant.settings.notifyNewOrder) {
     await notifyOwners(tenant.id, tenant.name, created.number, created.total, name, cityMatch ?? cityInput);
+  }
+  if (created.confirmationId) {
+    const confirmationId = created.confirmationId;
+    const tenantId = tenant.id;
+    after(() => {
+      void enqueueOrderConfirmationSend({ tenantId, confirmationId }).catch((error) => {
+        console.error(
+          `[checkout] order-confirmation enqueue failed order=${created.id}:`,
+          error instanceof Error ? error.message : error,
+        );
+      });
+    });
   }
   redirect(`/orders/${created.id}`);
 }

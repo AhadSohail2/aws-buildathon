@@ -18,6 +18,7 @@
     "@crackastore/gateway": "workspace:*",
     "@crackastore/mcp": "workspace:*",
     "@crackastore/shared": "workspace:*",
+    "@crackastore/store": "workspace:*",
     "pg-boss": "12.40.0",
     "resend": "6.41.0",
     "tsx": "^4"

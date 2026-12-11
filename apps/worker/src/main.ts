@@ -1,12 +1,23 @@
 /**
- * Background worker: courier sync, daily summary, and WhatsApp admin agent.
+ * Background worker: courier sync, daily summary, WhatsApp admin agent,
+ * and website order confirmation (send / reply / 3h–6h sweep).
  * pg-boss keeps its own tables in the `pgboss` schema and connects as the
  * owner; tenant data is read through the RLS-bound app role.
  */
 import "@crackastore/env/load";
 import { PgBoss } from "pg-boss";
-import { WHATSAPP_AGENT_QUEUE, type WhatsAppAgentJob } from "@crackastore/shared";
+import {
+  ORDER_CONFIRMATION_QUEUE,
+  ORDER_CONFIRMATION_SWEEP_QUEUE,
+  WHATSAPP_AGENT_QUEUE,
+  type OrderConfirmationJob,
+  type WhatsAppAgentJob,
+} from "@crackastore/shared";
 import { sendDailySummaries } from "./daily-summary";
+import {
+  processOrderConfirmationJob,
+  runOrderConfirmationSweep,
+} from "./order-confirmation";
 import { syncCouriers } from "./sync";
 import { processWhatsAppAgentJob } from "./whatsapp-agent";
 
@@ -66,8 +77,46 @@ await boss.work(
   },
 );
 
+// Website order confirmation: send + customer reply jobs (serialized per confirmation).
+await boss.createQueue(ORDER_CONFIRMATION_QUEUE);
+await boss.work(
+  ORDER_CONFIRMATION_QUEUE,
+  { batchSize: 1, groupConcurrency: 1 },
+  async (jobs) => {
+    for (const job of jobs) {
+      const data = job.data as OrderConfirmationJob;
+      const started = Date.now();
+      try {
+        await processOrderConfirmationJob(data);
+        console.info(
+          `[worker] order-confirmation job ${job.id} done in ${Date.now() - started} ms` +
+            ` type=${data.type} confirmation=${data.confirmationId}`,
+        );
+      } catch (error) {
+        console.error(
+          `[worker] order-confirmation job ${job.id} failed:` +
+            ` ${error instanceof Error ? error.message : String(error)}`,
+        );
+        throw error;
+      }
+    }
+  },
+);
+
+// Reminders (3h), no-reply (6h), and retry pending/failed sends.
+await boss.createQueue(ORDER_CONFIRMATION_SWEEP_QUEUE);
+await boss.schedule(ORDER_CONFIRMATION_SWEEP_QUEUE, "*/2 * * * *", null, { tz: "Asia/Karachi" });
+await boss.work(ORDER_CONFIRMATION_SWEEP_QUEUE, async () => {
+  const started = Date.now();
+  const r = await runOrderConfirmationSweep();
+  console.info(
+    `[worker] order-confirmation-sweep: ${r.sends} sends, ${r.reminders} reminders, ${r.noReplies} no-replies across ${r.tenants} stores in ${Date.now() - started} ms`,
+  );
+});
+
 // Kick one run on start so a fresh deploy doesn't wait for the next tick.
 await boss.send(QUEUE, {});
+await boss.send(ORDER_CONFIRMATION_SWEEP_QUEUE, {});
 console.info("[worker] started");
 
 const stop = async () => {
