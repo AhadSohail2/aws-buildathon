@@ -2,7 +2,11 @@
 
 import {
   ChevronsUpDown,
+  ClipboardCheck,
+  Factory,
+  FileText,
   House,
+  KeyRound,
   Package,
   Palette,
   Settings,
@@ -30,6 +34,11 @@ export const NAV_ICONS = {
   customers: Users,
   storefront: Palette,
   settings: Settings,
+  /** Supply Chain app. */
+  suppliers: Factory,
+  quotes: FileText,
+  approvals: ClipboardCheck,
+  keys: KeyRound,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIcon = keyof typeof NAV_ICONS;
@@ -60,6 +69,8 @@ export interface SidebarProps {
   /** Account controls (signed-in user, sign out), above the plan meter. */
   account?: ReactNode;
   className?: string;
+  /** Where the logo links (default /admin, the platform admin). */
+  homeHref?: string;
 }
 
 function isActive(pathname: string, item: NavItem) {
@@ -85,13 +96,14 @@ export function Sidebar({
   storeSwitcher,
   account,
   className,
+  homeHref = "/admin",
 }: SidebarProps) {
   return (
     <aside
       data-surface="dark"
       className={cx("flex h-full w-62 shrink-0 flex-col bg-ink px-5 pt-7 pb-6 text-paper", className)}
     >
-      <Link href="/admin" className="self-start rounded-segment px-1.5" aria-label="CrackAStore home">
+      <Link href={homeHref} className="self-start rounded-segment px-1.5" aria-label="CrackAStore home">
         <Logo />
       </Link>
 

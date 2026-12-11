@@ -9,6 +9,7 @@ import {
   type WhatsAppInstance,
 } from "@crackastore/db";
 import { phoneFromRemoteJid, phonesMatch, sendTextMessage } from "@crackastore/gateway";
+import { routeInbound } from "@/lib/gateway/gateway";
 import { enqueueAdminAgentTurn } from "@/lib/whatsapp/agent-queue";
 import { mapEvolutionStateToStatus } from "@/lib/whatsapp/status";
 import { whatsappLog } from "@/lib/whatsapp/logger";
@@ -313,6 +314,28 @@ async function persistInboundOrOutbound(
     fromMe,
     messageId: stored.messageId,
   });
+
+  const isText =
+    messageType === "conversation" ||
+    messageType === "extendedTextMessage" ||
+    messageType === "text" ||
+    messageType === "buttonsResponseMessage" ||
+    messageType === "listResponseMessage";
+
+  // A reply on a chat another app last wrote to (a supplier answering a
+  // quote request, the owner answering an approval) goes to that app, before
+  // the admin agent or the customer auto-reply see it.
+  if (!fromMe && body && isText) {
+    const routed = await routeInbound({
+      tenantId: instance.tenantId,
+      sessionId: stored.sessionId,
+      phone,
+      text: body,
+      messageId: evolutionMessageId,
+      receivedAt: sentAt ?? new Date(),
+    });
+    if (routed) return { saved: true, replied: false };
+  }
 
   // Inbound text: customers get a short polite reply. Admin messages are
   // enqueued for the worker AI agent (per-session serialized via pg-boss).

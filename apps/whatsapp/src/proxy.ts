@@ -1,8 +1,8 @@
 import { appUrl, loginUrl } from "@crackastore/auth/urls";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Evolution calls these with a shared secret, not a session. */
-const PUBLIC_API_PREFIXES = ["/api/webhooks/"];
+/** Evolution and the other apps call these with a shared secret, not a session. */
+const PUBLIC_API_PREFIXES = ["/api/webhooks/", "/api/gateway/"];
 
 /**
  * Optimistic check only (is there a session cookie?). The real check — a
