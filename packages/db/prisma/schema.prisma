@@ -65,6 +65,13 @@ enum ParcelStatus {
   returned
 }
 
+/// Where the order was placed. Storefront checkout stays the default for existing rows.
+enum OrderSource {
+  storefront
+  whatsapp
+  manual
+}
+
 enum EventStatus {
   done
   current
@@ -304,6 +311,8 @@ model Order {
   deliveryFee      Int
   courier          Courier?
   status           ParcelStatus     @default(pending)
+  /// Channel that created the order. Defaults to storefront for checkout and existing rows.
+  source           OrderSource      @default(storefront)
   trackingNo       String?
   weightGrams      Int              @default(500)
   packed           Boolean          @default(false)

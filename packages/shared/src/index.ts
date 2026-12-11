@@ -7,7 +7,7 @@ export type WhatsAppAgentJob = {
   messageId: string;
 };
 
-export type OrderSource = "whatsapp" | "website";
+export type OrderSource = "storefront" | "whatsapp" | "manual";
 
 export type OrderStatus =
   | "pending"
