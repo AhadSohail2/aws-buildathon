@@ -65,6 +65,45 @@ enum ParcelStatus {
   returned
 }
 
+/// Where the order was placed. Website checkouts start WhatsApp confirmation.
+enum OrderSource {
+  website
+  whatsapp
+}
+
+/// Customer WhatsApp confirmation progress (mirrored on Order for list filters).
+enum OrderConfirmationStatus {
+  none
+  pending_send
+  awaiting_reply
+  reminded
+  confirmed
+  needs_admin
+  no_reply
+  cancelled
+  send_failed
+}
+
+/// Language of the customer's latest message in a confirmation thread.
+enum ConfirmationLanguage {
+  en
+  ur
+  roman_ur
+}
+
+enum OrderConfirmationEventType {
+  created
+  sent
+  reminder_sent
+  inbound
+  intent_classified
+  address_updated
+  status_changed
+  escalated
+  admin_notified
+  send_failed
+}
+
 enum EventStatus {
   done
   current
@@ -304,35 +343,97 @@ model InventoryEvent {
 }
 
 model Order {
-  id               String           @id @default(cuid())
-  tenantId         String
-  number           Int
-  placedAt         DateTime         @default(now())
-  customerName     String
-  customerPhone    String
-  customerCity     String
-  customerAddress  String
-  cityInput        String
-  cityMatch        String?
-  deliveryFee      Int
-  courier          Courier?
-  status           ParcelStatus     @default(pending)
-  trackingNo       String?
-  weightGrams      Int              @default(500)
-  packed           Boolean          @default(false)
-  riderName        String?
-  riderPhoneMasked String?
-  eta              DateTime?
+  id                 String                   @id @default(cuid())
+  tenantId           String
+  number             Int
+  placedAt           DateTime                 @default(now())
+  customerName       String
+  customerPhone      String
+  customerCity       String
+  customerAddress    String
+  cityInput          String
+  cityMatch          String?
+  deliveryFee        Int
+  courier            Courier?
+  status             ParcelStatus             @default(pending)
+  trackingNo         String?
+  weightGrams        Int                      @default(500)
+  packed             Boolean                  @default(false)
+  riderName          String?
+  riderPhoneMasked   String?
+  eta                DateTime?
   /// Private note from the store team; never shown to the customer.
-  internalNote     String?
-  lines            OrderLine[]
-  events           ShipmentEvent[]
-  labels           OrderLabelLink[]
+  internalNote       String?
+  /// Checkout channel. Website orders start the WhatsApp confirmation flow.
+  source             OrderSource              @default(website)
+  /// Snapshot of OrderConfirmation.status for stageOf / list filters.
+  confirmationStatus OrderConfirmationStatus  @default(none)
+  lines              OrderLine[]
+  events             ShipmentEvent[]
+  labels             OrderLabelLink[]
+  confirmation       OrderConfirmation?
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
   @@index([tenantId, customerPhone])
+  @@index([tenantId, confirmationStatus])
   @@map("orders")
+}
+
+/// One WhatsApp confirmation thread per order (timers, attention, language).
+model OrderConfirmation {
+  id                   String                  @id @default(cuid())
+  tenantId             String
+  orderId              String                  @unique
+  status               OrderConfirmationStatus @default(pending_send)
+  /// Chat this confirmation is talking on (set after the first outbound send).
+  sessionId            String?
+  lastCustomerLanguage ConfirmationLanguage?
+  escalationReason     String?
+  needsAttention       Boolean                 @default(false)
+  /// When to send the first reminder (typically placedAt + 3h).
+  remindAt             DateTime?
+  /// When silence becomes No reply (typically placedAt + 6h).
+  noReplyAt            DateTime?
+  firstMessageSentAt   DateTime?
+  reminderSentAt       DateTime?
+  lastCustomerReplyAt  DateTime?
+  closedAt             DateTime?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  order                Order                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  session              ChatSession?            @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  events               OrderConfirmationEvent[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, needsAttention])
+  @@index([tenantId, remindAt])
+  @@index([tenantId, noReplyAt])
+  @@index([sessionId])
+  @@map("order_confirmations")
+}
+
+/// Decision history for a confirmation. WhatsApp bodies stay in whatsapp_messages.
+model OrderConfirmationEvent {
+  id             String                      @id @default(cuid())
+  tenantId       String
+  confirmationId String
+  type           OrderConfirmationEventType
+  /// Classified intent when type is intent_classified (confirm, cancel, …).
+  intent         String?
+  /// Short human-readable note (status from→to, address change, escalate reason).
+  note           String?
+  /// Linked WhatsApp message when this event came from or produced one.
+  messageId      String?
+  meta           Json?
+  createdAt      DateTime                    @default(now())
+  confirmation   OrderConfirmation           @relation(fields: [confirmationId], references: [id], onDelete: Cascade)
+  message        Message?                    @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([confirmationId, createdAt])
+  @@index([messageId])
+  @@map("order_confirmation_events")
 }
 
 /// Merchant-defined tags for orders ("VIP", "Gift wrap", "Call first").
@@ -649,6 +750,7 @@ model ChatSession {
   toolCalls       AgentToolCall[]
   pendingAction   AgentPendingAction?
   turns           AgentTurn[]
+  confirmations   OrderConfirmation[]
 
   @@unique([instanceId, remoteJid])
   @@index([tenantId, lastMessageAt])
@@ -657,19 +759,20 @@ model ChatSession {
 }
 
 model Message {
-  id                 String           @id @default(cuid())
-  tenantId           String
-  sessionId          String
-  direction          MessageDirection
-  messageType        String           @default("text")
-  body               String?
-  evolutionMessageId String?
-  fromMe             Boolean          @default(false)
-  rawPayload         Json?
-  sentAt             DateTime?
-  createdAt          DateTime         @default(now())
-  session            ChatSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  agentTurn          AgentTurn?
+  id                   String                   @id @default(cuid())
+  tenantId             String
+  sessionId            String
+  direction            MessageDirection
+  messageType          String                   @default("text")
+  body                 String?
+  evolutionMessageId   String?
+  fromMe               Boolean                  @default(false)
+  rawPayload           Json?
+  sentAt               DateTime?
+  createdAt            DateTime                 @default(now())
+  session              ChatSession              @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  agentTurn            AgentTurn?
+  confirmationEvents   OrderConfirmationEvent[]
 
   @@unique([tenantId, evolutionMessageId])
   @@index([sessionId, createdAt])
