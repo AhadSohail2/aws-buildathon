@@ -9,20 +9,20 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@wapas/database": "workspace:*",
-    "@wapas/shared": "workspace:*",
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "@wapas/database": "*",
+    "@wapas/shared": "*",
+    "next": "16.2.10",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/postcss": "^4.1.8",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.10",
+    "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3"
   }
 }

@@ -16,7 +16,7 @@ Like he can control he business through mere whatsapp (we will implement the evo
 - Social media posting is lowest priority
 
 ## Tech Stack
-- Monorepo (Turborepo + pnpm)
+- Monorepo (Turborepo + npm workspaces)
 - Latest Next.js (App Router)
 - Neon PostgreSQL
 - Prisma

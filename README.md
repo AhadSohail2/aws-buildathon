@@ -10,7 +10,7 @@ Wapas is a central commerce system for products, orders, customers, and inventor
 
 ## Stack
 
-- Turborepo + pnpm workspaces
+- Turborepo + npm workspaces
 - Next.js App Router (`apps/dashboard`)
 - Neon PostgreSQL
 - Prisma (`packages/database`)
@@ -28,7 +28,7 @@ packages/shared      Shared types and helpers
 ## Prerequisites
 
 - Node.js 22.12+ (Node 24 works)
-- pnpm 9+
+- npm 10+
 - A Neon PostgreSQL project
 
 ## Local setup
@@ -36,7 +36,7 @@ packages/shared      Shared types and helpers
 1. Install dependencies:
 
 ```bash
-pnpm install
+npm install
 ```
 
 2. Copy env and fill in Neon + auth values:
@@ -54,21 +54,21 @@ Set:
 3. Generate Prisma Client:
 
 ```bash
-pnpm db:generate
+npm run db:generate
 ```
 
 4. Push or migrate the schema to Neon:
 
 ```bash
-pnpm db:push
+npm run db:push
 # or
-pnpm db:migrate
+npm run db:migrate
 ```
 
 5. Start the dashboard:
 
 ```bash
-pnpm dev
+npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) and sign in with the credentials from `.env`.
@@ -79,7 +79,7 @@ Open [http://localhost:3000](http://localhost:3000) and sign in with the credent
 
 Included:
 
-- Monorepo with Turborepo + pnpm
+- Monorepo with Turborepo + npm workspaces
 - Core Prisma schema (User, Store, Product, ProductVariant, Customer, Order, OrderItem, Supplier)
 - Shared Prisma client export from `@wapas/database`
 - Dashboard shell with sidebar navigation
