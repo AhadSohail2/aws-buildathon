@@ -39,7 +39,3 @@ backups/
 *.pem
 *.log
 .neon
-
-# old standalone copies (moved into apps/ and packages/; delete once you've checked the move)
-/karobar/
-/supply-chain/
