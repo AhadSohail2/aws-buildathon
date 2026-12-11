@@ -33,8 +33,19 @@ async function tenantTx<T>(fn: (tx: Tx, tenantId: string) => Promise<T>) {
   return withTenant(tenant.id, (tx) => fn(tx, tenant.id));
 }
 
-const stageOfRow = (o: { status: string; packed: boolean }): OrderStage =>
-  o.status === "pending" ? (o.packed ? "packed" : "to_confirm") : (o.status as OrderStage);
+const stageOfRow = (o: {
+  status: string;
+  packed: boolean;
+  confirmationStatus?: string;
+}): OrderStage => {
+  if (o.status === "pending") {
+    if (o.packed) return "packed";
+    if (o.confirmationStatus === "confirmed") return "confirmed";
+    if (o.confirmationStatus === "no_reply") return "no_reply";
+    return "to_confirm";
+  }
+  return o.status as OrderStage;
+};
 
 const cleanNumbers = (numbers: number[]) => [...new Set(numbers.filter((n) => Number.isInteger(n) && n > 0))].slice(0, MAX_BULK);
 
@@ -98,7 +109,9 @@ async function setParcelStageInTx(tx: Tx, tenantId: string, orderId: string, cou
 export async function changeOrderStatus(number: number, to: OrderStage): Promise<ActionResult> {
   if (!Number.isInteger(number) || !isOrderStage(to)) return { ok: false, error: "Unknown status" };
 
-  const current = await tenantTx((tx) => tx.order.findFirst({ where: { number }, select: { status: true, packed: true } }));
+  const current = await tenantTx((tx) =>
+    tx.order.findFirst({ where: { number }, select: { status: true, packed: true, confirmationStatus: true } }),
+  );
   if (!current) return { ok: false, error: "Order not found" };
   const from = stageOfRow(current);
   if (!canMove(from, to)) return { ok: false, error: `Can’t go from “${STAGE_META[from].label}” to “${STAGE_META[to].label}”.` };
@@ -124,10 +137,29 @@ export async function changeOrderStatus(number: number, to: OrderStage): Promise
   if (to === "to_confirm") {
     await tenantTx(async (tx) => {
       const o = await tx.order.findFirstOrThrow({ where: { number } });
-      await tx.order.update({ where: { id: o.id }, data: { packed: false } });
+      await tx.order.update({
+        where: { id: o.id },
+        data: { packed: false, confirmationStatus: "none" },
+      });
       await tx.shipmentEvent.updateMany({ where: { orderId: o.id, title: { startsWith: "Packed" } }, data: { status: "current", at: null } });
     });
     return { ok: true, message: "Moved back to “To confirm”." };
+  }
+  if (to === "confirmed" || to === "no_reply") {
+    const r = await tenantTx(async (tx) => {
+      const o = await tx.order.findFirst({ where: { number } });
+      if (!o) return { ok: false as const, error: "Order not found" };
+      if (o.status !== "pending" || o.packed) {
+        return { ok: false as const, error: "Only unpacked pending orders can change confirmation stage" };
+      }
+      await tx.order.update({
+        where: { id: o.id },
+        data: { confirmationStatus: to },
+      });
+      return { ok: true as const };
+    });
+    if (!r.ok) return r;
+    return { ok: true, message: `Marked ${STAGE_META[to].label.toLowerCase()}.` };
   }
 
   await tenantTx(async (tx, tenantId) => {
@@ -152,7 +184,12 @@ export async function bulkOrderAction(numbers: number[], op: BulkOp): Promise<Bu
   const result: BulkResult = { done: [], skipped: [] };
   if (!list.length || !["pack", "book", "cancel"].includes(op)) return result;
 
-  const rows = await tenantTx((tx) => tx.order.findMany({ where: { number: { in: list } }, select: { number: true, status: true, packed: true } }));
+  const rows = await tenantTx((tx) =>
+    tx.order.findMany({
+      where: { number: { in: list } },
+      select: { number: true, status: true, packed: true, confirmationStatus: true },
+    }),
+  );
   const stageOf = new Map(rows.map((r) => [r.number, stageOfRow(r)]));
   const target: OrderStage = op === "pack" ? "packed" : op === "book" ? "booked" : "cancelled";
   const eligible: number[] = [];

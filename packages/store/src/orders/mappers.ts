@@ -48,6 +48,7 @@ export function toOrder(o: DbOrder): Order {
     cityInput: o.cityInput,
     cityMatch: o.cityMatch,
     packed: o.packed,
+    confirmationStatus: o.confirmationStatus,
     rider: o.riderName ? { name: o.riderName, phoneMasked: o.riderPhoneMasked ?? "" } : undefined,
     events: o.events.map((e) => ({
       id: e.id,

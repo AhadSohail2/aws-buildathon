@@ -245,11 +245,25 @@ export function createPrismaRepository(tenant: Tenant): Repository {
         where: { productId },
         orderBy: { order: { placedAt: "desc" } },
         take,
-        select: { qty: true, variant: true, order: { select: { number: true, placedAt: true, customerName: true, status: true, packed: true } } },
+        select: {
+          qty: true,
+          variant: true,
+          order: {
+            select: {
+              number: true,
+              placedAt: true,
+              customerName: true,
+              status: true,
+              packed: true,
+              confirmationStatus: true,
+            },
+          },
+        },
       });
       return lines.map((l) => ({
         number: l.order.number, placedAt: l.order.placedAt.toISOString(), customer: l.order.customerName,
         qty: l.qty, variant: l.variant, status: l.order.status, packed: l.order.packed,
+        confirmationStatus: l.order.confirmationStatus,
       }));
     }),
     getProductBySlug: (slug) => run(async (tx) => {

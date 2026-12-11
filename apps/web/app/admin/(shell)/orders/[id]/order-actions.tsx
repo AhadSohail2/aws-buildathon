@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { changeOrderStatus } from "@/lib/admin/order-actions";
 import { NEXT_STAGES, STAGE_META, type OrderStage } from "@/lib/orders/status";
 
-const BEFORE_COURIER: OrderStage[] = ["to_confirm", "packed", "cancelled"];
+const BEFORE_COURIER: OrderStage[] = ["to_confirm", "confirmed", "no_reply", "packed", "cancelled"];
 
 /**
  * The obvious next step as a button (confirm, then book), plus every other

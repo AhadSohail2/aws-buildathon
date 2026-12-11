@@ -2,11 +2,13 @@ import type { PillTone } from "@crackastore/ui";
 import type { Order } from "../data/types";
 
 /**
- * Where an order is in its life, as the merchant sees it. "pending" splits in
- * two: waiting for the store to confirm, and packed (ready to ship).
+ * Where an order is in its life, as the merchant sees it. While pending and
+ * unpacked, confirmationStatus splits To confirm / Confirmed / No reply.
  */
 export type OrderStage =
   | "to_confirm"
+  | "confirmed"
+  | "no_reply"
   | "packed"
   | "booked"
   | "picked_up"
@@ -17,10 +19,15 @@ export type OrderStage =
   | "returned"
   | "cancelled";
 
-export type ParcelStage = Exclude<OrderStage, "to_confirm" | "packed" | "cancelled">;
+export type ParcelStage = Exclude<
+  OrderStage,
+  "to_confirm" | "confirmed" | "no_reply" | "packed" | "cancelled"
+>;
 
 export const STAGE_META: Record<OrderStage, { label: string; tone: PillTone; /** Wording in the "Change status" menu. */ action: string }> = {
   to_confirm: { label: "To confirm", tone: "gold", action: "Back to “To confirm”" },
+  confirmed: { label: "Confirmed", tone: "green", action: "Mark customer confirmed" },
+  no_reply: { label: "No reply", tone: "red", action: "Mark no reply" },
   packed: { label: "Packed · ready to ship", tone: "blue", action: "Confirm & mark packed" },
   booked: { label: "Booked", tone: "neutral", action: "Book with courier" },
   picked_up: { label: "Picked up", tone: "blue", action: "Mark picked up" },
@@ -38,7 +45,9 @@ export const STAGE_META: Record<OrderStage, { label: string; tone: PillTone; /**
  * still become returned (refused later, exchange); returned and cancelled are final.
  */
 export const NEXT_STAGES: Record<OrderStage, OrderStage[]> = {
-  to_confirm: ["packed", "cancelled"],
+  to_confirm: ["confirmed", "no_reply", "packed", "cancelled"],
+  confirmed: ["packed", "to_confirm", "cancelled"],
+  no_reply: ["confirmed", "packed", "to_confirm", "cancelled"],
   packed: ["booked", "to_confirm", "cancelled"],
   booked: ["picked_up", "in_transit", "out_for_delivery", "delivered", "attempt_failed", "returned", "cancelled"],
   picked_up: ["in_transit", "out_for_delivery", "delivered", "attempt_failed", "returned"],
@@ -54,8 +63,13 @@ export const ORDER_STAGES = Object.keys(STAGE_META) as OrderStage[];
 
 export const isOrderStage = (s: unknown): s is OrderStage => typeof s === "string" && s in STAGE_META;
 
-export function stageOf(o: Pick<Order, "status" | "packed">): OrderStage {
-  if (o.status === "pending") return o.packed ? "packed" : "to_confirm";
+export function stageOf(o: Pick<Order, "status" | "packed" | "confirmationStatus">): OrderStage {
+  if (o.status === "pending") {
+    if (o.packed) return "packed";
+    if (o.confirmationStatus === "confirmed") return "confirmed";
+    if (o.confirmationStatus === "no_reply") return "no_reply";
+    return "to_confirm";
+  }
   return o.status;
 }
 
@@ -94,11 +108,23 @@ export function upcomingAfter(stage: ParcelStage): string[] {
 // ------------------------------------------------------------ list views
 
 /** Tabs on the orders list. */
-export type OrderView = "all" | "to_confirm" | "ready" | "shipping" | "problems" | "delivered" | "returned" | "cancelled";
+export type OrderView =
+  | "all"
+  | "to_confirm"
+  | "confirmed"
+  | "no_reply"
+  | "ready"
+  | "shipping"
+  | "problems"
+  | "delivered"
+  | "returned"
+  | "cancelled";
 
 export const ORDER_VIEWS: Array<{ id: OrderView; label: string }> = [
   { id: "all", label: "All" },
   { id: "to_confirm", label: "To confirm" },
+  { id: "confirmed", label: "Confirmed" },
+  { id: "no_reply", label: "No reply" },
   { id: "ready", label: "Ready to ship" },
   { id: "shipping", label: "With courier" },
   { id: "problems", label: "Attempt failed" },

@@ -8,7 +8,19 @@ const COURIERS: CourierId[] = ["postex", "tcs", "leopards", "trax"];
 
 /** Prisma condition for one merchant-facing stage. */
 export function stageWhere(stage: OrderStage): Prisma.OrderWhereInput {
-  if (stage === "to_confirm") return { status: "pending", packed: false };
+  if (stage === "to_confirm") {
+    return {
+      status: "pending",
+      packed: false,
+      confirmationStatus: { notIn: ["confirmed", "no_reply"] },
+    };
+  }
+  if (stage === "confirmed") {
+    return { status: "pending", packed: false, confirmationStatus: "confirmed" };
+  }
+  if (stage === "no_reply") {
+    return { status: "pending", packed: false, confirmationStatus: "no_reply" };
+  }
   if (stage === "packed") return { status: "pending", packed: true };
   return { status: stage };
 }

@@ -2,18 +2,31 @@ import { describe, expect, it } from "vitest";
 import { NEXT_STAGES, ORDER_STAGES, VIEW_STAGES, canMove, stageOf, upcomingAfter } from "./status";
 
 describe("order stages", () => {
-  it("splits pending into to-confirm and packed", () => {
-    expect(stageOf({ status: "pending", packed: false })).toBe("to_confirm");
-    expect(stageOf({ status: "pending", packed: true })).toBe("packed");
-    expect(stageOf({ status: "in_transit", packed: true })).toBe("in_transit");
+  it("splits pending by packed and confirmation status", () => {
+    expect(stageOf({ status: "pending", packed: false, confirmationStatus: "none" })).toBe("to_confirm");
+    expect(stageOf({ status: "pending", packed: false, confirmationStatus: "awaiting_reply" })).toBe("to_confirm");
+    expect(stageOf({ status: "pending", packed: false, confirmationStatus: "confirmed" })).toBe("confirmed");
+    expect(stageOf({ status: "pending", packed: false, confirmationStatus: "no_reply" })).toBe("no_reply");
+    expect(stageOf({ status: "pending", packed: true, confirmationStatus: "confirmed" })).toBe("packed");
+    expect(stageOf({ status: "in_transit", packed: true, confirmationStatus: "confirmed" })).toBe("in_transit");
   });
 
   it("only books packed orders and only cancels before pickup", () => {
     expect(canMove("to_confirm", "booked")).toBe(false);
+    expect(canMove("confirmed", "booked")).toBe(false);
+    expect(canMove("no_reply", "booked")).toBe(false);
     expect(canMove("packed", "booked")).toBe(true);
     expect(canMove("booked", "cancelled")).toBe(true);
     expect(canMove("picked_up", "cancelled")).toBe(false);
     expect(canMove("delivered", "cancelled")).toBe(false);
+  });
+
+  it("allows customer confirmation stages before packing", () => {
+    expect(canMove("to_confirm", "confirmed")).toBe(true);
+    expect(canMove("to_confirm", "no_reply")).toBe(true);
+    expect(canMove("confirmed", "packed")).toBe(true);
+    expect(canMove("no_reply", "packed")).toBe(true);
+    expect(canMove("no_reply", "confirmed")).toBe(true);
   });
 
   it("treats returned and cancelled as final, delivered can still be returned", () => {
@@ -26,6 +39,8 @@ describe("order stages", () => {
     const courierStages = ["picked_up", "in_transit", "out_for_delivery", "attempt_failed", "delivered", "returned"] as const;
     for (const from of courierStages) {
       expect(NEXT_STAGES[from]).not.toContain("to_confirm");
+      expect(NEXT_STAGES[from]).not.toContain("confirmed");
+      expect(NEXT_STAGES[from]).not.toContain("no_reply");
       expect(NEXT_STAGES[from]).not.toContain("packed");
       expect(NEXT_STAGES[from]).not.toContain("booked");
     }
