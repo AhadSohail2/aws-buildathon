@@ -47,3 +47,26 @@ export {
   runListLowStock,
 } from "./tools/reads";
 export { runConfirmAndPack, runBookParcels, runSendWhatsapp } from "./tools/writes";
+export {
+  detectCustomerLanguage,
+  resolveReplyLanguage,
+  matchConfirmationPhrase,
+  classifyCustomerReply,
+  buildInitialConfirmationMessage,
+  buildReminderMessage,
+  buildConfirmedMessage,
+  buildCancelledMessage,
+  buildEscalationCustomerMessage,
+  buildAddressUpdatedMessage,
+  buildQuestionAnswer,
+  buildAdminEscalationMessage,
+  buildAdminNoReplyMessage,
+  buildMerchantCancelledCustomerMessage,
+  type CustomerLanguage,
+  type PhraseIntent,
+  type CustomerReplyIntent,
+  type ClassifySource,
+  type ClassifyCustomerReplyResult,
+  type OrderMessageContext,
+  type QuestionTopic,
+} from "./order-confirmation";
