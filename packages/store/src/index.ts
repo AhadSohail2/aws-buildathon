@@ -1,13 +1,50 @@
-export { normalisePkMobile } from "./phone";
+export { normalisePkMobile, toWhatsAppDigits, phonesEqual } from "./phone";
 export { startOfToday, iso } from "./time";
 export { fromJson, toJson } from "./json";
 export { AUTO_COURIER_BY_CITY, COURIER_CITIES } from "./courier-routing";
 export { stockState } from "./stock";
+export { adjustStock } from "./inventory";
 export { stageOf, VIEW_STAGES } from "./orders/stages";
 export { stageWhere, viewWhere, rangeStart, searchWhere, orderWhere } from "./orders/filter";
 export { findOrders, toOrder, orderTotal, type DbOrder } from "./orders/mappers";
 export { packOrder } from "./orders/pack";
 export { bookParcelsForStore } from "./orders/book";
+export { cancelPendingOrder, cancelPendingOrderInTx } from "./orders/cancel";
+export {
+  createOrderConfirmation,
+  createOrderConfirmationInTx,
+  markConfirmationSent,
+  markConfirmationSentInTx,
+  markConfirmationSendFailed,
+  markConfirmationSendFailedInTx,
+  confirmCustomerOrder,
+  confirmCustomerOrderInTx,
+  cancelOrderFromConfirmation,
+  cancelOrderFromConfirmationInTx,
+  updateConfirmationAddress,
+  updateConfirmationAddressInTx,
+  escalateConfirmation,
+  escalateConfirmationInTx,
+  recordConfirmationReply,
+  recordConfirmationReplyInTx,
+  markReminderSent,
+  markReminderSentInTx,
+  markNoReply,
+  markNoReplyInTx,
+  markAdminNotifiedInTx,
+  getConfirmationForOrder,
+  confirmationMessageAlreadyHandled,
+  findOpenConfirmationForPhone,
+  listConfirmationsDueForReminder,
+  listConfirmationsDueForNoReply,
+  listConfirmationsPendingSend,
+  recordIntentClassifiedInTx,
+  silenceDeadlines,
+  OPEN_CONFIRMATION_STATUSES,
+  REMIND_AFTER_MS,
+  NO_REPLY_AFTER_MS,
+  SEND_RETRY_WINDOW_MS,
+} from "./orders/confirmation";
 export {
   listOrders,
   listOrdersTx,
@@ -47,3 +84,5 @@ export type {
   BookResult,
   PackResult,
 } from "./types";
+export type { CancelPendingResult, CancelledBy } from "./orders/cancel";
+export type { ConfirmationResult } from "./orders/confirmation";

@@ -3,6 +3,7 @@
 import { withTenant, type Tx } from "@crackastore/db";
 import { decryptSecret } from "@crackastore/db/crypto";
 import { COURIER_NAMES, createAdapter, CourierError, type CourierId } from "@crackastore/couriers";
+import { cancelPendingOrderInTx } from "@crackastore/store";
 import { updateTag } from "next/cache";
 import { changeStock } from "../catalog/inventory";
 import { getAdminContext } from "../data/tenant";
@@ -52,17 +53,22 @@ const cleanNumbers = (numbers: number[]) => [...new Set(numbers.filter((n) => Nu
 // ------------------------------------------------------------ status
 
 /**
- * Cancel an order: before booking it's local; once booked (not yet picked up)
- * the booking is cancelled with the courier first. Stock goes back either way.
+ * Cancel an order: pending uses the shared store cancel (restock + confirmation
+ * close). Booked parcels cancel with the courier first, then restock locally.
  */
 async function cancelInTx(tx: Tx, number: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const o = await tx.order.findFirst({ where: { number }, include: { lines: true } });
   if (!o) return { ok: false, error: "Order not found" };
-  if (o.status !== "pending" && o.status !== "booked") {
+  if (o.status === "pending") {
+    const r = await cancelPendingOrderInTx(tx, { number, cancelledBy: "store" });
+    return r.ok ? { ok: true } : r;
+  }
+  if (o.status !== "booked") {
     return { ok: false, error: "The courier has the parcel. Ask them to return it, then mark it returned." };
   }
+
   let note: string | null = null;
-  if (o.status === "booked" && o.courier && o.trackingNo) {
+  if (o.courier && o.trackingNo) {
     const acc = await tx.courierAccount.findFirst({ where: { courier: o.courier, connected: true } });
     if (!acc?.keyCiphertext) return { ok: false, error: `Reconnect ${COURIER_NAMES[o.courier]} to cancel this booking.` };
     try {
@@ -77,12 +83,37 @@ async function cancelInTx(tx: Tx, number: number): Promise<{ ok: true } | { ok: 
     await changeStock(tx, { tenantId: o.tenantId, productId: l.productId, delta: l.qty, reason: "cancelled", orderNumber: o.number });
     await tx.product.updateMany({ where: { id: l.productId, sold30d: { gte: l.qty } }, data: { sold30d: { decrement: l.qty } } });
   }
-  await tx.order.update({ where: { id: o.id }, data: { status: "cancelled", packed: false, eta: null } });
+  await tx.order.update({
+    where: { id: o.id },
+    data: { status: "cancelled", packed: false, eta: null, confirmationStatus: "cancelled" },
+  });
   await tx.shipmentEvent.deleteMany({ where: { orderId: o.id, status: { in: ["current", "upcoming"] } } });
   const position = await tx.shipmentEvent.count({ where: { orderId: o.id } });
   await tx.shipmentEvent.create({
     data: { tenantId: o.tenantId, orderId: o.id, position, title: "Cancelled by the store", at: new Date(), note, status: "done" },
   });
+  const confirmation = await tx.orderConfirmation.findUnique({ where: { orderId: o.id } });
+  if (confirmation && confirmation.status !== "cancelled") {
+    await tx.orderConfirmation.update({
+      where: { id: confirmation.id },
+      data: {
+        status: "cancelled",
+        needsAttention: false,
+        remindAt: null,
+        noReplyAt: null,
+        closedAt: new Date(),
+      },
+    });
+    await tx.orderConfirmationEvent.create({
+      data: {
+        tenantId: o.tenantId,
+        confirmationId: confirmation.id,
+        type: "status_changed",
+        note: "Store cancelled the order",
+        meta: { from: confirmation.status, to: "cancelled" },
+      },
+    });
+  }
   return { ok: true };
 }
 
