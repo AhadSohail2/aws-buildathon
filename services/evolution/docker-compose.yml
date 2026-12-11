@@ -24,7 +24,7 @@ services:
       LANGUAGE: en
 
       DATABASE_PROVIDER: postgresql
-      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER:-evolution}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}:${POSTGRES_DB:-evolution}@evolution-postgres:5432/${POSTGRES_DB:-evolution}?schema=public
+      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER:-evolution}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@evolution-postgres:5432/${POSTGRES_DB:-evolution}?schema=public
       DATABASE_CONNECTION_CLIENT_NAME: wapas_evolution
       DATABASE_SAVE_DATA_INSTANCE: "true"
       DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
