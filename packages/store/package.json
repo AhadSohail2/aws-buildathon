@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./stages": "./src/orders/stages.ts",
-    "./phone": "./src/phone.ts"
+    "./phone": "./src/phone.ts",
+    "./stock-state": "./src/stock-state.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

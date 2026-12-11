@@ -1,10 +1,9 @@
 import { withTenant, type Prisma, type Tx } from "@crackastore/db";
-import type { StockProduct, StockState } from "./types";
+import type { StockProduct } from "./types";
 
-export function stockState(p: { stock: number; lowStockAt: number }): StockState {
-  if (p.stock <= 0) return "out";
-  return p.stock <= p.lowStockAt ? "low" : "ok";
-}
+import { stockState } from "./stock-state";
+
+export { stockState };
 
 function productSearchWhere(tx: Tx, q?: string, view?: "low" | "out"): Prisma.ProductWhereInput {
   const and: Prisma.ProductWhereInput[] = [];

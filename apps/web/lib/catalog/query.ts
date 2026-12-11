@@ -58,4 +58,5 @@ export function productsHref(query: ProductsQuery, patch: Partial<ProductsQuery>
 
 export const hasProductFilters = (q: ProductsQuery) => Boolean(q.q || q.collection);
 
-export { stockState } from "@crackastore/store";
+// The browser-safe subpath: the package root also pulls in the database client.
+export { stockState } from "@crackastore/store/stock-state";
