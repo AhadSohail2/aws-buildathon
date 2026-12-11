@@ -3,10 +3,16 @@
 import { resolveCname } from "node:dns/promises";
 import { prisma, withTenant, type Tx } from "@crackastore/db";
 import { decryptSecret, encryptSecret } from "@crackastore/db/crypto";
-import { COURIER_NAMES, createAdapter, CourierError, type CourierId } from "@crackastore/couriers";
+import { COURIER_NAMES, createAdapter, type CourierId } from "@crackastore/couriers";
+import {
+  AUTO_COURIER_BY_CITY,
+  bookParcelsForStore,
+  packOrder,
+  type BookResult,
+} from "@crackastore/store";
 import { updateTag } from "next/cache";
 import { STORES_CNAME_TARGET } from "../config";
-import { AUTO_COURIER_BY_CITY, COURIER_CITIES } from "../data/couriers";
+import { COURIER_CITIES } from "../data/couriers";
 import { getAdminContext } from "../data/tenant";
 import { tags } from "../storefront/data";
 
@@ -26,56 +32,14 @@ async function credsFor(tx: Tx, courier: CourierId) {
   return { apiKey: decryptSecret(acc.keyCiphertext), account: acc.secondValue ?? undefined };
 }
 
-// ------------------------------------------------------------- dispatch
+export type { BookResult };
 
-export interface BookResult {
-  booked: Array<{ number: number; courier: CourierId; trackingNo: string }>;
-  failed: Array<{ number: number; error: string }>;
-}
+// ------------------------------------------------------------- dispatch
 
 /** Book packed orders with their (auto-picked) courier. */
 export async function bookParcels(numbers: number[]): Promise<BookResult> {
-  const list = [...new Set(numbers.filter(Number.isInteger))].slice(0, 100);
-  return tenantTx(async (tx, tenantId) => {
-    const orders = await tx.order.findMany({ where: { number: { in: list }, status: "pending", packed: true }, include: { lines: true } });
-    const result: BookResult = { booked: [], failed: [] };
-    for (const number of list) {
-      const o = orders.find((x) => x.number === number);
-      if (!o) { result.failed.push({ number, error: "Not ready to ship" }); continue; }
-      if (!o.cityMatch) { result.failed.push({ number, error: "City needs a fix" }); continue; }
-      const courier = o.courier ?? AUTO_COURIER_BY_CITY[o.cityMatch];
-      if (!courier) { result.failed.push({ number, error: "No courier covers this city" }); continue; }
-      const creds = await credsFor(tx, courier);
-      if (!creds) { result.failed.push({ number, error: `${COURIER_NAMES[courier]} is not connected` }); continue; }
-      try {
-        const cod = o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0) + o.deliveryFee;
-        const { trackingNo } = await createAdapter(courier).book(
-          {
-            orderRef: String(o.number), codAmount: cod, weightGrams: o.weightGrams,
-            pieces: o.lines.reduce((s, l) => s + l.qty, 0),
-            customer: { name: o.customerName, phone: o.customerPhone, address: o.customerAddress, city: o.cityMatch },
-          },
-          creds,
-        );
-        const now = new Date();
-        await tx.order.update({ where: { id: o.id }, data: { courier, status: "booked", trackingNo } });
-        await tx.shipmentEvent.deleteMany({ where: { orderId: o.id, status: "upcoming" } });
-        await tx.shipmentEvent.updateMany({ where: { orderId: o.id, status: "current" }, data: { status: "done", at: now } });
-        const position = await tx.shipmentEvent.count({ where: { orderId: o.id } });
-        await tx.shipmentEvent.createMany({
-          data: [
-            { tenantId, orderId: o.id, position, title: `Handed to ${COURIER_NAMES[courier]}`, at: now, note: "label printed", status: "current" },
-            { tenantId, orderId: o.id, position: position + 1, title: "Out for delivery", status: "upcoming" },
-            { tenantId, orderId: o.id, position: position + 2, title: "Delivered", status: "upcoming" },
-          ],
-        });
-        result.booked.push({ number, courier, trackingNo });
-      } catch (e) {
-        result.failed.push({ number, error: e instanceof CourierError ? e.message : "Courier did not respond" });
-      }
-    }
-    return result;
-  });
+  const { tenant } = await getAdminContext();
+  return bookParcelsForStore(tenant.id, numbers);
 }
 
 /** Set the courier city for an order whose city didn't match, and remember the mapping. */
@@ -123,20 +87,13 @@ export async function recordScan(number: number, handoverCourier: CourierId): Pr
  * "book automatically" on, the parcel is booked straight away.
  */
 export async function confirmOrder(number: number): Promise<{ packed: boolean; booked?: string; error?: string }> {
-  const { autoBook } = await tenantTx(async (tx) => {
-    const o = await tx.order.findFirst({ where: { number, status: "pending" } });
-    if (!o) throw new Error("Order not waiting for confirmation");
-    if (!o.packed) {
-      await tx.order.update({ where: { id: o.id }, data: { packed: true } });
-      await tx.shipmentEvent.updateMany({ where: { orderId: o.id, title: { startsWith: "Packed" } }, data: { status: "done", at: new Date() } });
-    }
-    const courier = o.courier ?? (o.cityMatch ? AUTO_COURIER_BY_CITY[o.cityMatch] : undefined);
-    const acc = courier ? await tx.courierAccount.findFirst({ where: { courier, connected: true, autoBook: true } }) : null;
-    return { autoBook: Boolean(acc) };
-  });
-  if (!autoBook) return { packed: true };
-  const res = await bookParcels([number]);
-  return res.booked[0] ? { packed: true, booked: res.booked[0].trackingNo } : { packed: true, error: res.failed[0]?.error };
+  const { tenant } = await getAdminContext();
+  const { packed, autoBook } = await packOrder(tenant.id, number);
+  if (!autoBook) return { packed };
+  const res = await bookParcelsForStore(tenant.id, [number]);
+  return res.booked[0]
+    ? { packed: true, booked: res.booked[0].trackingNo }
+    : { packed: true, error: res.failed[0]?.error };
 }
 
 // ------------------------------------------------------------- couriers

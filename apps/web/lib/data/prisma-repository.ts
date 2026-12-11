@@ -10,23 +10,37 @@ import {
   type Tx,
 } from "@crackastore/db";
 import { maskSecret } from "@crackastore/db/crypto";
-import type { CourierId, ParcelStatus } from "@crackastore/ui";
+import {
+  AUTO_COURIER_BY_CITY,
+  COURIER_CITIES,
+  findOrders,
+  fromJson,
+  getCodSummaryTx,
+  getCustomerTx,
+  getDashboardTx,
+  getOrderByNumberTx,
+  iso,
+  listDisputesTx,
+  listOrdersTx,
+  listReadyToShipTx,
+  normalisePkMobile,
+  orderTotal,
+  startOfToday,
+  toOrder,
+} from "@crackastore/store";
+import type { CourierId } from "@crackastore/ui";
 import type { Block, StorePage } from "../storefront/blocks";
 import { STORES_CNAME_TARGET } from "../config";
 import { planFor } from "../plans";
-import { fromJson } from "./json";
-import { AUTO_COURIER_BY_CITY, COURIER_CITIES, COURIER_FIELD_LABELS } from "./couriers";
+import { COURIER_FIELD_LABELS } from "./couriers";
 import { orderWhere, viewWhere } from "../orders/filter";
 import { ORDER_VIEWS, type OrderView } from "../orders/status";
 import type { Repository } from "./repository";
-import { normalisePkMobile } from "../phone";
 import type {
   CourierAccountView,
-  CustomerDetail,
   CustomerSort,
   CustomerSummary,
   CustomerView,
-  DashboardSummary,
   InventoryEvent,
   Order,
   OrderLabelSummary,
@@ -44,16 +58,6 @@ import type {
   SettlementView,
   Tenant,
 } from "./types";
-
-type DbOrder = Awaited<ReturnType<typeof findOrders>>[number];
-
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : undefined);
-const startOfToday = () => {
-  // Day boundary in Pakistan time.
-  const pk = new Date(Date.now() + 5 * 3600_000);
-  pk.setUTCHours(0, 0, 0, 0);
-  return new Date(pk.getTime() - 5 * 3600_000);
-};
 
 // ----------------------------------------------------------- customers
 
@@ -184,19 +188,6 @@ function productWhere(tx: Tx, f: ProductFilter = {}): Prisma.ProductWhereInput {
   return and.length ? { AND: and } : {};
 }
 
-function findOrders(tx: Tx, where: Prisma.OrderWhereInput = {}, page?: { take: number; skip: number }) {
-  return tx.order.findMany({
-    where,
-    orderBy: { number: "desc" },
-    ...(page ? { take: Math.min(Math.max(page.take, 1), 500), skip: Math.max(page.skip, 0) } : {}),
-    include: {
-      lines: true,
-      events: { orderBy: { position: "asc" } },
-      labels: { include: { label: { select: { id: true, name: true, color: true } } } },
-    },
-  });
-}
-
 export function toProduct(p: DbProduct): Product {
   const art = fromJson<ProductArt>(p.art);
   const colors = fromJson<ProductOption[]>(p.colors) ?? [];
@@ -211,47 +202,11 @@ export function toProduct(p: DbProduct): Product {
   };
 }
 
-export function toOrder(o: DbOrder): Order {
-  return {
-    id: o.id, tenantId: o.tenantId, number: o.number, placedAt: o.placedAt.toISOString(),
-    customer: {
-      name: o.customerName, phone: o.customerPhone, city: o.customerCity, address: o.customerAddress,
-      history: { delivered: 0, returned: 0, refused: 0 },
-    },
-    lines: o.lines.map((l) => ({
-      productId: l.productId ?? "", name: l.name, variant: l.variant, sku: l.sku, qty: l.qty, unitPrice: l.unitPrice, art: fromJson<ProductArt>(l.art),
-    })),
-    deliveryFee: o.deliveryFee, courier: o.courier, status: o.status, trackingNo: o.trackingNo ?? undefined,
-    weightKg: o.weightGrams / 1000, cityInput: o.cityInput, cityMatch: o.cityMatch, packed: o.packed,
-    rider: o.riderName ? { name: o.riderName, phoneMasked: o.riderPhoneMasked ?? "" } : undefined,
-    events: o.events.map((e) => ({
-      id: e.id, title: e.title, at: iso(e.at), note: e.note ?? undefined, status: e.status, expected: iso(e.expected),
-    })),
-    eta: iso(o.eta),
-    labels: o.labels.map((l) => l.label).sort((a, b) => a.name.localeCompare(b.name)),
-    internalNote: o.internalNote ?? undefined,
-  };
-}
-
-const orderTotal = (o: { lines: Array<{ qty: number; unitPrice: number }>; deliveryFee: number }) =>
-  o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0) + o.deliveryFee;
+export { toOrder };
 
 /** Repository backed by Postgres. Every query runs under RLS for `tenant`. */
 export function createPrismaRepository(tenant: Tenant): Repository {
   const run = <T>(fn: (tx: Tx) => Promise<T>) => withTenant(tenant.id, fn);
-
-  const ledgerTotals = (batches: Array<{ expected: number; collected: number; remitted: number; parcels: number; courier: CourierId }>, short: number) => {
-    const expected = batches.reduce((s, b) => s + b.expected, 0);
-    const collected = batches.reduce((s, b) => s + b.collected, 0);
-    const remitted = batches.reduce((s, b) => s + b.remitted, 0);
-    return {
-      expected, remitted, short,
-      heldByCouriers: collected - remitted,
-      withCustomers: Math.max(0, expected - collected - short),
-      parcels: batches.reduce((s, b) => s + b.parcels, 0),
-      courierCount: new Set(batches.map((b) => b.courier)).size,
-    };
-  };
 
   return {
     tenant,
@@ -301,7 +256,7 @@ export function createPrismaRepository(tenant: Tenant): Repository {
       return p ? toProduct(p) : null;
     }),
 
-    listOrders: (filter, page) => run(async (tx) => (await findOrders(tx, orderWhere(filter), page)).map(toOrder)),
+    listOrders: (filter, page) => run(async (tx) => listOrdersTx(tx, filter, page) as Promise<Order[]>),
     countOrderViews: (filter) => run(async (tx) => {
       const base = orderWhere(filter);
       const counts = await Promise.all(
@@ -313,91 +268,23 @@ export function createPrismaRepository(tenant: Tenant): Repository {
       const rows = await tx.orderLabel.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { orders: true } } } });
       return rows.map((l) => ({ id: l.id, name: l.name, color: l.color, count: l._count.orders }));
     }),
-    getOrderByNumber: (number) => run(async (tx) => {
-      const [o] = await findOrders(tx, { number });
-      if (!o) return null;
-      const order = toOrder(o);
-      // Customer history across this store, by phone.
-      const past = await tx.order.groupBy({ by: ["status"], where: { customerPhone: o.customerPhone, NOT: { id: o.id } }, _count: true });
-      const count = (s: ParcelStatus) => past.find((p) => p.status === s)?._count ?? 0;
-      order.customer.history = { delivered: count("delivered"), returned: count("returned"), refused: count("attempt_failed") };
-      return order;
-    }),
+    getOrderByNumber: (number) => run(async (tx) => getOrderByNumberTx(tx, number) as Promise<Order | null>),
     getOrderByPublicId: (id) => run(async (tx) => {
       const [o] = await findOrders(tx, { id });
-      return o ? toOrder(o) : null;
+      return o ? (toOrder(o) as Order) : null;
     }),
-    listReadyToShip: () => run(async (tx) => {
-      const rows = await findOrders(tx, { packed: true, status: "pending" });
-      return rows.map(toOrder).map((o) => ({
-        ...o,
-        courier: o.courier ?? (o.cityMatch ? (AUTO_COURIER_BY_CITY[o.cityMatch] ?? null) : null),
-      }));
-    }),
+    listReadyToShip: () => run(async (tx) => listReadyToShipTx(tx) as Promise<Order[]>),
 
-    getDashboard: () => run(async (tx): Promise<DashboardSummary> => {
-      const today = startOfToday();
-      const sixDaysAgo = new Date(today.getTime() - 5 * 86_400_000);
-      const [byStatus, ordersToday, ordersYesterday, recent, batches, disputes, accounts, unmatched, ready, arriving] = await Promise.all([
-        tx.order.groupBy({ by: ["status"], _count: true }),
-        tx.order.count({ where: { placedAt: { gte: today } } }),
-        tx.order.count({ where: { placedAt: { gte: new Date(today.getTime() - 86_400_000), lt: today } } }),
-        tx.order.findMany({ where: { placedAt: { gte: sixDaysAgo } }, select: { placedAt: true } }),
-        tx.settlementBatch.findMany({ where: { status: { not: "paid" } } }),
-        tx.disputeParcel.aggregate({ where: { dispute: { resolvedAt: null } }, _sum: { amount: true } }),
-        tx.courierAccount.findMany({ where: { connected: true }, select: { lastSyncedAt: true } }),
-        tx.order.count({ where: { cityMatch: null, status: "pending" } }),
-        tx.order.count({ where: { packed: true, status: "pending" } }),
-        tx.order.count({ where: { status: "out_for_delivery", eta: { lte: new Date(today.getTime() + 86_400_000) } } }),
-      ]);
-      const count = (s: ParcelStatus) => byStatus.find((b) => b.status === s)?._count ?? 0;
-      const short = disputes._sum.amount ?? 0;
-      const ledger = ledgerTotals(batches, short);
-      const trend = Array.from({ length: 6 }, (_, i) => {
-        const from = sixDaysAgo.getTime() + i * 86_400_000;
-        return recent.filter((r) => r.placedAt.getTime() >= from && r.placedAt.getTime() < from + 86_400_000).length;
-      });
-      const synced = accounts.map((a) => a.lastSyncedAt?.getTime() ?? 0).reduce((a, b) => Math.max(a, b), 0);
-      const shortBatch = batches.find((b) => b.status === "mismatch");
-      const attention: DashboardSummary["attention"] = [];
-      if (unmatched) attention.push({ id: "cities", tone: "red", text: `${unmatched} address${unmatched === 1 ? "" : "es"} couriers can’t match`, href: "/admin/dispatch" });
-      if (count("attempt_failed")) attention.push({ id: "failed", tone: "gold", text: `${count("attempt_failed")} failed deliveries need a call`, href: "/admin/orders" });
+    getDashboard: () => run(async (tx) => {
       const plan = planFor(tenant.plan.name);
-      if (tenant.plan.ordersUsed >= plan.ordersPerMonth * 0.9) {
-        attention.push({ id: "plan", tone: "gold", text: `${tenant.plan.ordersUsed.toLocaleString("en-US")} of ${plan.ordersPerMonth.toLocaleString("en-US")} orders used this month`, href: "/admin/settings/billing" });
-      }
-      if (short && shortBatch) attention.push({ id: "short", tone: "mute", text: `COD short by Rs ${(short / 100).toLocaleString("en-US")} on ${shortBatch.batch}`, href: "/admin/cod" });
-
-      return {
-        codWaiting: ledger.expected - ledger.remitted,
-        codParcels: ledger.parcels,
-        codCouriers: ledger.courierCount,
-        codTrend: trend,
-        ordersToday,
-        ordersTrendPct: ordersYesterday ? Math.round(((ordersToday - ordersYesterday) / ordersYesterday) * 100) : 0,
-        outForDelivery: count("out_for_delivery"),
-        arrivingTonight: arriving,
-        returnsToReview: count("returned") + count("attempt_failed"),
-        returnsNeedCall: count("attempt_failed"),
-        pipeline: {
-          booked: count("booked"), picked_up: count("picked_up"), in_transit: count("in_transit"),
-          out_for_delivery: count("out_for_delivery"), delivered: count("delivered"),
-          attempt_failed: count("attempt_failed"), returned: count("returned"),
-        },
-        syncedAt: new Date(synced || Date.now()).toISOString(),
-        readyToShip: ready,
-        attention,
-      };
+      return getDashboardTx(tx, {
+        planName: tenant.plan.name,
+        ordersUsed: tenant.plan.ordersUsed,
+        ordersPerMonth: plan.ordersPerMonth,
+      });
     }),
 
-    getCodSummary: () => run(async (tx) => {
-      const batches = await tx.settlementBatch.findMany({ where: { status: { not: "paid" } } });
-      if (!batches.length) return null;
-      const short = (await tx.disputeParcel.aggregate({ where: { dispute: { resolvedAt: null } }, _sum: { amount: true } }))._sum.amount ?? 0;
-      const t = ledgerTotals(batches, short);
-      const weekOf = batches.map((b) => b.weekOf).sort((a, b) => a.getTime() - b.getTime())[0]!;
-      return { weekOf: weekOf.toISOString().slice(0, 10), ...t };
-    }),
+    getCodSummary: () => run((tx) => getCodSummaryTx(tx)),
     listSettlements: (filter, page) => run(async (tx) =>
       (await tx.settlementBatch.findMany({
         where: settlementWhere(filter),
@@ -417,9 +304,7 @@ export function createPrismaRepository(tenant: Tenant): Repository {
       if (!b) return null;
       return { ...toSettlement(b), disputes: b.disputes.map((d) => toDispute({ ...d, batch: b })) };
     }),
-    listDisputes: () => run(async (tx) =>
-      (await tx.dispute.findMany({ where: { resolvedAt: null }, include: { batch: true, parcels: { orderBy: { deliveredAt: "desc" } } } })).map(toDispute),
-    ),
+    listDisputes: () => run((tx) => listDisputesTx(tx)),
 
     listCourierAccounts: () => run(async (tx) => {
       const rows = await tx.courierAccount.findMany();
@@ -519,32 +404,7 @@ export function createPrismaRepository(tenant: Tenant): Repository {
         FROM c`;
       return r ?? { all: 0, low: 0, watch: 0, high: 0, blocked: 0 };
     }),
-    getCustomer: (raw) => run(async (tx): Promise<CustomerDetail | null> => {
-      const phone = normalisePkMobile(raw) ?? raw.trim();
-      const [row] = await tx.$queryRaw<CustomerRow[]>`${customersCte(null, phone)} SELECT * FROM c`;
-      const profile = await tx.customerProfile.findFirst({ where: { phone } });
-      if (!row && !profile) return null;
-      const orders = row
-        ? await tx.order.findMany({ where: { customerPhone: phone }, orderBy: { placedAt: "desc" }, select: { customerAddress: true, customerCity: true, placedAt: true }, take: 200 })
-        : [];
-      const addresses = new Map<string, { address: string; city: string; lastUsed: string }>();
-      for (const o of orders) {
-        const key = `${o.customerAddress.trim().toLowerCase()}|${o.customerCity.toLowerCase()}`;
-        if (!addresses.has(key)) addresses.set(key, { address: o.customerAddress, city: o.customerCity, lastUsed: o.placedAt.toISOString() });
-      }
-      const base: CustomerSummary = row
-        ? toCustomer(row)
-        : { phone, name: "Customer", city: "", orders: 0, delivered: 0, returned: 0, failed: 0, spent: 0, lastOrderAt: profile!.updatedAt.toISOString(), lastOrderNumber: 0, risk: "low", blocked: profile?.blocked };
-      return {
-        ...base,
-        blocked: profile?.blocked ?? false,
-        note: profile?.note ?? undefined,
-        blockReason: profile?.blockReason ?? undefined,
-        blockedBy: profile?.blockedBy ?? undefined,
-        blockedAt: iso(profile?.blockedAt),
-        addresses: [...addresses.values()].slice(0, 10),
-      };
-    }),
+    getCustomer: (raw) => run((tx) => getCustomerTx(tx, raw)),
     listStorePages: () => run(async (tx) =>
       (await tx.storePage.findMany({ orderBy: [{ kind: "desc" }, { title: "asc" }] })).map((p) => ({
         id: p.id, slug: p.slug, title: p.title,

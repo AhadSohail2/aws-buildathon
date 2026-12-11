@@ -306,6 +306,8 @@ export interface DashboardSummary {
   codTrend: number[];
   ordersToday: number;
   ordersTrendPct: number;
+  /** Pending and not packed. */
+  toConfirm: number;
   outForDelivery: number;
   arrivingTonight: number;
   returnsToReview: number;

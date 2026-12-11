@@ -110,15 +110,7 @@ export const ORDER_VIEWS: Array<{ id: OrderView; label: string }> = [
 export const isOrderView = (v: unknown): v is OrderView => ORDER_VIEWS.some((x) => x.id === v);
 
 /** Which stages each tab shows. */
-export const VIEW_STAGES: Record<Exclude<OrderView, "all">, OrderStage[]> = {
-  to_confirm: ["to_confirm"],
-  ready: ["packed"],
-  shipping: ["booked", "picked_up", "in_transit", "out_for_delivery"],
-  problems: ["attempt_failed"],
-  delivered: ["delivered"],
-  returned: ["returned"],
-  cancelled: ["cancelled"],
-};
+export { VIEW_STAGES } from "@crackastore/store";
 
 export type DateRange = "today" | "7d" | "30d" | "all";
 export const DATE_RANGES: Array<{ id: DateRange; label: string }> = [
