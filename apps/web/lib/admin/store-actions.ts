@@ -60,9 +60,6 @@ export async function createStore(_prev: CreateStoreState, form: FormData): Prom
   }
   await withTenant(tenant.id, async (tx) => {
     await tx.storePage.create({ data: { tenantId: tenant.id, slug: "home", title: "Home page", blocks: toJson(starterHomePage(name)), publishedBlocks: toJson(starterHomePage(name)), publishedAt: new Date() } });
-    await tx.courierAccount.createMany({
-      data: (["postex", "tcs", "leopards", "trax"] as const).map((courier) => ({ tenantId: tenant.id, courier })),
-    });
   });
 
   // Never blocks store creation: a failure is saved and shown in Settings with a retry.

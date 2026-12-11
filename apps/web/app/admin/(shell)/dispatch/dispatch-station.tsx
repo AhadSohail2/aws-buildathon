@@ -3,12 +3,10 @@
 import {
   Button,
   ButtonLink,
-  COURIERS,
   Card,
   CardDescription,
   CardTitle,
   Checkbox,
-  CourierChip,
   DataCell,
   DataHeader,
   DataRow,
@@ -28,7 +26,6 @@ import {
   columns,
   cx,
   formatMoney,
-  type CourierId,
   type MenuEntry,
   type PillTone,
 } from "@crackastore/ui";
@@ -48,7 +45,6 @@ export interface ReadyRow {
   phone: string;
   cityInput: string;
   city: string | null;
-  courier: CourierId | null;
   weightKg: number;
   cod: number;
   trackingNo?: string;
@@ -56,7 +52,6 @@ export interface ReadyRow {
 
 interface ScanLookup {
   number: number;
-  courier: CourierId;
   customer: string;
   city: string;
   cod: number;
@@ -82,17 +77,14 @@ export function DispatchStation({
   handover,
   scans: initialScans,
   cities,
-  courierRules,
 }: {
   clock: string;
   rows: ReadyRow[];
-  /** Booked, waiting for the courier to pick up. */
+  /** Booked, waiting for pickup. */
   bookedRows: ReadyRow[];
   handover: Handover | null;
   scans: Scan[];
   cities: string[];
-  /** City → courier auto-pick rules, from the server. */
-  courierRules: Record<string, CourierId>;
 }) {
   const [rows, setRows] = useState(initialRows);
   const [booked, setBooked] = useState<ReadyRow[]>(bookedRows);
@@ -101,16 +93,16 @@ export function DispatchStation({
   const [cancelFor, setCancelFor] = useState<ReadyRow | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(initialRows.filter((r) => r.courier).slice(0, 5).map((r) => r.id)),
+    () => new Set(initialRows.filter((r) => r.city).slice(0, 5).map((r) => r.id)),
   );
   const [notice, setNotice] = useState<string | null>(null);
 
-  const needsFix = rows.filter((r) => !r.courier);
+  const needsFix = rows.filter((r) => !r.city);
   const shown = filter === "fix" ? needsFix : filter === "booked" ? booked : rows;
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const current = Math.min(page, pages);
   const paged = shown.slice((current - 1) * PER_PAGE, current * PER_PAGE);
-  const selectable = shown.filter((r) => r.courier && filter !== "booked");
+  const selectable = shown.filter((r) => r.city && filter !== "booked");
   const selectedRows = rows.filter((r) => selected.has(r.id));
   const totalCod = rows.reduce((s, r) => s + r.cod, 0);
 
@@ -137,8 +129,8 @@ export function DispatchStation({
 
   const fixCity = (row: ReadyRow, city: string) =>
     startTransition(async () => {
-      const { courier } = await fixOrderCity(row.number, city);
-      setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, city, courier: courier ?? courierRules[city] ?? null } : r)));
+      await fixOrderCity(row.number, city);
+      setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, city } : r)));
       setNotice(`#${row.number} now ships to ${city}.`);
     });
 
@@ -165,7 +157,7 @@ export function DispatchStation({
     { id: "open", label: "Open order", icon: <ExternalLink />, href: `/admin/orders/${r.number}` },
     ...(filter === "booked" || r.trackingNo
       ? [{ id: "print", label: "Print label", icon: <Printer />, href: `/admin/dispatch/labels?orders=${r.number}`, newTab: true } as MenuEntry]
-      : [{ id: "city", label: r.courier ? "Change city…" : "Fix city…", icon: <MapPin />, onSelect: () => setCityFor(r) } as MenuEntry]),
+      : [{ id: "city", label: r.city ? "Change city…" : "Fix city…", icon: <MapPin />, onSelect: () => setCityFor(r) } as MenuEntry]),
     { id: "wa", label: "Message on WhatsApp", icon: <MessageCircle />, href: `https://wa.me/${r.phone.replace(/\D/g, "")}`, newTab: true },
     ...(filter !== "booked" ? [{ id: "unpack", label: "Back to “To confirm”", icon: <Undo2 />, onSelect: () => unpack(r) } as MenuEntry] : []),
     { kind: "separator", id: "s" },
@@ -233,7 +225,7 @@ export function DispatchStation({
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-row bg-gold-wash px-4 py-3">
             <Zap aria-hidden className="size-4.5 stroke-[1.75] text-gold" />
             <p className="flex-1 text-sm" aria-live="polite">
-              {notice ?? `${selectedRows.length} selected · couriers auto-picked by city and cheapest rate`}
+              {notice ?? `${selectedRows.length} selected · book packed orders with a tracking number`}
             </p>
             <Button size="sm" onClick={book} disabled={selectedRows.length === 0 || busy}>
               {busy ? "Working…" : `Book ${selectedRows.length} parcels`}
@@ -250,7 +242,7 @@ export function DispatchStation({
                 </DataCell>
                 <DataCell header>Order</DataCell>
                 <DataCell header>Customer</DataCell>
-                <DataCell header>Courier</DataCell>
+                <DataCell header>City</DataCell>
                 <DataCell header>Weight</DataCell>
                 <DataCell header align="end">
                   COD
@@ -261,10 +253,10 @@ export function DispatchStation({
               </DataHeader>
               <DataRowGroup>
                 {paged.map((r) => {
-                  const suggestion = r.courier ? null : suggestCity(r.cityInput, cities);
+                  const suggestion = r.city ? null : suggestCity(r.cityInput, cities);
                   const sel = selected.has(r.id);
                   return (
-                    <DataRow key={r.id} state={!r.courier ? "error" : sel ? "selected" : "default"}>
+                    <DataRow key={r.id} state={!r.city ? "error" : sel ? "selected" : "default"}>
                       <DataCell>
                         {filter === "booked" ? (
                           <Check aria-label="Booked" className="size-4 text-green" />
@@ -272,8 +264,8 @@ export function DispatchStation({
                           <Checkbox
                             aria-label={`Select order ${r.number}`}
                             checked={sel}
-                            disabled={!r.courier}
-                            invalid={!r.courier}
+                            disabled={!r.city}
+                            invalid={!r.city}
                             onChange={() => toggle(r.id)}
                           />
                         )}
@@ -287,7 +279,7 @@ export function DispatchStation({
                         <Link href={`/admin/orders/${r.number}`} className="block truncate font-semibold hover:underline">
                           {r.customer}
                         </Link>
-                        {r.courier ? (
+                        {r.city ? (
                           <p className="truncate text-xs text-mute">{r.city}</p>
                         ) : (
                           <p className="truncate text-xs text-red">
@@ -296,8 +288,8 @@ export function DispatchStation({
                         )}
                       </DataCell>
                       <DataCell>
-                        {r.courier ? (
-                          <CourierChip courier={r.courier} />
+                        {r.city ? (
+                          <span className="text-sm">{r.city}</span>
                         ) : suggestion ? (
                           <button
                             type="button"
@@ -355,13 +347,13 @@ export function DispatchStation({
         onConfirm={() => cancelFor && cancel(cancelFor)}
         onClose={() => setCancelFor(null)}
       >
-        {filter === "booked" ? "The booking is cancelled with the courier first. " : ""}Stock goes back on the shelf. This can’t be undone.
+        Stock goes back on the shelf. This can’t be undone.
       </ConfirmDialog>
     </div>
   );
 }
 
-/** Pick the courier city for an order (typo fix or a different city). */
+/** Pick the city for an order (typo fix or a different city). */
 function CityDialog({ row, cities, onPick, onClose }: { row: ReadyRow | null; cities: string[]; onPick: (city: string) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [city, setCity] = useState(row?.city ?? suggestCity(row?.cityInput ?? "", cities) ?? "");
@@ -384,7 +376,7 @@ function CityDialog({ row, cities, onPick, onClose }: { row: ReadyRow | null; ci
       <p className="mt-1 text-sm text-mute">Customer typed “{row?.cityInput}”. We’ll remember this for next time.</p>
       <Select
         className="mt-4"
-        label="Courier city"
+        label="City"
         value={city}
         placeholder="Pick a city"
         onValueChange={setCity}
@@ -406,28 +398,23 @@ function CityDialog({ row, cities, onPick, onClose }: { row: ReadyRow | null; ci
 
 type Result =
   | { kind: "verified"; row: ScanLookup }
-  | { kind: "wrong_courier"; row: ScanLookup }
   | { kind: "returned"; row: ScanLookup }
   | { kind: "unknown"; number: string };
 
-const scanPill: Record<ScanEvent["result"], { tone: PillTone; text: (s: Scan) => string }> = {
-  verified: { tone: "green", text: (s) => `Verified · ${COURIERS[s.courier].name}` },
-  wrong_courier: {
-    tone: "red",
-    text: (s) => `Belongs to ${COURIERS[s.expectedCourier ?? s.courier].name}, not ${COURIERS[s.courier].name}`,
-  },
+const scanPill: Record<ScanEvent["result"], { tone: PillTone; text: () => string }> = {
+  verified: { tone: "green", text: () => "Verified" },
+  wrong_courier: { tone: "red", text: () => "Needs a check" },
   returned: { tone: "gold", text: () => "Returned · COD reversed" },
 };
 
 function ScanPanel({ handover, initialScans }: { handover: Handover | null; initialScans: Scan[] }) {
-  const courier = handover?.courier ?? "postex";
   const [scans, setScans] = useState(initialScans);
   const [code, setCode] = useState("");
   const [scanned, setScanned] = useState(handover?.scanned ?? 0);
   const [result, setResult] = useState<Result | null>(() => {
     const last = handover?.lastVerified;
     return last
-      ? { kind: "verified", row: { number: last.orderNumber, courier, customer: last.customer, city: last.city, cod: last.cod, returned: false } }
+      ? { kind: "verified", row: { number: last.orderNumber, customer: last.customer, city: last.city, cod: last.cod, returned: false } }
       : null;
   });
 
@@ -437,17 +424,17 @@ function ScanPanel({ handover, initialScans }: { handover: Handover | null; init
     const number = Number(typed.replace(/\D/g, ""));
     setCode("");
     // The server decides, records the result and returns what to show.
-    const out = await recordScan(number, courier);
+    const out = await recordScan(number);
     if (out.kind === "unknown") {
       setResult({ kind: "unknown", number: typed });
       return;
     }
-    const row: ScanLookup = { number, courier: out.courier, customer: out.customer, city: out.city, cod: out.cod, returned: out.kind === "returned" };
+    const row: ScanLookup = { number, customer: out.customer, city: out.city, cod: out.cod, returned: out.kind === "returned" };
     setResult({ kind: out.kind, row });
     if (out.kind === "verified") setScanned((n) => Math.min(n + 1, handover?.total ?? n + 1));
     const time = new Date(out.at).toLocaleTimeString("en-GB", { hour12: false });
     setScans((s) => [
-      { id: `live-${out.at}`, at: out.at, time, orderNumber: number, result: out.kind, courier, expectedCourier: out.courier },
+      { id: `live-${out.at}`, at: out.at, time, orderNumber: number, result: out.kind },
       ...s,
     ].slice(0, 8));
   };
@@ -491,7 +478,7 @@ function ScanPanel({ handover, initialScans }: { handover: Handover | null; init
         {handover ? (
           <div className="mt-4">
             <div className="flex items-baseline justify-between text-sm">
-              <span className="font-semibold">Handover to {COURIERS[courier].name}</span>
+              <span className="font-semibold">Handover</span>
               <span className="font-mono text-xs text-paper/60">
                 {scanned} of {handover.total} scanned
               </span>
@@ -513,7 +500,7 @@ function ScanPanel({ handover, initialScans }: { handover: Handover | null; init
                   #{s.orderNumber}
                 </Link>
                 <Pill tone={pill.tone} dot={false} className="ms-auto">
-                  {pill.text(s)}
+                  {pill.text()}
                 </Pill>
               </li>
             );
@@ -526,8 +513,8 @@ function ScanPanel({ handover, initialScans }: { handover: Handover | null; init
               <dd className="font-display text-heading font-semibold">{handover.handedOver}</dd>
             </div>
             <div>
-              <dt className="text-xs text-mute">wrong-courier mix-up caught</dt>
-              <dd className="font-display text-heading font-semibold">{handover.wrongCourierCaught}</dd>
+              <dt className="text-xs text-mute">returned parcels caught</dt>
+              <dd className="font-display text-heading font-semibold">{handover.returnedCaught}</dd>
             </div>
             <div>
               <dt className="text-xs text-mute">COD reversed on return</dt>
@@ -558,7 +545,7 @@ function ScanResult({ result }: { result: Result }) {
   }
   const { row } = result;
   const ok = result.kind === "verified";
-  const title = ok ? "Parcel verified" : result.kind === "returned" ? "Returned parcel" : "Wrong courier";
+  const title = ok ? "Parcel verified" : "Returned parcel";
   return (
     <div className="mt-4 flex items-center gap-4 rounded-row bg-ink-2 p-4">
       <span
@@ -572,7 +559,7 @@ function ScanResult({ result }: { result: Result }) {
       <div className="min-w-0 flex-1">
         <p className="font-display text-title font-semibold">{title}</p>
         <p className="truncate text-sm text-paper/70">
-          #{row.number} · {row.customer} · {result.kind === "wrong_courier" ? `belongs to ${COURIERS[row.courier].name}` : row.city}
+          #{row.number} · {row.customer} · {row.city}
         </p>
       </div>
       <Money amount={row.cod} className="text-sm text-gold" />

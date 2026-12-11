@@ -65,7 +65,7 @@ export default async function BillingPage() {
                 <li>{p.ordersPerMonth.toLocaleString("en-US")} orders a month</li>
                 <li>{p.products.toLocaleString("en-US")} products</li>
                 <li>{p.stores} store{p.stores === 1 ? "" : "s"}</li>
-                <li>All couriers, COD ledger, Urdu storefront</li>
+                <li>COD ledger, Urdu storefront</li>
               </ul>
             </Card>
           );

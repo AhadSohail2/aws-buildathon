@@ -1,7 +1,6 @@
 import {
   Card,
   CardTitle,
-  CourierChip,
   DataCell,
   DataHeader,
   DataRow,
@@ -29,7 +28,7 @@ import { CustomerActions, CustomerNote } from "./customer-client";
 export const metadata: Metadata = { title: "Customer" };
 
 const PER_PAGE = 20;
-const cols = columns(col.fixed(64), col.fixed(132), col.fill(), col.fixed(112), col.fixed(164), col.fixed(96));
+const cols = columns(col.fixed(64), col.fixed(132), col.fill(), col.fixed(164), col.fixed(96));
 
 export default async function CustomerPage({ params, searchParams }: PageProps<"/admin/customers/[key]">) {
   const [{ key }, sp] = await Promise.all([params, searchParams]);
@@ -93,7 +92,6 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                 <DataCell header>Order</DataCell>
                 <DataCell header>Placed</DataCell>
                 <DataCell header>Items</DataCell>
-                <DataCell header>Courier</DataCell>
                 <DataCell header>Status</DataCell>
                 <DataCell header align="end">COD</DataCell>
               </DataHeader>
@@ -115,7 +113,6 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                           {o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ")}
                         </Link>
                       </DataCell>
-                      <DataCell>{o.courier ? <CourierChip courier={o.courier} /> : <span className="text-xs text-mute">—</span>}</DataCell>
                       <DataCell>
                         <Pill tone={meta.tone}>{meta.label}</Pill>
                       </DataCell>

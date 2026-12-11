@@ -2,7 +2,6 @@
 
 import {
   Button,
-  CourierChip,
   DataCell,
   DataHeader,
   DataRow,
@@ -28,7 +27,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { markBatchPaid, recordPayout } from "@/lib/admin/cod-actions";
 import type { SettlementBatch } from "@/lib/data/types";
 
-const cols = columns(col.fixed(112), col.fixed(110), col.fill(), col.fill(), col.fill(), col.fixed(120), col.fixed(36));
+const cols = columns(col.fixed(110), col.fill(), col.fill(), col.fill(), col.fixed(120), col.fixed(36));
 
 export const settlementPill = (s: Pick<SettlementBatch, "status" | "paysOn">): { tone: PillTone; label: string } =>
   s.status === "mismatch"
@@ -76,7 +75,6 @@ export function BatchesTable({ batches, disputed }: { batches: SettlementBatch[]
       <div className="overflow-x-auto">
         <DataTable label="Settlement batches" columns={cols} className="min-w-170">
           <DataHeader>
-            <DataCell header>Courier</DataCell>
             <DataCell header>Batch</DataCell>
             <DataCell header align="end">Expected</DataCell>
             <DataCell header align="end">Remitted</DataCell>
@@ -93,9 +91,6 @@ export function BatchesTable({ batches, disputed }: { batches: SettlementBatch[]
               const href = `/admin/cod/${encodeURIComponent(b.batch)}`;
               return (
                 <DataRow key={b.id} state={b.status === "mismatch" ? "error" : "default"}>
-                  <DataCell>
-                    <CourierChip courier={b.courier} className="font-semibold" />
-                  </DataCell>
                   <DataCell mono>
                     <Link href={href} className="font-medium hover:underline">
                       {b.batch}

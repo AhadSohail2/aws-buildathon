@@ -1,16 +1,11 @@
-import { withTenant, type Tx } from "@crackastore/db";
-import { decryptSecret } from "@crackastore/db/crypto";
-import { COURIER_NAMES, createAdapter, CourierError, type CourierId } from "@crackastore/couriers";
-import { AUTO_COURIER_BY_CITY } from "../courier-routing";
+import { withTenant } from "@crackastore/db";
 import type { BookResult } from "../types";
 
-async function credsFor(tx: Tx, courier: CourierId) {
-  const acc = await tx.courierAccount.findFirst({ where: { courier, connected: true } });
-  if (!acc?.keyCiphertext) return null;
-  return { apiKey: decryptSecret(acc.keyCiphertext), account: acc.secondValue ?? undefined };
+function trackingNo(orderNumber: number, at = new Date()) {
+  return `CAS-${String(orderNumber).padStart(4, "0")}-${at.getTime().toString(36).toUpperCase()}`;
 }
 
-/** Book packed pending orders with their (auto-picked) courier. */
+/** Book packed pending orders: assign a tracking number and mark them booked. */
 export async function bookParcelsForStore(tenantId: string, numbers: number[]): Promise<BookResult> {
   const list = [...new Set(numbers.filter(Number.isInteger))].slice(0, 100);
   return withTenant(tenantId, async (tx) => {
@@ -29,78 +24,46 @@ export async function bookParcelsForStore(tenantId: string, numbers: number[]): 
         result.failed.push({ number, error: "City needs a fix" });
         continue;
       }
-      const courier = o.courier ?? AUTO_COURIER_BY_CITY[o.cityMatch];
-      if (!courier) {
-        result.failed.push({ number, error: "No courier covers this city" });
-        continue;
-      }
-      const creds = await credsFor(tx, courier);
-      if (!creds) {
-        result.failed.push({ number, error: `${COURIER_NAMES[courier]} is not connected` });
-        continue;
-      }
-      try {
-        const cod = o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0) + o.deliveryFee;
-        const { trackingNo } = await createAdapter(courier).book(
+      const now = new Date();
+      const tracking = trackingNo(o.number, now);
+      await tx.order.update({
+        where: { id: o.id },
+        data: { status: "booked", trackingNo: tracking },
+      });
+      await tx.shipmentEvent.deleteMany({ where: { orderId: o.id, status: "upcoming" } });
+      await tx.shipmentEvent.updateMany({
+        where: { orderId: o.id, status: "current" },
+        data: { status: "done", at: now },
+      });
+      const position = await tx.shipmentEvent.count({ where: { orderId: o.id } });
+      await tx.shipmentEvent.createMany({
+        data: [
           {
-            orderRef: String(o.number),
-            codAmount: cod,
-            weightGrams: o.weightGrams,
-            pieces: o.lines.reduce((s, l) => s + l.qty, 0),
-            customer: {
-              name: o.customerName,
-              phone: o.customerPhone,
-              address: o.customerAddress,
-              city: o.cityMatch,
-            },
+            tenantId,
+            orderId: o.id,
+            position,
+            title: "Ready to ship",
+            at: now,
+            note: "label printed",
+            status: "current",
           },
-          creds,
-        );
-        const now = new Date();
-        await tx.order.update({
-          where: { id: o.id },
-          data: { courier, status: "booked", trackingNo },
-        });
-        await tx.shipmentEvent.deleteMany({ where: { orderId: o.id, status: "upcoming" } });
-        await tx.shipmentEvent.updateMany({
-          where: { orderId: o.id, status: "current" },
-          data: { status: "done", at: now },
-        });
-        const position = await tx.shipmentEvent.count({ where: { orderId: o.id } });
-        await tx.shipmentEvent.createMany({
-          data: [
-            {
-              tenantId,
-              orderId: o.id,
-              position,
-              title: `Handed to ${COURIER_NAMES[courier]}`,
-              at: now,
-              note: "label printed",
-              status: "current",
-            },
-            {
-              tenantId,
-              orderId: o.id,
-              position: position + 1,
-              title: "Out for delivery",
-              status: "upcoming",
-            },
-            {
-              tenantId,
-              orderId: o.id,
-              position: position + 2,
-              title: "Delivered",
-              status: "upcoming",
-            },
-          ],
-        });
-        result.booked.push({ number, courier, trackingNo });
-      } catch (e) {
-        result.failed.push({
-          number,
-          error: e instanceof CourierError ? e.message : "Courier did not respond",
-        });
-      }
+          {
+            tenantId,
+            orderId: o.id,
+            position: position + 1,
+            title: "Out for delivery",
+            status: "upcoming",
+          },
+          {
+            tenantId,
+            orderId: o.id,
+            position: position + 2,
+            title: "Delivered",
+            status: "upcoming",
+          },
+        ],
+      });
+      result.booked.push({ number, trackingNo: tracking });
     }
     return result;
   });

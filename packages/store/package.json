@@ -15,7 +15,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@crackastore/couriers": "workspace:*",
     "@crackastore/db": "workspace:*"
   },
   "devDependencies": {

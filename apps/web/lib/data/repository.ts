@@ -1,4 +1,3 @@
-import type { CourierId } from "@crackastore/ui";
 import type { StorePage } from "../storefront/blocks";
 import type { OrderView } from "../orders/status";
 import type {
@@ -21,7 +20,6 @@ import type {
 import type {
   CityMapping,
   CodSummary,
-  CourierAccountView,
   DashboardSummary,
   Dispute,
   DomainView,
@@ -67,7 +65,7 @@ export interface Repository {
   getOrderByNumber(number: number): Promise<Order | null>;
   /** Public tracking uses an unguessable id, never the sequential number. */
   getOrderByPublicId(id: string): Promise<Order | null>;
-  /** Packed orders not yet booked with a courier, with the auto-picked courier. */
+  /** Packed orders not yet booked. */
   listReadyToShip(): Promise<Order[]>;
 
   getDashboard(): Promise<DashboardSummary>;
@@ -78,11 +76,8 @@ export interface Repository {
   /** Open (unresolved) disputes. */
   listDisputes(): Promise<Dispute[]>;
 
-  listCourierAccounts(): Promise<CourierAccountView[]>;
   listCityMappings(): Promise<CityMapping[]>;
-  listCourierCities(): Promise<string[]>;
-  /** Auto-pick rules: courier city → courier. */
-  getCourierRules(): Promise<Record<string, CourierId>>;
+  listCities(): Promise<string[]>;
   listDomains(): Promise<DomainView[]>;
 
   getHandover(): Promise<Handover | null>;

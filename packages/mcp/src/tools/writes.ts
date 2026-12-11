@@ -73,7 +73,7 @@ export async function runBookParcels(
       return `#${n} ${o.customer.name} ${formatRs(orderTotal(o))}`;
     });
     const summary =
-      `Book courier for ${eligible.length} parcel(s): ${labels.join("; ")}.` +
+      `Book ${eligible.length} parcel(s): ${labels.join("; ")}.` +
       (notReady.length ? ` Skipping not-ready: ${notReady.map((n) => `#${n}`).join(", ")}.` : "") +
       ` Reply YES to confirm.`;
 

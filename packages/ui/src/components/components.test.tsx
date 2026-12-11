@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
-import { CourierChip } from "./CourierChip";
 import { DataCell, DataRow, DataTable } from "./DataTable";
 import { Field, SelectField } from "./Field";
 import { Menu } from "./Menu";
@@ -34,13 +33,6 @@ describe("Money", () => {
     render(<Money amount={665000} />);
     const el = screen.getByText("Rs 6,650");
     expect(el.className).toContain("font-mono");
-  });
-});
-
-describe("CourierChip", () => {
-  it("keeps the courier name for screen readers when hidden", () => {
-    render(<CourierChip courier="leopards" hideName />);
-    expect(screen.getByText("Leopards")).toHaveClass("sr-only");
   });
 });
 

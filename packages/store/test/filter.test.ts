@@ -38,8 +38,8 @@ describe("order filters", () => {
     });
   });
 
-  it("ignores an unknown courier and combines the rest", () => {
-    const where = orderWhere({ view: "delivered", courier: "dhl" as never, labelId: "lbl_1" });
+  it("combines view and label", () => {
+    const where = orderWhere({ view: "delivered", labelId: "lbl_1" });
     expect(where).toEqual({
       AND: [{ OR: [{ status: "delivered" }] }, { labels: { some: { labelId: "lbl_1" } } }],
     });

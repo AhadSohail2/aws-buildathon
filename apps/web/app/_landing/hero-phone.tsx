@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 const THEME: StoreTheme = { primary: "#9C3D2A", background: "#F7EFE2", accent: "#E2A93B", secondary: "#2D6A6A", onPrimary: "#FFFCF5" };
 
-const STAGES = ["Order placed", "Packed", "Handed to PostEx", "Out for delivery", "Delivered · cash collected"];
+const STAGES = ["Order placed", "Packed", "Ready to ship", "Out for delivery", "Delivered · cash collected"];
 
 /**
  * The hero phone: a COD order moving through its journey on a loop.

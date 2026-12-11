@@ -1,10 +1,7 @@
 import {
   ButtonLink,
-  COURIERS,
   Card,
   CardTitle,
-  CourierBadge,
-  CourierChip,
   Eyebrow,
   Logo,
   Money,
@@ -12,7 +9,6 @@ import {
   PipelineBar,
   cx,
   storeThemeStyle,
-  type CourierId,
   type StoreTheme,
 } from "@crackastore/ui";
 import {
@@ -38,17 +34,15 @@ import { Reveal } from "./_landing/reveal";
 export const metadata: Metadata = {
   title: { absolute: "CrackAStore · The store builder for Pakistan" },
   description:
-    "Open an online store, take cash-on-delivery orders, book PostEx, TCS, Leopards or Trax in one click and see exactly who owes you what.",
+    "Open an online store, take cash-on-delivery orders, pack and dispatch parcels, and see exactly who owes you what.",
 };
-
-const COURIER_IDS: CourierId[] = ["postex", "tcs", "leopards", "trax"];
 
 /** Example merchant palette for the illustrations (merchant data, not platform tokens). */
 const DEMO_THEME: StoreTheme = { primary: "#9C3D2A", background: "#F7EFE2", accent: "#E2A93B", secondary: "#2D6A6A", onPrimary: "#FFFCF5" };
 
 const MARQUEE = [
   "Cash on delivery",
-  "PostEx · TCS · Leopards · Trax",
+  "Cash on delivery",
   "Urdu storefronts",
   "Bulk booking",
   "4×6 labels",
@@ -60,18 +54,14 @@ const MARQUEE = [
 const FAQ = [
   {
     q: "Do my customers need a card?",
-    a: "No. Cash on delivery is the default. Customers pay the rider, the courier remits to you, and the COD ledger shows every rupee on the way.",
-  },
-  {
-    q: "Which couriers can I use?",
-    a: "PostEx, TCS, Leopards and Trax. Paste your API key once; we pick the courier by city, book parcels, print labels and track every delivery.",
+    a: "No. Cash on delivery is the default. Customers pay the rider, and the COD ledger shows every rupee on the way.",
   },
   {
     q: "Can my store be in Urdu?",
     a: "Yes. Switch your store to Urdu and it renders right to left with a Nastaliq font, while your admin stays in English.",
   },
   {
-    q: "What if a courier pays me short?",
+    q: "What if a remittance is short?",
     a: "The ledger matches what was delivered against what was remitted, flags the batch, lists the parcels with scan proof and lets you open a dispute.",
   },
   {
@@ -169,8 +159,8 @@ export default function Home() {
               </Reveal>
               <Reveal delay={160}>
                 <p className="mt-6 max-w-xl text-lg text-paper/75">
-                  CrackAStore is the store builder with cash on delivery and local couriers built in. Take orders, book PostEx, TCS,
-                  Leopards or Trax in one click, and see exactly who owes you what.
+                  CrackAStore is the store builder with cash on delivery built in. Take orders, pack and dispatch,
+                  and see exactly who owes you what.
                 </p>
               </Reveal>
               <Reveal delay={240} className="mt-8 flex flex-wrap gap-3">
@@ -200,7 +190,7 @@ export default function Home() {
                   </span>
                   <div>
                     <p className="font-display text-md font-semibold">Parcel verified</p>
-                    <p className="text-xs text-mute">#1042 · handed to PostEx</p>
+                    <p className="text-xs text-mute">#1042 · ready to ship</p>
                   </div>
                 </Card>
               </div>
@@ -230,40 +220,26 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ------------------------------------------------------- couriers */}
-        <section aria-label="Couriers" className="px-5 py-14 sm:px-8">
-          <Reveal className="mx-auto flex max-w-6xl flex-col items-center gap-6 text-center">
-            <p className="text-sm text-mute">Book and track with the couriers your customers already trust</p>
-            <ul className="flex flex-wrap justify-center gap-x-10 gap-y-4">
-              {COURIER_IDS.map((c) => (
-                <li key={c}>
-                  <CourierChip courier={c} size="lg" />
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </section>
-
         {/* ------------------------------------------------------- features */}
         <Section
           id="features"
           eyebrow="Everything after the order"
           title="The hard part of COD, handled."
-          intro="Most store builders stop at checkout. CrackAStore keeps going: booking, handover, tracking and getting your cash back from the courier."
+          intro="Most store builders stop at checkout. CrackAStore keeps going: packing, handover, tracking and getting your cash back."
           className="pt-8 lg:pt-12"
         >
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             <Feature
               icon={<Banknote aria-hidden />}
               title="Know who owes you what"
-              body="Every rupee from checkout to your bank, per parcel and per courier. Short remittances are flagged with scan proof."
+              body="Every rupee from checkout to your bank, per parcel. Short remittances are flagged with scan proof."
             >
               <PipelineBar
                 format="money"
                 label="Where your COD money is"
                 segments={[
                   { key: "r", label: "Remitted to you", value: 27060000, tone: "green" },
-                  { key: "h", label: "Held by couriers", value: 6440000, tone: "blue" },
+                  { key: "h", label: "Cash held", value: 6440000, tone: "blue" },
                   { key: "c", label: "With customers", value: 12890000, tone: "gold" },
                   { key: "s", label: "Short", value: 1840000, tone: "red" },
                 ]}
@@ -273,7 +249,7 @@ export default function Home() {
             <Feature
               icon={<ScanBarcode aria-hidden />}
               title="Ship it right, once"
-              body="Couriers are auto-picked by city and rate. Book a day’s parcels in one click, print 4×6 labels, and scan each one at handover."
+              body="Book a day’s parcels in one click, print 4×6 labels, and scan each one at handover."
               delay={100}
             >
               <div data-surface="dark" className="relative h-36 overflow-hidden rounded-row bg-ink">
@@ -288,7 +264,7 @@ export default function Home() {
                 </div>
                 <span className="absolute inset-x-6 h-0.5 bg-gold motion-safe:animate-scan" style={{ top: "50%" }} />
                 <Pill tone="onDark" className="absolute end-3 bottom-3">
-                  Verified · PostEx
+                  Verified
                 </Pill>
               </div>
             </Feature>
@@ -346,7 +322,7 @@ export default function Home() {
             <span aria-hidden className="absolute start-6 end-6 top-6 hidden h-0.5 origin-left bg-line md:block" />
             {[
               { icon: <PackageCheck aria-hidden />, title: "Add your products", body: "Add them one by one with photos, or import a CSV from Shopify, WooCommerce or a spreadsheet." },
-              { icon: <Truck aria-hidden />, title: "Connect a courier", body: "Paste your PostEx, TCS, Leopards or Trax API key once. It’s encrypted and never shown again." },
+              { icon: <Truck aria-hidden />, title: "Pack and dispatch", body: "Confirm orders, print 4×6 labels, and hand parcels over with a scan." },
               { icon: <Banknote aria-hidden />, title: "Take COD orders", body: "Share your store link. Orders arrive in seconds; book, label, hand over and get paid." },
             ].map((s, i) => (
               <Reveal as="li" key={s.title} delay={i * 120} className="relative">
@@ -366,7 +342,7 @@ export default function Home() {
           <Reveal className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
             {[
               { title: "Your data is yours alone", body: "Every store’s data is isolated in the database itself, not just in the app." },
-              { title: "Keys stay secret", body: "Courier API keys are encrypted; you’ll only ever see the last four characters." },
+              { title: "Keys stay secret", body: "Secrets are encrypted; you’ll only ever see the last four characters when they exist." },
               { title: "No card data", body: "COD by default. When you add online payments, they run on your gateway’s hosted checkout." },
             ].map((t) => (
               <div key={t.title} className="flex gap-3">
@@ -401,7 +377,7 @@ export default function Home() {
                         `${p.ordersPerMonth.toLocaleString("en-US")} orders a month`,
                         `${p.products.toLocaleString("en-US")} products`,
                         `${p.stores} store${p.stores === 1 ? "" : "s"}`,
-                        "All four couriers",
+                        "COD dispatch and labels",
                         "COD ledger and disputes",
                       ].map((f) => (
                         <li key={f} className="flex items-center gap-2">
@@ -440,16 +416,11 @@ export default function Home() {
         {/* ------------------------------------------------------------ CTA */}
         <section data-surface="dark" className="bg-ink px-5 py-20 text-paper sm:px-8">
           <Reveal className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <div className="flex -space-x-2 rtl:space-x-reverse" aria-hidden>
-              {COURIER_IDS.map((c) => (
-                <CourierBadge key={c} courier={c} size="lg" onDark className="ring-2 ring-ink" />
-              ))}
-            </div>
-            <h2 className="mt-6 font-display text-heading font-semibold tracking-display-lg sm:text-hero">
+            <h2 className="font-display text-heading font-semibold tracking-display-lg sm:text-hero">
               Your first COD order could ship tonight.
             </h2>
             <p className="mt-4 max-w-xl text-lg text-paper/70">
-              Set up takes minutes. Connect {COURIER_IDS.map((c) => COURIERS[c].name).join(", ")} when you’re ready.
+              Set up takes minutes. Add products, share your store, and start taking cash-on-delivery orders.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <ButtonLink href={appUrl("/signup")} variant="gold" size="lg" iconEnd={<ArrowRight aria-hidden />}>
@@ -466,7 +437,7 @@ export default function Home() {
       <footer className="border-t border-line px-5 py-10 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 text-sm text-mute">
           <Logo onDark={false} />
-          <p>The store builder for Pakistan · Cash on delivery · Local couriers</p>
+          <p>The store builder for Pakistan · Cash on delivery</p>
           <nav aria-label="Footer" className="flex gap-4">
             <a href="#pricing" className="hover:text-ink">Pricing</a>
             <a href="#faq" className="hover:text-ink">FAQ</a>

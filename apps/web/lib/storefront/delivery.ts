@@ -1,6 +1,6 @@
 import type { MessageKey } from "../i18n/messages";
 
-/** Big cities on the main courier routes arrive faster. Mock rule until courier ETAs are wired in. */
+/** Big cities arrive faster. */
 const FAST_CITIES = new Set(["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad"]);
 
 export function deliveryDaysKey(city: string): Extract<MessageKey, "days23" | "days35"> {

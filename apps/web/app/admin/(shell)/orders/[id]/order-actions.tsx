@@ -8,13 +8,13 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { changeOrderStatus } from "@/lib/admin/order-actions";
 import { NEXT_STAGES, STAGE_META, type OrderStage } from "@/lib/orders/status";
 
-const BEFORE_COURIER: OrderStage[] = ["to_confirm", "packed", "cancelled"];
+const BEFORE_SHIP: OrderStage[] = ["to_confirm", "packed", "cancelled"];
 
 /**
  * The obvious next step as a button (confirm, then book), plus every other
  * allowed move in "Change status". Cancelling asks first.
  */
-export function OrderActions({ number, stage, hasCourier }: { number: number; stage: OrderStage; hasCourier: boolean }) {
+export function OrderActions({ number, stage }: { number: number; stage: OrderStage }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -31,16 +31,16 @@ export function OrderActions({ number, stage, hasCourier }: { number: number; st
   const next = NEXT_STAGES[stage];
   const primary: OrderStage | null = next.includes("packed") ? "packed" : next.includes("booked") ? "booked" : null;
   const others = next.filter((s) => s !== primary);
-  const courierSide = others.filter((s) => !BEFORE_COURIER.includes(s));
+  const shipSide = others.filter((s) => !BEFORE_SHIP.includes(s));
 
   const entries: MenuEntry[] = [
     ...others
-      .filter((s) => BEFORE_COURIER.includes(s) && s !== "cancelled")
+      .filter((s) => BEFORE_SHIP.includes(s) && s !== "cancelled")
       .map((s): MenuEntry => ({ id: s, label: STAGE_META[s].action, onSelect: () => move(s) })),
-    ...(courierSide.length
+    ...(shipSide.length
       ? [
-          { kind: "heading", id: "h", label: hasCourier ? "Courier update (if sync is behind)" : "Courier update" } as MenuEntry,
-          ...courierSide.map((s): MenuEntry => ({ id: s, label: STAGE_META[s].action, onSelect: () => (s === "returned" ? setConfirming(s) : move(s)) })),
+          { kind: "heading", id: "h", label: "Shipment update" } as MenuEntry,
+          ...shipSide.map((s): MenuEntry => ({ id: s, label: STAGE_META[s].action, onSelect: () => (s === "returned" ? setConfirming(s) : move(s)) })),
         ]
       : []),
     ...(next.includes("cancelled")
@@ -94,7 +94,7 @@ export function OrderActions({ number, stage, hasCourier }: { number: number; st
         {confirming === "returned"
           ? "Use this when the parcel is back with you. No COD is due on it. This can’t be undone."
           : stage === "booked"
-            ? "The booking is cancelled with the courier and the stock goes back on the shelf. This can’t be undone."
+            ? "The booking is cancelled and the stock goes back on the shelf. This can’t be undone."
             : "The stock goes back on the shelf. This can’t be undone."}
       </ConfirmDialog>
     </>

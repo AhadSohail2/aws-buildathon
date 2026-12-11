@@ -10,7 +10,7 @@ interface FieldShellProps {
   error?: ReactNode;
   /** Red outline without a message (the row already explains the problem). */
   invalid?: boolean;
-  /** Green outline, e.g. a city that couriers recognise. */
+  /** Green outline, e.g. a recognised city. */
   valid?: boolean;
   prefix?: ReactNode;
   suffix?: ReactNode;

@@ -1,7 +1,7 @@
 export { normalisePkMobile } from "./phone";
 export { startOfToday, iso } from "./time";
 export { fromJson, toJson } from "./json";
-export { AUTO_COURIER_BY_CITY, COURIER_CITIES } from "./courier-routing";
+export { CITIES } from "./cities";
 export { stockState } from "./stock";
 export { stageOf, VIEW_STAGES } from "./orders/stages";
 export { stageWhere, viewWhere, rangeStart, searchWhere, orderWhere } from "./orders/filter";

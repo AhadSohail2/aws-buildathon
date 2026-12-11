@@ -24,7 +24,7 @@ export default async function PaymentsSettingsPage() {
         <Card className="flex flex-col gap-5">
           <div>
             <CardTitle>Payout bank account</CardTitle>
-            <CardDescription>Couriers send your COD here every week. Give the same account to each courier when you connect them.</CardDescription>
+            <CardDescription>COD payouts land here every week.</CardDescription>
           </div>
           <PayoutForm
             canEdit={role === "owner"}
@@ -58,7 +58,7 @@ export default async function PaymentsSettingsPage() {
           <Card padding="md" className="text-sm">
             <p className="font-semibold">Card and wallet payments</p>
             <p className="mt-1 text-mute">
-              JazzCash, Easypaisa and cards are coming. Until then, track what couriers owe you in the{" "}
+              JazzCash, Easypaisa and cards are coming. Until then, track COD in the{" "}
               <Link href="/admin/cod" className="text-blue hover:underline">
                 COD ledger
               </Link>

@@ -3,8 +3,6 @@ import {
   Card,
   CardDescription,
   CardTitle,
-  COURIERS,
-  CourierChip,
   DataCell,
   DataRow,
   DataTable,
@@ -19,7 +17,6 @@ import {
   col,
   columns,
   cx,
-  type CourierId,
 } from "@crackastore/ui";
 import { ArrowUpRight, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
@@ -30,7 +27,7 @@ import { formatLongDate, greeting, minutesAgo, orderSubtotal } from "@/lib/forma
 
 export const metadata: Metadata = { title: "Today" };
 
-const orderCols = columns(col.fixed(64), col.fill(), col.fixed(116), col.fixed(150), col.fixed(96));
+const orderCols = columns(col.fixed(64), col.fill(), col.fixed(150), col.fixed(96));
 
 export default async function DashboardPage() {
   const repo = await adminRepository();
@@ -43,27 +40,19 @@ export default async function DashboardPage() {
     repo.getOnboarding(),
   ]);
 
-  const latest = orders.filter((o) => o.status !== "pending" && o.courier).slice(0, 5);
+  const latest = orders.filter((o) => o.status !== "pending").slice(0, 5);
 
-  // Current (not fully paid) batches per courier, for the ledger card.
-  const ledger = Object.values(
-    settlements
-      .filter((s) => s.status !== "paid")
-      .reduce<Record<string, { courier: CourierId; expected: number; remitted: number }>>((acc, s) => {
-        const row = (acc[s.courier] ??= { courier: s.courier, expected: 0, remitted: 0 });
-        row.expected += s.expected;
-        row.remitted += s.remitted;
-        return acc;
-      }, {}),
-  );
+  const openBatches = settlements.filter((s) => s.status !== "paid");
+  const ledgerExpected = openBatches.reduce((s, b) => s + b.expected, 0);
+  const ledgerRemitted = openBatches.reduce((s, b) => s + b.remitted, 0);
 
   const stepsDone =
-    (onboarding.products > 0 ? 1 : 0) + 1 + (onboarding.connectedCouriers.length > 0 ? 1 : 0) +
+    (onboarding.products > 0 ? 1 : 0) + 1 +
     (onboarding.domainConnected ? 1 : 0) + (onboarding.testOrderPlaced ? 1 : 0);
   const attention = [
     ...dash.attention,
-    ...(stepsDone < 5
-      ? [{ id: "setup", tone: "mute" as const, text: `Finish setting up your store · ${stepsDone} of 5`, href: "/admin/get-started" }]
+    ...(stepsDone < 4
+      ? [{ id: "setup", tone: "mute" as const, text: `Finish setting up your store · ${stepsDone} of 4`, href: "/admin/get-started" }]
       : []),
   ];
 
@@ -95,8 +84,6 @@ export default async function DashboardPage() {
           sub={
             <>
               from {dash.codParcels} parcels
-              <br />
-              across {dash.codCouriers} couriers
             </>
           }
           aside={
@@ -120,7 +107,7 @@ export default async function DashboardPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle>Parcels in motion</CardTitle>
-            <CardDescription>Every courier, one timeline. Updated by background sync.</CardDescription>
+            <CardDescription>Every parcel, one timeline.</CardDescription>
           </div>
           <Pill tone="green" size="md">
             Synced {minutesAgo(dash.syncedAt, now)}
@@ -161,7 +148,6 @@ export default async function DashboardPage() {
                     <p className="truncate font-semibold">{o.customer.name}</p>
                     <p className="truncate text-xs text-mute">{o.customer.city}</p>
                   </DataCell>
-                  <DataCell>{o.courier ? <CourierChip courier={o.courier} /> : null}</DataCell>
                   <DataCell>{o.status !== "pending" ? <StatusPill status={o.status} /> : null}</DataCell>
                   <DataCell align="end">
                     <Money amount={orderSubtotal(o)} />
@@ -184,19 +170,19 @@ export default async function DashboardPage() {
           <Card>
             <CardTitle>COD ledger</CardTitle>
             <ul className="mt-4 flex flex-col gap-4">
-              {ledger.map((row) => {
-                const pct = row.expected ? Math.round((row.remitted / row.expected) * 100) : 0;
+              {(() => {
+                const pct = ledgerExpected ? Math.round((ledgerRemitted / ledgerExpected) * 100) : 0;
                 return (
-                  <li key={row.courier}>
+                  <li>
                     <div className="flex items-baseline justify-between text-sm">
-                      <span className="font-medium">{COURIERS[row.courier].name}</span>
-                      <Money amount={row.expected} className="text-sm" />
+                      <span className="font-medium">Open batches</span>
+                      <Money amount={ledgerExpected} className="text-sm" />
                     </div>
-                    <Meter className="mt-2" value={row.remitted} max={row.expected} label={`${row.courier} remitted`} valueText={`${pct}% remitted`} />
+                    <Meter className="mt-2" value={ledgerRemitted} max={ledgerExpected || 1} label="COD remitted" valueText={`${pct}% remitted`} />
                     <p className="mt-1.5 text-xs text-mute">{pct}% remitted to you</p>
                   </li>
                 );
-              })}
+              })()}
             </ul>
           </Card>
 

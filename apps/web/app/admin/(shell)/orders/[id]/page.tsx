@@ -2,10 +2,8 @@ import {
   Avatar,
   Button,
   ButtonLink,
-  COURIERS,
   Card,
   CardTitle,
-  CourierBadge,
   Eyebrow,
   Money,
   PageHeader,
@@ -22,7 +20,7 @@ import Link from "next/link";
 import { OrderActions } from "./order-actions";
 import { CopyButton, OrderLabels, OrderNote } from "./order-extras";
 import { getAdminContext, storeUrl } from "@/lib/data/tenant";
-import { formatDateTime, formatKg, formatTime, formatWhen, minutesAgo, orderSubtotal, orderTotal, relativeDay } from "@/lib/format";
+import { formatDateTime, formatKg, formatTime, formatWhen, orderSubtotal, orderTotal, relativeDay } from "@/lib/format";
 import { STAGE_META, stageOf } from "@/lib/orders/status";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[id]">): Promise<Metadata> {
@@ -56,12 +54,10 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!Number.isInteger(number)) notFound();
 
   const { tenant, repo } = await getAdminContext();
-  const [order, accounts, labels] = await Promise.all([repo.getOrderByNumber(number), repo.listCourierAccounts(), repo.listOrderLabels()]);
+  const [order, labels] = await Promise.all([repo.getOrderByNumber(number), repo.listOrderLabels()]);
   if (!order) notFound();
-  const account = accounts.find((a) => a.courier === order.courier);
 
   const now = repo.now();
-  const courier = order.courier ? COURIERS[order.courier] : null;
   const total = orderTotal(order);
   const stage = stageOf(order);
   const status = STAGE_META[stage];
@@ -90,7 +86,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         title={`Order #${order.number}`}
         actions={
           <>
-            <OrderActions number={order.number} stage={stage} hasCourier={Boolean(order.courier)} />
+            <OrderActions number={order.number} stage={stage} />
             {order.trackingNo ? (
               <ButtonLink href={`/admin/dispatch/labels?orders=${order.number}`} target="_blank" variant="secondary" icon={<Printer aria-hidden />}>
                 Print label
@@ -110,7 +106,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
       >
         <Pill tone={status.tone}>{status.label}</Pill>
         <Pill tone="gold">Cash on delivery · <Money amount={total} variant="inherit" /></Pill>
-        {courier ? <Pill tone="neutral">Booked with {courier.name}</Pill> : null}
+        {order.trackingNo ? <Pill tone="neutral">{order.trackingNo}</Pill> : null}
       </PageHeader>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
@@ -139,7 +135,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
               </div>
               <div className="flex justify-between">
                 <dt className="text-mute">
-                  Delivery{courier ? ` · ${courier.name}, ${order.customer.city}` : ""}
+                  Delivery{order.customer.city ? ` · ${order.customer.city}` : ""}
                 </dt>
                 <dd><Money amount={order.deliveryFee} /></dd>
               </div>
@@ -148,7 +144,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
               <div>
                 <p className="text-sm font-semibold">Collect on delivery</p>
                 <p className="text-xs text-mute">
-                  Rider hands this to {courier?.name ?? "the courier"} · remitted in your next batch
+                  Collect from the customer · remitted in your next batch
                 </p>
               </div>
               <Money amount={total} variant="display" className="text-stat" />
@@ -231,8 +227,8 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
               <dd>
                 {items} item{items === 1 ? "" : "s"} · {formatKg(order.weightKg)}
               </dd>
-              <dt className="text-mute">Courier</dt>
-              <dd>{courier ? courier.name : order.cityMatch ? "Not booked yet" : "Fix the city to book"}</dd>
+              <dt className="text-mute">Shipment</dt>
+              <dd>{order.trackingNo ? "Booked" : order.cityMatch ? "Not booked yet" : "Fix the city to book"}</dd>
               {order.trackingNo ? (
                 <>
                   <dt className="text-mute">Tracking no.</dt>
@@ -273,37 +269,15 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </Card>
 
-          {courier && order.courier ? (
+          {order.rider && (order.status === "out_for_delivery" || order.status === "attempt_failed") ? (
             <Card variant="dark">
-              <div className="flex items-center gap-3">
-                <CourierBadge courier={order.courier} size="lg" onDark />
-                <div>
-                  <p className="text-md font-semibold">{courier.name}</p>
-                  {account?.lastSyncedAt ? <p className="text-xs text-paper/60">Last synced {minutesAgo(account.lastSyncedAt, now)}</p> : null}
-                </div>
-              </div>
-              {order.rider && (order.status === "out_for_delivery" || order.status === "attempt_failed") ? (
-                <>
-                  <div className="mt-4 rounded-row bg-ink-2 px-4 py-3">
-                    <Eyebrow tone="gold">Rider</Eyebrow>
-                    <p className="mt-1 text-md font-semibold">
-                      {order.rider.name} · {order.rider.phoneMasked}
-                    </p>
-                  </div>
-                  {/* The rider's real number stays with the courier; the call connects through their masked line (courier phase). */}
-                  <Button variant="gold" fullWidth className="mt-4" icon={<Phone aria-hidden />}>
-                    Call rider
-                  </Button>
-                </>
-              ) : (
-                <p className="mt-4 text-sm text-paper/70">
-                  {order.status === "delivered"
-                    ? "Delivered. The cash is with the courier until your next remittance."
-                    : order.status === "returned"
-                      ? "Returned to you. No COD is due on this parcel."
-                      : "A rider is assigned when the parcel is out for delivery."}
-                </p>
-              )}
+              <Eyebrow tone="gold">Rider</Eyebrow>
+              <p className="mt-1 text-md font-semibold">
+                {order.rider.name} · {order.rider.phoneMasked}
+              </p>
+              <Button variant="gold" fullWidth className="mt-4" icon={<Phone aria-hidden />}>
+                Call rider
+              </Button>
             </Card>
           ) : null}
 

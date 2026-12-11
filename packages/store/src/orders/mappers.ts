@@ -41,7 +41,6 @@ export function toOrder(o: DbOrder): Order {
       art: fromJson<ProductArt>(l.art),
     })),
     deliveryFee: o.deliveryFee,
-    courier: o.courier,
     status: o.status,
     trackingNo: o.trackingNo ?? undefined,
     weightKg: o.weightGrams / 1000,

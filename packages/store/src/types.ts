@@ -1,4 +1,3 @@
-import type { CourierId } from "@crackastore/couriers";
 import type { ParcelStatus } from "@crackastore/db";
 
 /** All money fields are integer paisa. All timestamps are ISO-8601 strings. */
@@ -48,7 +47,6 @@ export interface Order {
   customer: OrderCustomer;
   lines: OrderLine[];
   deliveryFee: number;
-  courier: CourierId | null;
   status: ParcelStatus | "pending" | "cancelled";
   trackingNo?: string;
   weightKg: number;
@@ -95,7 +93,6 @@ export interface OrderFilter {
   view?: OrderView;
   /** Order number, customer name, phone, city or tracking number. */
   q?: string;
-  courier?: CourierId;
   labelId?: string;
   range?: DateRange;
   /** Single merchant stage (agent-friendly; overrides view when set). */
@@ -107,10 +104,9 @@ export interface CodSummary {
   expected: number;
   parcels: number;
   remitted: number;
-  heldByCouriers: number;
+  cashHeld: number;
   withCustomers: number;
   short: number;
-  courierCount: number;
 }
 
 export interface ShortParcel {
@@ -121,7 +117,6 @@ export interface ShortParcel {
 
 export interface Dispute {
   id?: string;
-  courier: CourierId;
   batch: string;
   resolvedAt?: string;
   openedAt?: string;
@@ -131,7 +126,6 @@ export interface Dispute {
 export interface DashboardSummary {
   codWaiting: number;
   codParcels: number;
-  codCouriers: number;
   codTrend: number[];
   ordersToday: number;
   ordersTrendPct: number;
@@ -194,13 +188,12 @@ export interface StockProduct {
 }
 
 export interface BookResult {
-  booked: Array<{ number: number; courier: CourierId; trackingNo: string }>;
+  booked: Array<{ number: number; trackingNo: string }>;
   failed: Array<{ number: number; error: string }>;
 }
 
 export interface PackResult {
   packed: boolean;
-  /** True when the order's courier has auto-book enabled (caller may book next). */
   autoBook: boolean;
 }
 

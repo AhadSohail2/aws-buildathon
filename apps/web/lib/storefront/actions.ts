@@ -6,7 +6,7 @@ import { formatMoney } from "@crackastore/ui";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
-import { COURIER_CITIES, matchCity } from "../data/couriers";
+import { CITIES, matchCity } from "../data/cities";
 import { toJson } from "../data/json";
 import { emailLayout, sendEmail } from "../email";
 import { translator } from "../i18n/messages";
@@ -90,7 +90,7 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
   const errors: NonNullable<CheckoutState["errors"]> = {};
   if (!PHONE.test(phoneDigits)) errors.phone = tr("errPhone");
   if (name.length < 2 || name.length > 80) errors.name = tr("errName");
-  if (!cityInput || (!(COURIER_CITIES as readonly string[]).includes(cityInput) && !matchCity(cityInput))) errors.city = tr("errCity");
+  if (!cityInput || (!(CITIES as readonly string[]).includes(cityInput) && !matchCity(cityInput))) errors.city = tr("errCity");
   if (address.length < 8 || address.length > 300) errors.address = tr("errAddress");
   if (Object.keys(errors).length) return { errors };
 
@@ -145,7 +145,7 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
             create: [
               { tenantId: tenant.id, position: 0, title: "Order placed", at: now, status: "done" },
               { tenantId: tenant.id, position: 1, title: `Packed at ${tenant.name}`, status: "current" },
-              { tenantId: tenant.id, position: 2, title: "Handed to courier", status: "upcoming" },
+              { tenantId: tenant.id, position: 2, title: "Ready to ship", status: "upcoming" },
               { tenantId: tenant.id, position: 3, title: "Out for delivery", status: "upcoming" },
               { tenantId: tenant.id, position: 4, title: "Delivered · pay rider", status: "upcoming" },
             ],

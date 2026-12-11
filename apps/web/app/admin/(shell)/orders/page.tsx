@@ -34,7 +34,6 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
     address: o.customer.address,
     placed: formatWhen(o.placedAt, now),
     placedAt: o.placedAt,
-    courier: o.courier,
     stage: stageOf(o),
     total: orderTotal(o),
     labels: o.labels,

@@ -16,7 +16,6 @@ export async function getDashboardTx(
     recent,
     batches,
     disputes,
-    accounts,
     unmatched,
     ready,
     arriving,
@@ -33,7 +32,6 @@ export async function getDashboardTx(
       where: { dispute: { resolvedAt: null } },
       _sum: { amount: true },
     }),
-    tx.courierAccount.findMany({ where: { connected: true }, select: { lastSyncedAt: true } }),
     tx.order.count({ where: { cityMatch: null, status: "pending" } }),
     tx.order.count({ where: { packed: true, status: "pending" } }),
     tx.order.count({
@@ -49,14 +47,13 @@ export async function getDashboardTx(
     return recent.filter((r) => r.placedAt.getTime() >= from && r.placedAt.getTime() < from + 86_400_000)
       .length;
   });
-  const synced = accounts.map((a) => a.lastSyncedAt?.getTime() ?? 0).reduce((a, b) => Math.max(a, b), 0);
   const shortBatch = batches.find((b) => b.status === "mismatch");
   const attention: DashboardSummary["attention"] = [];
   if (unmatched) {
     attention.push({
       id: "cities",
       tone: "red",
-      text: `${unmatched} address${unmatched === 1 ? "" : "es"} couriers can’t match`,
+      text: `${unmatched} address${unmatched === 1 ? "" : "es"} need a city match`,
       href: "/admin/dispatch",
     });
   }
@@ -88,7 +85,6 @@ export async function getDashboardTx(
   return {
     codWaiting: ledger.expected - ledger.remitted,
     codParcels: ledger.parcels,
-    codCouriers: ledger.courierCount,
     codTrend: trend,
     ordersToday,
     ordersTrendPct: ordersYesterday
@@ -108,7 +104,7 @@ export async function getDashboardTx(
       attempt_failed: count("attempt_failed"),
       returned: count("returned"),
     },
-    syncedAt: new Date(synced || Date.now()).toISOString(),
+    syncedAt: new Date().toISOString(),
     readyToShip: ready,
     attention,
   };

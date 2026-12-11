@@ -10,10 +10,8 @@ import {
   type SettlementBatch as DbSettlement,
   type Tx,
 } from "@crackastore/db";
-import { maskSecret } from "@crackastore/db/crypto";
 import {
-  AUTO_COURIER_BY_CITY,
-  COURIER_CITIES,
+  CITIES,
   findOrders,
   fromJson,
   getCodSummaryTx,
@@ -29,16 +27,13 @@ import {
   startOfToday,
   toOrder,
 } from "@crackastore/store";
-import type { CourierId } from "@crackastore/ui";
 import type { Block, StorePage } from "../storefront/blocks";
 import { STORES_CNAME_TARGET } from "../config";
 import { planFor } from "../plans";
-import { COURIER_FIELD_LABELS } from "./couriers";
 import { orderWhere, viewWhere } from "../orders/filter";
 import { ORDER_VIEWS, type OrderView } from "../orders/status";
 import type { Repository } from "./repository";
 import type {
-  CourierAccountView,
   CustomerSort,
   CustomerSummary,
   CustomerView,
@@ -136,13 +131,12 @@ const SETTLEMENT_VIEWS: SettlementView[] = ["all", "scheduled", "mismatch", "pai
 function settlementWhere(f: SettlementFilter = {}): Prisma.SettlementBatchWhereInput {
   return {
     ...(f.view && f.view !== "all" ? { status: f.view } : {}),
-    ...(f.courier ? { courier: f.courier } : {}),
   };
 }
 
 function toSettlement(b: DbSettlement): SettlementBatch {
   return {
-    id: b.id, courier: b.courier, batch: b.batch, expected: b.expected, remitted: b.remitted, status: b.status,
+    id: b.id, batch: b.batch, expected: b.expected, remitted: b.remitted, status: b.status,
     paysOn: b.paysOn ?? undefined, collected: b.collected, parcels: b.parcels, weekOf: b.weekOf.toISOString(),
     paidAt: iso(b.paidAt), reference: b.reference ?? undefined, note: b.note ?? undefined,
   };
@@ -150,7 +144,7 @@ function toSettlement(b: DbSettlement): SettlementBatch {
 
 function toDispute(d: DbDispute & { batch: DbSettlement; parcels: DbDisputeParcel[] }): Dispute {
   return {
-    id: d.id, courier: d.batch.courier, batch: d.batch.batch, openedAt: iso(d.openedAt), resolvedAt: iso(d.resolvedAt),
+    id: d.id, batch: d.batch.batch, openedAt: iso(d.openedAt), resolvedAt: iso(d.resolvedAt),
     parcels: d.parcels.map((p) => ({ orderNumber: p.orderNumber, deliveredAt: p.deliveredAt.toISOString(), amount: p.amount })),
   };
 }
@@ -307,29 +301,10 @@ export function createPrismaRepository(tenant: Tenant): Repository {
     }),
     listDisputes: () => run((tx) => listDisputesTx(tx)),
 
-    listCourierAccounts: () => run(async (tx) => {
-      const rows = await tx.courierAccount.findMany();
-      const order: CourierId[] = ["postex", "tcs", "leopards", "trax"];
-      return order.map((courier): CourierAccountView => {
-        const row = rows.find((r) => r.courier === courier);
-        const labels = COURIER_FIELD_LABELS[courier];
-        return {
-          courier,
-          connected: row?.connected ?? false,
-          lastSyncedAt: iso(row?.lastSyncedAt),
-          keyLabel: labels.key,
-          // Only the last 4 characters ever leave the server.
-          maskedKey: row?.keyLast4 ? maskSecret(row.keyLast4) : undefined,
-          secondField: { label: labels.second, value: row?.secondValue ?? undefined, placeholder: labels.placeholder, mono: true },
-          autoBook: row?.autoBook ?? false,
-        };
-      });
-    }),
     listCityMappings: () => run(async (tx) =>
       (await tx.cityMapping.findMany({ orderBy: [{ auto: "desc" }, { input: "asc" }] })).map((m) => ({ id: m.id, input: m.input, mappedTo: m.mappedTo, auto: m.auto })),
     ),
-    listCourierCities: async () => [...COURIER_CITIES],
-    getCourierRules: async () => ({ ...AUTO_COURIER_BY_CITY }),
+    listCities: async () => [...CITIES],
     listDomains: () => run(async (tx) =>
       (await tx.domain.findMany({ where: { tenantId: tenant.id }, orderBy: [{ kind: "asc" }, { host: "asc" }] })).map((d) => ({
         host: d.host, kind: d.kind, status: d.status, checkedAt: iso(d.checkedAt), setupError: d.provisionError ?? undefined, setupWaiting: isWaitingNote(d.provisionError),
@@ -339,24 +314,21 @@ export function createPrismaRepository(tenant: Tenant): Repository {
 
     getHandover: () => run(async (tx) => {
       const today = startOfToday();
-      const [handedOver, wrong, returned, last] = await Promise.all([
+      const [handedOver, returned, last] = await Promise.all([
         tx.scanEvent.count({ where: { at: { gte: today }, result: "verified" } }),
-        tx.scanEvent.count({ where: { at: { gte: today }, result: "wrong_courier" } }),
         tx.scanEvent.findMany({ where: { at: { gte: today }, result: "returned" }, select: { orderNumber: true } }),
         tx.scanEvent.findFirst({ where: { result: "verified" }, orderBy: { at: "desc" } }),
       ]);
-      const courier: CourierId = last?.courier ?? "postex";
-      const total = await tx.order.count({ where: { courier, status: { in: ["booked", "pending"] }, packed: true } });
+      const total = await tx.order.count({ where: { status: { in: ["booked", "pending"] }, packed: true } });
       const returnedOrders = returned.length
         ? await findOrders(tx, { number: { in: returned.map((r) => r.orderNumber) } })
         : [];
       const lastOrder = last ? (await findOrders(tx, { number: last.orderNumber }))[0] : undefined;
       return {
-        courier,
         scanned: Math.min(handedOver, Math.max(total, handedOver)),
         total: Math.max(total, handedOver),
         handedOver,
-        wrongCourierCaught: wrong,
+        returnedCaught: returned.length,
         codReversed: returnedOrders.reduce((s, o) => s + orderTotal(o), 0),
         lastVerified: lastOrder
           ? { orderNumber: lastOrder.number, customer: lastOrder.customerName, city: lastOrder.customerCity, cod: orderTotal(lastOrder) }
@@ -365,14 +337,13 @@ export function createPrismaRepository(tenant: Tenant): Repository {
     }),
     listRecentScans: () => run(async (tx) =>
       (await tx.scanEvent.findMany({ orderBy: { at: "desc" }, take: 8 })).map((s) => ({
-        id: s.id, at: s.at.toISOString(), orderNumber: s.orderNumber, result: s.result, courier: s.courier, expectedCourier: s.expectedCourier ?? undefined,
+        id: s.id, at: s.at.toISOString(), orderNumber: s.orderNumber, result: s.result,
       })),
     ),
 
     getOnboarding: () => run(async (tx) => {
-      const [products, connected, customDomains, flags] = await Promise.all([
+      const [products, customDomains, flags] = await Promise.all([
         tx.product.count(),
-        tx.courierAccount.findMany({ where: { connected: true }, select: { courier: true } }),
         tx.domain.count({ where: { tenantId: tenant.id, kind: "custom", status: "live" } }),
         tx.tenant.findUniqueOrThrow({ where: { id: tenant.id }, select: { themeEdits: true, testOrderPlaced: true } }),
       ]);
@@ -380,7 +351,6 @@ export function createPrismaRepository(tenant: Tenant): Repository {
         products,
         themeName: "Classic",
         themeEdits: flags.themeEdits,
-        connectedCouriers: connected.map((c) => c.courier),
         domainConnected: customDomains > 0,
         testOrderPlaced: flags.testOrderPlaced,
       };

@@ -273,9 +273,6 @@ importers:
       '@crackastore/auth':
         specifier: workspace:*
         version: link:../../packages/auth
-      '@crackastore/couriers':
-        specifier: workspace:*
-        version: link:../../packages/couriers
       '@crackastore/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -404,9 +401,6 @@ importers:
 
   apps/worker:
     dependencies:
-      '@crackastore/couriers':
-        specifier: workspace:*
-        version: link:../../packages/couriers
       '@crackastore/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -497,27 +491,6 @@ importers:
         specifier: ^3
         version: 3.2.7(@types/node@20.19.43)(jiti@2.7.0)(jsdom@26.1.0(supports-color@7.2.0))(lightningcss@1.32.0)(supports-color@7.2.0)(tsx@4.23.15)
 
-  packages/couriers:
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9
-        version: 9.39.5
-      '@types/node':
-        specifier: ^20
-        version: 20.19.43
-      eslint:
-        specifier: ^9
-        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
-      typescript:
-        specifier: ^5
-        version: 5.9.3
-      typescript-eslint:
-        specifier: ^8
-        version: 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
-      vitest:
-        specifier: ^3
-        version: 3.2.7(@types/node@20.19.43)(jiti@2.7.0)(jsdom@26.1.0(supports-color@7.2.0))(lightningcss@1.32.0)(supports-color@7.2.0)(tsx@4.23.15)
-
   packages/db:
     dependencies:
       '@crackastore/env':
@@ -536,9 +509,6 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
-      '@crackastore/couriers':
-        specifier: workspace:*
-        version: link:../couriers
       '@eslint/js':
         specifier: ^9
         version: 9.39.5
@@ -651,9 +621,6 @@ importers:
 
   packages/store:
     dependencies:
-      '@crackastore/couriers':
-        specifier: workspace:*
-        version: link:../couriers
       '@crackastore/db':
         specifier: workspace:*
         version: link:../db

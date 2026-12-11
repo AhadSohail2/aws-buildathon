@@ -1,15 +1,15 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 /**
- * AES-256-GCM for merchant courier credentials. Stored as
+ * AES-256-GCM for application secrets. Stored as
  * base64(iv).base64(tag).base64(ciphertext). The key comes from
- * COURIER_KEY_SECRET (32 random bytes, base64) and never reaches the browser.
+ * ENCRYPTION_SECRET (32 random bytes, base64) and never reaches the browser.
  */
 
-function key(secret = process.env.COURIER_KEY_SECRET): Buffer {
-  if (!secret) throw new Error("COURIER_KEY_SECRET is not set");
+function key(secret = process.env.ENCRYPTION_SECRET): Buffer {
+  if (!secret) throw new Error("ENCRYPTION_SECRET is not set");
   const buf = Buffer.from(secret, "base64");
-  if (buf.length !== 32) throw new Error("COURIER_KEY_SECRET must be 32 bytes (base64)");
+  if (buf.length !== 32) throw new Error("ENCRYPTION_SECRET must be 32 bytes (base64)");
   return buf;
 }
 

@@ -22,7 +22,7 @@ describe("order stages", () => {
     expect(NEXT_STAGES.delivered).toEqual(["returned"]);
   });
 
-  it("never moves an order back once a courier has it", () => {
+  it("never moves an order back once it is in transit", () => {
     const courierStages = ["picked_up", "in_transit", "out_for_delivery", "attempt_failed", "delivered", "returned"] as const;
     for (const from of courierStages) {
       expect(NEXT_STAGES[from]).not.toContain("to_confirm");

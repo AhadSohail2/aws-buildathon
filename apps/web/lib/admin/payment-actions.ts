@@ -3,7 +3,7 @@
 import { withTenant } from "@crackastore/db";
 import { getAdminContext } from "../data/tenant";
 
-/** Where couriers pay out the store's COD. Owners only; RLS scopes the row to the store. */
+/** Where COD payouts land. Owners only; RLS scopes the row to the store. */
 
 export interface PayoutState {
   errors?: Partial<Record<"bankName" | "accountTitle" | "iban" | "form", string>>;

@@ -7,7 +7,6 @@ export { Button, ButtonLink, buttonClassName, type ButtonProps, type ButtonVaria
 export { Card, CardDescription, CardTitle, type CardVariant } from "./components/Card";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
 export { Chip, type ChipProps } from "./components/Chip";
-export { COURIERS, CourierBadge, CourierChip, type CourierId } from "./components/CourierChip";
 export {
   DataCell,
   DataHeader,

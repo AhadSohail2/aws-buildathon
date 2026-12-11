@@ -10,7 +10,7 @@ export interface SelectItem<V extends string = string> {
   label: string;
   /** Small text on the right, e.g. a count. */
   hint?: ReactNode;
-  /** Shown before the label (swatch, courier badge). */
+  /** Shown before the label (swatch, badge). */
   icon?: ReactNode;
   disabled?: boolean;
 }

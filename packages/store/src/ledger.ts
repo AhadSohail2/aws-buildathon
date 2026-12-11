@@ -1,7 +1,5 @@
-import type { CourierId } from "@crackastore/couriers";
-
 export function ledgerTotals(
-  batches: Array<{ expected: number; collected: number; remitted: number; parcels: number; courier: CourierId }>,
+  batches: Array<{ expected: number; collected: number; remitted: number; parcels: number }>,
   short: number,
 ) {
   const expected = batches.reduce((s, b) => s + b.expected, 0);
@@ -11,9 +9,8 @@ export function ledgerTotals(
     expected,
     remitted,
     short,
-    heldByCouriers: collected - remitted,
+    cashHeld: collected - remitted,
     withCustomers: Math.max(0, expected - collected - short),
     parcels: batches.reduce((s, b) => s + b.parcels, 0),
-    courierCount: new Set(batches.map((b) => b.courier)).size,
   };
 }

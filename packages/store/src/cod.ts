@@ -14,7 +14,6 @@ function toDispute(
 ): Dispute {
   return {
     id: d.id,
-    courier: d.batch.courier,
     batch: d.batch.batch,
     openedAt: iso(d.openedAt),
     resolvedAt: iso(d.resolvedAt),

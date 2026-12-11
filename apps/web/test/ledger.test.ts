@@ -11,11 +11,11 @@ const owner = createPrisma(process.env.MIGRATE_DATABASE_URL!);
 let tenant: Tenant;
 
 const batches = [
-  { courier: "postex" as const, batch: "T-1", expected: 16_890_000, collected: 13_470_000, remitted: 10_470_000, parcels: 52, status: "scheduled" as const },
-  { courier: "tcs" as const, batch: "T-2", expected: 21_240_000, collected: 10_710_000, remitted: 8_710_000, parcels: 60, status: "mismatch" as const },
-  { courier: "leopards" as const, batch: "T-3", expected: 10_100_000, collected: 9_320_000, remitted: 7_880_000, parcels: 35, status: "scheduled" as const },
+  { batch: "T-1", expected: 16_890_000, collected: 13_470_000, remitted: 10_470_000, parcels: 52, status: "scheduled" as const },
+  { batch: "T-2", expected: 21_240_000, collected: 10_710_000, remitted: 8_710_000, parcels: 60, status: "mismatch" as const },
+  { batch: "T-3", expected: 10_100_000, collected: 9_320_000, remitted: 7_880_000, parcels: 35, status: "scheduled" as const },
   // Paid batches are history and must not count towards what's owed now.
-  { courier: "postex" as const, batch: "T-0", expected: 5_000_000, collected: 5_000_000, remitted: 5_000_000, parcels: 10, status: "paid" as const },
+  { batch: "T-0", expected: 5_000_000, collected: 5_000_000, remitted: 5_000_000, parcels: 10, status: "paid" as const },
 ];
 const shortParcels = [920_000, 640_000, 280_000];
 
@@ -57,15 +57,14 @@ describe("COD ledger", () => {
     expect(summary).not.toBeNull();
     expect(summary!.expected).toBe(sum("expected"));
     expect(summary!.remitted).toBe(sum("remitted"));
-    expect(summary!.heldByCouriers).toBe(sum("collected") - sum("remitted"));
+    expect(summary!.cashHeld).toBe(sum("collected") - sum("remitted"));
     expect(summary!.short).toBe(short);
     expect(summary!.parcels).toBe(sum("parcels"));
-    expect(summary!.courierCount).toBe(3);
   });
 
   it("every rupee is accounted for exactly once", async () => {
     const s = (await createPrismaRepository(tenant).getCodSummary())!;
-    expect(s.remitted + s.heldByCouriers + s.withCustomers + s.short).toBe(s.expected);
+    expect(s.remitted + s.cashHeld + s.withCustomers + s.short).toBe(s.expected);
   });
 
   it("dashboard COD waiting is what's expected minus what's been paid out", async () => {

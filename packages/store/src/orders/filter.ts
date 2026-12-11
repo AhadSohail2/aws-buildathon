@@ -1,10 +1,7 @@
 import type { Prisma } from "@crackastore/db";
-import type { CourierId } from "@crackastore/couriers";
 import { normalisePkMobile } from "../phone";
 import type { DateRange, OrderFilter, OrderStage, OrderView } from "../types";
 import { VIEW_STAGES } from "./stages";
-
-const COURIERS: CourierId[] = ["postex", "tcs", "leopards", "trax"];
 
 /** Prisma condition for one merchant-facing stage. */
 export function stageWhere(stage: OrderStage): Prisma.OrderWhereInput {
@@ -62,7 +59,6 @@ export function orderWhere(filter: OrderFilter = {}, now = new Date()): Prisma.O
     const s = searchWhere(filter.q);
     if (s) and.push(s);
   }
-  if (filter.courier && COURIERS.includes(filter.courier)) and.push({ courier: filter.courier });
   if (filter.labelId) and.push({ labels: { some: { labelId: filter.labelId } } });
   if (filter.range) {
     const start = rangeStart(filter.range, now);

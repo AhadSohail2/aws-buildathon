@@ -5,7 +5,6 @@ import {
   CardDescription,
   CardTitle,
   Checkbox,
-  CourierChip,
   DataCell,
   DataHeader,
   DataRow,
@@ -31,7 +30,6 @@ import {
   Toggle,
   col,
   columns,
-  type CourierId,
   type NavItem,
   type Status,
   type StoreTheme,
@@ -90,16 +88,15 @@ const dispatchRows: Array<{
   id: string;
   name: string;
   city: string;
-  courier: CourierId | null;
   kg: string;
   cod: number;
   state: "default" | "selected" | "error";
 }> = [
-  { id: "#1017", name: "Sana Rehman", city: "Peshawar", courier: "tcs", kg: "0.8", cod: 810000, state: "selected" },
-  { id: "#1022", name: "Zainab Iqbal", city: "Lahore", courier: "postex", kg: "0.5", cod: 420000, state: "selected" },
-  { id: "#1026", name: "Rabia Khan", city: "“Lahor” → did you mean Lahore?", courier: null, kg: "0.4", cod: 290000, state: "error" },
-  { id: "#1027", name: "Faizan Butt", city: "Sialkot", courier: "leopards", kg: "1.5", cod: 1120000, state: "default" },
-  { id: "#1028", name: "Noor Fatima", city: "Quetta", courier: "trax", kg: "0.7", cod: 640000, state: "default" },
+  { id: "#1017", name: "Sana Rehman", city: "Peshawar", kg: "0.8", cod: 810000, state: "selected" },
+  { id: "#1022", name: "Zainab Iqbal", city: "Lahore", kg: "0.5", cod: 420000, state: "selected" },
+  { id: "#1026", name: "Rabia Khan", city: "“Lahor” → did you mean Lahore?", kg: "0.4", cod: 290000, state: "error" },
+  { id: "#1027", name: "Faizan Butt", city: "Sialkot", kg: "1.5", cod: 1120000, state: "default" },
+  { id: "#1028", name: "Noor Fatima", city: "Quetta", kg: "0.7", cod: 640000, state: "default" },
 ];
 
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) {
@@ -129,7 +126,6 @@ const sections = [
   ["brand", "Brand"],
   ["buttons", "Button"],
   ["pills", "Pills"],
-  ["couriers", "CourierChip"],
   ["cards", "Card"],
   ["stats", "StatCard"],
   ["fields", "Field"],
@@ -267,7 +263,7 @@ export default function UiPreviewPage() {
             <Pill tone="gold">Waiting for DNS</Pill>
             <Pill tone="blue">Pays Thu</Pill>
             <Pill tone="red">Mismatch</Pill>
-            <Pill tone="ink">Booked with PostEx</Pill>
+            <Pill tone="ink">Booked</Pill>
             <Pill tone="green" icon={<Check aria-hidden />}>
               Delivers in 2–3 days
             </Pill>
@@ -279,27 +275,6 @@ export default function UiPreviewPage() {
             <Pill tone="gold" size="md">
               Cash on delivery · Rs 6,650
             </Pill>
-          </Row>
-        </Card>
-      </Section>
-
-      {/* ------------------------------------------------------------- Couriers */}
-      <Section id="couriers" title="CourierChip" note="PostEx · TCS · Leopards · Trax">
-        <Card>
-          <Row label="sm (tables)">
-            {(["postex", "tcs", "leopards", "trax"] as const).map((c) => (
-              <CourierChip key={c} courier={c} />
-            ))}
-          </Row>
-          <Row label="md">
-            {(["postex", "tcs", "leopards", "trax"] as const).map((c) => (
-              <CourierChip key={c} courier={c} size="md" />
-            ))}
-          </Row>
-          <Row label="lg (settings)">
-            {(["postex", "tcs", "leopards", "trax"] as const).map((c) => (
-              <CourierChip key={c} courier={c} size="lg" />
-            ))}
           </Row>
         </Card>
       </Section>
@@ -350,7 +325,7 @@ export default function UiPreviewPage() {
               <>
                 from 147 parcels
                 <br />
-                across 3 couriers
+                from 147 parcels
               </>
             }
             aside={
@@ -399,7 +374,7 @@ export default function UiPreviewPage() {
           <Card className="flex flex-col gap-4">
             <p className="text-sm text-mute">Inside a card (settings) — inputs switch to paper:</p>
             <Field label="API token (key)" mono readOnly defaultValue="••••••••••••a91f" suffix={<Lock aria-label="Encrypted" />} />
-            <Field label="Account number" mono placeholder="e.g. LHE-123456" hint="Find it on your courier dashboard." />
+            <Field label="Account number" mono placeholder="e.g. PK00XXXX" hint="IBAN for COD payouts." />
             <SelectField
               label="Courier city for “Sheikhupura Rd”"
               error="Pick a city before this order can be booked."
@@ -497,7 +472,7 @@ export default function UiPreviewPage() {
                     <p className="truncate font-semibold">{r.name}</p>
                     <p className={`truncate text-xs ${r.state === "error" ? "text-red" : "text-mute"}`}>{r.city}</p>
                   </DataCell>
-                  <DataCell>{r.courier ? <CourierChip courier={r.courier} /> : <Pill tone="red">Fix city</Pill>}</DataCell>
+                  <DataCell>{r.state === "error" ? <Pill tone="red">Fix city</Pill> : r.city}</DataCell>
                   <DataCell mono muted>
                     {r.kg} kg
                   </DataCell>
@@ -539,7 +514,7 @@ export default function UiPreviewPage() {
               label="COD money flow"
               segments={[
                 { key: "remitted", label: "Remitted to you", value: 27060000, tone: "green" },
-                { key: "held", label: "Held by couriers", value: 6440000, tone: "blue" },
+                { key: "held", label: "Cash held", value: 6440000, tone: "blue" },
                 { key: "customers", label: "Still with customers", value: 12890000, tone: "gold" },
                 { key: "short", label: "Short", value: 1840000, tone: "red" },
               ]}
@@ -562,7 +537,7 @@ export default function UiPreviewPage() {
                 { id: "o", title: "Out for delivery · Lahore", meta: "Today 9:10 am · Rider", status: "current" },
                 { id: "h", title: "Arrived at Lahore hub", meta: "Today 6:20 am", status: "done" },
                 { id: "p", title: "Picked up from store", meta: "Yesterday 4:40 pm", status: "done" },
-                { id: "b", title: "Booked with PostEx", meta: "Yesterday 10:02 am · label printed", status: "done" },
+                { id: "b", title: "Booked", meta: "Yesterday 10:02 am · label printed", status: "done" },
               ]}
             />
           </Card>
@@ -575,7 +550,7 @@ export default function UiPreviewPage() {
               steps={[
                 { id: "1", title: "Order placed", meta: "Today · 9:41 pm", status: "done" },
                 { id: "2", title: "Packed", meta: "Today · 10:05 pm", status: "done" },
-                { id: "3", title: "Handed to PostEx", meta: "Tracking PE-00000000", metaMono: true, status: "current" },
+                { id: "3", title: "Ready to ship", meta: "Tracking CAS-0000", metaMono: true, status: "current" },
                 { id: "4", title: "Out for delivery", meta: "Tomorrow", status: "upcoming" },
                 { id: "5", title: "Delivered · pay rider Rs 6,650", meta: "Thu 3 Dec", status: "upcoming" },
               ]}
@@ -680,7 +655,7 @@ export default function UiPreviewPage() {
               label="Parcel journey"
               steps={[
                 { id: "1", title: "Order placed", meta: "Today · 9:41 pm", status: "done" },
-                { id: "2", title: "Handed to courier", status: "current" },
+                { id: "2", title: "Ready to ship", status: "current" },
                 { id: "3", title: "Delivered", status: "upcoming" },
               ]}
             />

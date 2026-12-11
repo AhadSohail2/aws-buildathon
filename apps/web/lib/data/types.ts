@@ -1,4 +1,4 @@
-import type { CourierId, ParcelStatus, ProductStatus, StoreTheme } from "@crackastore/ui";
+import type { ParcelStatus, ProductStatus, StoreTheme } from "@crackastore/ui";
 import type { DateRange, OrderView } from "../orders/status";
 
 /** All money fields are integer paisa. All timestamps are ISO-8601 strings. */
@@ -154,11 +154,10 @@ export interface Order {
   customer: Customer;
   lines: OrderLine[];
   deliveryFee: number;
-  courier: CourierId | null;
   status: ParcelStatus | "pending" | "cancelled";
   trackingNo?: string;
   weightKg: number;
-  /** City as typed by the customer, and the courier city it maps to (null = unmatched). */
+  /** City as typed by the customer, and the canonical city it maps to (null = unmatched). */
   cityInput: string;
   cityMatch: string | null;
   packed: boolean;
@@ -189,7 +188,6 @@ export interface OrderFilter {
   view?: OrderView;
   /** Order number, customer name, phone, city or tracking number. */
   q?: string;
-  courier?: CourierId;
   labelId?: string;
   range?: DateRange;
 }
@@ -198,14 +196,13 @@ export type SettlementStatus = "scheduled" | "mismatch" | "paid";
 
 export interface SettlementBatch {
   id: string;
-  courier: CourierId;
   batch: string;
   expected: number;
   remitted: number;
   status: SettlementStatus;
   /** For scheduled batches, e.g. "Thu". */
   paysOn?: string;
-  /** Cash the courier reports collected. */
+  /** Cash reported collected. */
   collected?: number;
   parcels?: number;
   weekOf?: string;
@@ -219,7 +216,6 @@ export type SettlementView = "all" | "scheduled" | "mismatch" | "paid";
 
 export interface SettlementFilter {
   view?: SettlementView;
-  courier?: CourierId;
 }
 
 export interface SettlementDetail extends SettlementBatch {
@@ -234,10 +230,8 @@ export interface ShortParcel {
 
 export interface Dispute {
   id?: string;
-  courier: CourierId;
   batch: string;
   resolvedAt?: string;
-  /** When the merchant raised it with the courier. */
   openedAt?: string;
   parcels: ShortParcel[];
 }
@@ -247,22 +241,9 @@ export interface CodSummary {
   expected: number;
   parcels: number;
   remitted: number;
-  heldByCouriers: number;
+  cashHeld: number;
   withCustomers: number;
   short: number;
-  courierCount: number;
-}
-
-/** What the admin may see about a courier account. Raw keys never leave the server. */
-export interface CourierAccountView {
-  courier: CourierId;
-  connected: boolean;
-  lastSyncedAt?: string;
-  keyLabel: string;
-  /** e.g. "••••••••••••a91f" — built server-side from the last 4 chars. */
-  maskedKey?: string;
-  secondField: { label: string; value?: string; placeholder: string; mono: boolean };
-  autoBook: boolean;
 }
 
 export interface CityMapping {
@@ -289,16 +270,13 @@ export interface ScanEvent {
   at: string;
   orderNumber: number;
   result: "verified" | "wrong_courier" | "returned";
-  courier: CourierId;
-  expectedCourier?: CourierId;
 }
 
 export interface Handover {
-  courier: CourierId;
   scanned: number;
   total: number;
   handedOver: number;
-  wrongCourierCaught: number;
+  returnedCaught: number;
   codReversed: number;
   lastVerified?: { orderNumber: number; customer: string; city: string; cod: number };
 }
@@ -306,7 +284,6 @@ export interface Handover {
 export interface DashboardSummary {
   codWaiting: number;
   codParcels: number;
-  codCouriers: number;
   codTrend: number[];
   ordersToday: number;
   ordersTrendPct: number;
@@ -326,7 +303,6 @@ export interface OnboardingState {
   products: number;
   themeName: string;
   themeEdits: number;
-  connectedCouriers: CourierId[];
   domainConnected: boolean;
   testOrderPlaced: boolean;
 }

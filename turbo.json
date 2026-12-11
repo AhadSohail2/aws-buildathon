@@ -31,7 +31,6 @@
         "!.next/cache/**"
       ],
       "env": [
-        "COURIER_KEY_SECRET",
         "RESEND_API_KEY",
         "EMAIL_FROM",
         "UPLOAD_DIR",

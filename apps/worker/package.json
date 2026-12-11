@@ -6,13 +6,11 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
-    "sync-once": "tsx src/sync-once.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
     "test": "vitest run"
   },
   "dependencies": {
-    "@crackastore/couriers": "workspace:*",
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",
     "@crackastore/gateway": "workspace:*",

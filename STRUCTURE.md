@@ -49,7 +49,6 @@ How the pieces depend on each other:
 ```
 apps/web ──────────┬──► packages/ui, packages/store
                    ├──► packages/auth ──► packages/db ◄── apps/worker ──► packages/mcp, gateway, store
-                   ├──► packages/couriers ◄───────────────┘
 apps/whatsapp ─────┼──► packages/gateway (+ pg-boss enqueue)
 apps/supply-chain ─┴──► packages/auth, packages/db, packages/env
 ```
@@ -235,7 +234,7 @@ apps/worker/src/
 packages/ui/src/
 ├── styles/tokens.css      Brand tokens (colours, radii, shadows): the single source of truth
 ├── styles/index.css       Maps tokens into Tailwind; removes Tailwind's default palette; motion
-├── components/            Button, Pill/StatusPill, CourierChip, Card, StatCard, Field, Toggle,
+├── components/            Button, Pill/StatusPill, Card, StatCard, Field, Toggle,
 │                          Checkbox, Segmented, Chip, DataTable, PipelineBar, Timeline, Sidebar,
 │                          PhoneFrame, Money, Meter, NavTabs, IconButton, QuantityStepper, RadioCard, Brand
 ├── lib/money.ts           formatMoney: the only place paisa becomes text
@@ -265,19 +264,9 @@ Tables, grouped:
 | Stores | `tenants`, `memberships`, `domains` | No (looked up before a store is known) |
 | Catalog | `products` | Yes |
 | Orders | `orders`, `order_lines`, `shipment_events`, `carts`, `cart_lines` | Yes |
-| Couriers | `courier_accounts`, `city_mappings`, `scan_events` | Yes |
+| Dispatch | `city_mappings`, `scan_events` | Yes |
 | Money | `settlement_batches`, `disputes`, `dispute_parcels` | Yes |
 | Storefront | `store_pages` | Yes |
-
-## packages/couriers
-
-```
-packages/couriers/src/
-├── types.ts         CourierAdapter contract: book, track, cancel, verify
-├── status-maps.ts   Each courier's status text → our seven shipment states
-├── adapters.ts      createAdapter() + the sandbox transport (live HTTP transports plug in here)
-└── index.ts
-```
 
 ## How a request flows
 
@@ -290,9 +279,8 @@ packages/couriers/src/
 **A merchant books parcels in Dispatch**
 1. `admin/(shell)/layout.tsx` reads the session; `lib/data/tenant.ts` picks the active store.
 2. `dispatch-station.tsx` calls `bookParcels()` in `lib/admin/actions.ts`.
-3. The action decrypts the courier key, calls the adapter from `packages/couriers`, and updates orders and
-   shipment events, all inside `withTenant`, so row-level security limits it to that store.
-4. Later, `apps/worker/src/sync.ts` polls the courier and moves the parcel along.
+3. The action assigns a tracking number and marks the orders booked, all inside `withTenant`, so
+   row-level security limits it to that store.
 
 ## Where to change things
 
@@ -308,6 +296,5 @@ packages/couriers/src/
 | Store-wide look (themes, fonts, buttons, inputs…) | `lib/storefront/design.ts`, `app/admin/storefront/[page]/theme-panel.tsx`, `app/globals.css` |
 | Add a store font | `app/fonts-store.ts` (next/font, variable `--font-s-<key>`) + `STORE_FONTS` in `lib/storefront/design.ts` |
 | Storefront wording (English/Urdu) | `lib/i18n/messages.ts` |
-| Courier integration | `packages/couriers/src/` |
 | Plans and limits | `lib/plans.ts` |
 | Background jobs | `apps/worker/src/main.ts` |

@@ -36,7 +36,7 @@ export async function recordPayout(batch: string, input: { amount: string; refer
   });
 }
 
-/** The courier paid everything expected. */
+/** The batch paid everything expected. */
 export async function markBatchPaid(batch: string): Promise<CodResult> {
   const { tenant } = await getAdminContext();
   return withTenant(tenant.id, async (tx) => {
@@ -47,7 +47,7 @@ export async function markBatchPaid(batch: string): Promise<CodResult> {
   });
 }
 
-/** The courier settled the shortfall (or the merchant wrote it off). */
+/** The shortfall was settled (or the merchant wrote it off). */
 export async function resolveDispute(batch: string, note?: string): Promise<CodResult> {
   const { tenant } = await getAdminContext();
   return withTenant(tenant.id, async (tx) => {

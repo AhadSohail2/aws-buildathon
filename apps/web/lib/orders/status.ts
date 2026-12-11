@@ -22,7 +22,7 @@ export type ParcelStage = Exclude<OrderStage, "to_confirm" | "packed" | "cancell
 export const STAGE_META: Record<OrderStage, { label: string; tone: PillTone; /** Wording in the "Change status" menu. */ action: string }> = {
   to_confirm: { label: "To confirm", tone: "gold", action: "Back to “To confirm”" },
   packed: { label: "Packed · ready to ship", tone: "blue", action: "Confirm & mark packed" },
-  booked: { label: "Booked", tone: "neutral", action: "Book with courier" },
+  booked: { label: "Booked", tone: "neutral", action: "Book shipment" },
   picked_up: { label: "Picked up", tone: "blue", action: "Mark picked up" },
   in_transit: { label: "In transit", tone: "blue", action: "Mark in transit" },
   out_for_delivery: { label: "Out for delivery", tone: "blue", action: "Mark out for delivery" },
@@ -33,9 +33,9 @@ export const STAGE_META: Record<OrderStage, { label: string; tone: PillTone; /**
 };
 
 /**
- * Allowed moves. Before booking the store drives the order; after booking the
- * courier sync normally does, and these are manual corrections. Delivered can
- * still become returned (refused later, exchange); returned and cancelled are final.
+ * Allowed moves. Before booking the store drives the order; after booking these
+ * are manual corrections. Delivered can still become returned (refused later,
+ * exchange); returned and cancelled are final.
  */
 export const NEXT_STAGES: Record<OrderStage, OrderStage[]> = {
   to_confirm: ["packed", "cancelled"],
@@ -63,14 +63,14 @@ export function canMove(from: OrderStage, to: OrderStage): boolean {
   return NEXT_STAGES[from].includes(to);
 }
 
-/** Statuses only a courier sync or a manual correction sets (no booking/packing side effects). */
+/** Statuses a manual correction sets (no booking/packing side effects). */
 export const PARCEL_STAGES: ParcelStage[] = ["booked", "picked_up", "in_transit", "out_for_delivery", "attempt_failed", "delivered", "returned"];
 
-/** Timeline titles for manual updates; same wording as the courier sync. */
-export function parcelEventTitle(stage: Exclude<ParcelStage, "booked">, courierName: string): string {
+/** Timeline titles for manual updates. */
+export function parcelEventTitle(stage: Exclude<ParcelStage, "booked">): string {
   switch (stage) {
     case "picked_up":
-      return `Picked up by ${courierName}`;
+      return "Picked up";
     case "in_transit":
       return "In transit";
     case "out_for_delivery":
@@ -100,7 +100,7 @@ export const ORDER_VIEWS: Array<{ id: OrderView; label: string }> = [
   { id: "all", label: "All" },
   { id: "to_confirm", label: "To confirm" },
   { id: "ready", label: "Ready to ship" },
-  { id: "shipping", label: "With courier" },
+  { id: "shipping", label: "Shipping" },
   { id: "problems", label: "Attempt failed" },
   { id: "delivered", label: "Delivered" },
   { id: "returned", label: "Returned" },

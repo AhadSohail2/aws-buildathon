@@ -23,7 +23,6 @@ export function formatOrderBrief(o: Order) {
       address: o.customer.address,
     },
     cityMatch: o.cityMatch,
-    courier: o.courier,
     trackingNo: o.trackingNo ?? null,
     currency: "PKR" as const,
     deliveryFee: paisaToPkr(o.deliveryFee),
@@ -80,7 +79,6 @@ export function formatCustomer(c: CustomerDetail) {
 
 export function formatDispute(d: Dispute) {
   return {
-    courier: d.courier,
     batch: d.batch,
     openedAt: d.openedAt ?? null,
     currency: "PKR" as const,

@@ -13,7 +13,7 @@ export default function SignupPage() {
         <RedirectIfSignedIn />
       </Suspense>
       <h1 className="font-display text-hero font-semibold tracking-display-lg">Open your store.</h1>
-      <p className="mt-2 mb-8 text-md text-mute">Free to start. Cash on delivery and local couriers built in.</p>
+      <p className="mt-2 mb-8 text-md text-mute">Free to start. Cash on delivery built in.</p>
       <Suspense fallback={<div className="h-96" aria-busy />}>
         <SignupForm />
       </Suspense>

@@ -46,13 +46,6 @@ enum LabelColor {
   ink
 }
 
-enum Courier {
-  postex
-  tcs
-  leopards
-  trax
-}
-
 enum ParcelStatus {
   pending
   cancelled
@@ -315,7 +308,6 @@ model Order {
   cityInput        String
   cityMatch        String?
   deliveryFee      Int
-  courier          Courier?
   status           ParcelStatus     @default(pending)
   trackingNo       String?
   weightGrams      Int              @default(500)
@@ -395,7 +387,7 @@ model Invite {
   @@map("invites")
 }
 
-/// Where couriers pay out the store's COD (COD limits live on Tenant).
+/// Where COD payouts land (COD limits live on Tenant).
 model PaymentSettings {
   id           String   @id @default(cuid())
   tenantId     String   @unique
@@ -440,23 +432,6 @@ model ShipmentEvent {
   @@map("shipment_events")
 }
 
-model CourierAccount {
-  id            String    @id @default(cuid())
-  tenantId      String
-  courier       Courier
-  connected     Boolean   @default(false)
-  /// AES-256-GCM ciphertext (iv.tag.data, base64). Never sent to the browser.
-  keyCiphertext String?
-  keyLast4      String?
-  secondValue   String?
-  autoBook      Boolean   @default(false)
-  lastSyncedAt  DateTime?
-  updatedAt     DateTime  @updatedAt
-
-  @@unique([tenantId, courier])
-  @@map("courier_accounts")
-}
-
 model CityMapping {
   id       String  @id @default(cuid())
   tenantId String
@@ -471,11 +446,10 @@ model CityMapping {
 model SettlementBatch {
   id        String           @id @default(cuid())
   tenantId  String
-  courier   Courier
   batch     String
   /// COD for every parcel in the batch.
   expected  Int
-  /// Cash the courier reports as collected from customers.
+  /// Cash reported as collected from customers.
   collected Int              @default(0)
   /// Paid out to the merchant.
   remitted  Int
@@ -498,7 +472,7 @@ model Dispute {
   tenantId   String
   batchId    String
   openedAt   DateTime?
-  /// The courier paid the shortfall (or it was written off).
+  /// The shortfall was paid or written off.
   resolvedAt DateTime?
   batch      SettlementBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   parcels    DisputeParcel[]
@@ -521,13 +495,11 @@ model DisputeParcel {
 }
 
 model ScanEvent {
-  id              String     @id @default(cuid())
-  tenantId        String
-  at              DateTime   @default(now())
-  orderNumber     Int
-  result          ScanResult
-  courier         Courier
-  expectedCourier Courier?
+  id          String     @id @default(cuid())
+  tenantId    String
+  at          DateTime   @default(now())
+  orderNumber Int
+  result      ScanResult
 
   @@index([tenantId, at])
   @@map("scan_events")

@@ -4,7 +4,7 @@ import { decryptSecret, encryptSecret, maskSecret } from "../src/crypto";
 
 const secret = randomBytes(32).toString("base64");
 
-describe("courier key encryption", () => {
+describe("secret encryption", () => {
   it("round-trips and never stores plaintext", () => {
     const sealed = encryptSecret("postex-live-key-a91f", secret);
     expect(sealed).not.toContain("postex");

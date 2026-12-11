@@ -2,7 +2,6 @@
 
 import {
   Checkbox,
-  CourierChip,
   DataCell,
   DataHeader,
   DataRow,
@@ -15,7 +14,6 @@ import {
   buttonClassName,
   col,
   columns,
-  type CourierId,
   type MenuEntry,
 } from "@crackastore/ui";
 import { Ban, ChevronDown, Copy, Download, ExternalLink, MessageCircle, PackageCheck, Printer, Tags, Truck } from "lucide-react";
@@ -38,7 +36,6 @@ export interface OrderRow {
   address: string;
   placed: string;
   placedAt: string;
-  courier: CourierId | null;
   stage: OrderStage;
   total: number;
   labels: OrderLabel[];
@@ -66,10 +63,10 @@ function toCsv(rows: OrderRow[]) {
     if (/^[=+\-@]/.test(s)) s = `'${s}`;
     return `"${s.replace(/"/g, '""')}"`;
   };
-  const head = ["Order", "Placed", "Customer", "Phone", "City", "Address", "Courier", "Tracking no.", "Status", "COD (Rs)", "Labels"];
+  const head = ["Order", "Placed", "Customer", "Phone", "City", "Address", "Tracking no.", "Status", "COD (Rs)", "Labels"];
   const body = rows.map((r) =>
     [
-      r.number, r.placedAt, r.customer, r.phone, r.city, r.address, r.courier ?? "", r.trackingNo ?? "",
+      r.number, r.placedAt, r.customer, r.phone, r.city, r.address, r.trackingNo ?? "",
       STAGE_META[r.stage].label, (r.total / 100).toFixed(0), r.labels.map((l) => l.name).join("; "),
     ].map(cell).join(","),
   );
@@ -135,7 +132,7 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
 
   const bulkEntries: MenuEntry[] = [
     { id: "pack", label: "Confirm & mark packed", icon: <PackageCheck />, hint: count("packed"), disabled: !count("packed"), onSelect: () => run("Packed", nums, "pack") },
-    { id: "book", label: "Book with courier", icon: <Truck />, hint: count("booked"), disabled: !count("booked"), onSelect: () => run("Booked", nums, "book") },
+    { id: "book", label: "Book shipments", icon: <Truck />, hint: count("booked"), disabled: !count("booked"), onSelect: () => run("Booked", nums, "book") },
     {
       id: "print", label: "Print labels", icon: <Printer />, hint: printable.length, disabled: !printable.length,
       href: `/admin/dispatch/labels?orders=${printable.map((r) => r.number).join(",")}`, newTab: true,
@@ -158,7 +155,7 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
   const rowEntries = (r: OrderRow): MenuEntry[] => [
     { id: "open", label: "Open order", icon: <ExternalLink />, href: `/admin/orders/${r.number}` },
     ...(canMove(r.stage, "packed") ? [{ id: "pack", label: "Confirm & mark packed", icon: <PackageCheck />, onSelect: () => run("Packed", [r.number], "pack") }] : []),
-    ...(canMove(r.stage, "booked") ? [{ id: "book", label: "Book with courier", icon: <Truck />, onSelect: () => run("Booked", [r.number], "book") }] : []),
+    ...(canMove(r.stage, "booked") ? [{ id: "book", label: "Book shipment", icon: <Truck />, onSelect: () => run("Booked", [r.number], "book") }] : []),
     ...(r.trackingNo ? [{ id: "print", label: "Print label", icon: <Printer />, href: `/admin/dispatch/labels?orders=${r.number}`, newTab: true }] : []),
     { id: "wa", label: "Message on WhatsApp", icon: <MessageCircle />, href: `https://wa.me/${r.phone.replace(/\D/g, "")}`, newTab: true },
     { id: "track", label: "Copy tracking link", icon: <Copy />, onSelect: () => copy(r.trackingUrl, "Tracking link") },
@@ -219,7 +216,7 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
             <DataCell header>Order</DataCell>
             <DataCell header>Customer</DataCell>
             <DataCell header>Placed</DataCell>
-            <DataCell header>Courier</DataCell>
+            <DataCell header>Tracking</DataCell>
             <DataCell header>Status</DataCell>
             <DataCell header align="end">
               COD
@@ -257,7 +254,7 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
                   <DataCell muted className="text-xs">
                     {r.placed}
                   </DataCell>
-                  <DataCell>{r.courier ? <CourierChip courier={r.courier} /> : <span className="text-xs text-mute">—</span>}</DataCell>
+                  <DataCell mono muted className="text-xs">{r.trackingNo ?? "—"}</DataCell>
                   <DataCell>
                     <Pill tone={meta.tone}>{meta.label}</Pill>
                   </DataCell>
@@ -283,7 +280,7 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
         onConfirm={() => confirm && run("Cancelled", confirm, "cancel")}
         onClose={() => setConfirm(null)}
       >
-        Stock goes back on the shelf. Booked parcels are cancelled with the courier first. This can’t be undone.
+        Stock goes back on the shelf. This can’t be undone.
       </ConfirmDialog>
       <LabelManager open={managing} labels={labels} onClose={() => setManaging(false)} />
     </div>

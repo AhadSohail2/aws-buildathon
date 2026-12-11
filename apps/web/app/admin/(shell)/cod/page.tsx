@@ -1,6 +1,5 @@
 import {
   ButtonLink,
-  COURIERS,
   Card,
   CardTitle,
   EmptyState,
@@ -11,13 +10,10 @@ import {
   Pill,
   PipelineBar,
   StatCard,
-  CourierBadge,
-  type CourierId,
 } from "@crackastore/ui";
 import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LinkSelect } from "@/components/admin/link-select";
 import { adminRepository } from "@/lib/data/tenant";
 import type { SettlementView } from "@/lib/data/types";
 import { formatShortDate } from "@/lib/format";
@@ -33,16 +29,13 @@ const VIEWS: Array<{ id: SettlementView; label: string }> = [
   { id: "mismatch", label: "Mismatch" },
   { id: "paid", label: "Paid" },
 ];
-const COURIER_IDS = Object.keys(COURIERS) as CourierId[];
-
-type Query = { view: SettlementView; courier?: CourierId; page: number };
+type Query = { view: SettlementView; page: number };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 function href(q: Query, patch: Partial<Query> = {}) {
   const next = { ...q, ...patch, ...("page" in patch ? {} : { page: 1 }) };
   const p = new URLSearchParams();
   if (next.view !== "all") p.set("view", next.view);
-  if (next.courier) p.set("courier", next.courier);
   if (next.page > 1) p.set("page", String(next.page));
   const s = p.toString();
   return s ? `/admin/cod?${s}` : "/admin/cod";
@@ -51,19 +44,17 @@ function href(q: Query, patch: Partial<Query> = {}) {
 export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/cod">) {
   const sp = await searchParams;
   const viewParam = one(sp.view);
-  const courierParam = one(sp.courier);
   const pageParam = Number(one(sp.page));
   const query: Query = {
     view: VIEWS.some((v) => v.id === viewParam) ? (viewParam as SettlementView) : "all",
-    courier: COURIER_IDS.includes(courierParam as CourierId) ? (courierParam as CourierId) : undefined,
     page: Number.isInteger(pageParam) && pageParam > 1 ? pageParam : 1,
   };
 
   const repo = await adminRepository();
   const [summary, batches, counts, disputes] = await Promise.all([
     repo.getCodSummary(),
-    repo.listSettlements({ view: query.view, courier: query.courier }, { take: PER_PAGE, skip: (query.page - 1) * PER_PAGE }),
-    repo.countSettlementViews({ courier: query.courier }),
+    repo.listSettlements({ view: query.view }, { take: PER_PAGE, skip: (query.page - 1) * PER_PAGE }),
+    repo.countSettlementViews({}),
     repo.listDisputes(),
   ]);
 
@@ -99,13 +90,13 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
       <>
       <section aria-label="Totals" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard variant="hero" label="Expected" value={<Money amount={summary.expected} variant="inherit" />} sub={`across ${summary.parcels} parcels`} />
-        <StatCard label="Remitted to you" value={<Money amount={summary.remitted} variant="inherit" />} sub={`${summary.courierCount} couriers · paid weekly`} />
-        <StatCard label="Held by couriers" value={<Money amount={summary.heldByCouriers} variant="inherit" />} sub="collected, not yet paid out" />
+        <StatCard label="Remitted to you" value={<Money amount={summary.remitted} variant="inherit" />} sub="paid weekly" />
+        <StatCard label="Cash held" value={<Money amount={summary.cashHeld} variant="inherit" />} sub="collected, not yet paid out" />
         <StatCard
           variant="danger"
           label="Short or disputed"
           value={<Money amount={summary.short} variant="inherit" />}
-          sub={firstDispute ? `${COURIERS[firstDispute.courier].name} · batch ${firstDispute.batch}${disputes.length > 1 ? ` +${disputes.length - 1} more` : ""}` : "Nothing disputed"}
+          sub={firstDispute ? `Batch ${firstDispute.batch}${disputes.length > 1 ? ` +${disputes.length - 1} more` : ""}` : "Nothing disputed"}
         />
       </section>
 
@@ -118,7 +109,7 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
           label="COD money flow"
           segments={[
             { key: "remitted", label: "Remitted to you", value: summary.remitted, tone: "green" },
-            { key: "held", label: "Held by couriers", value: summary.heldByCouriers, tone: "blue" },
+            { key: "held", label: "Cash held", value: summary.cashHeld, tone: "blue" },
             { key: "customers", label: "Still with customers", value: summary.withCustomers, tone: "gold" },
             { key: "short", label: "Short", value: summary.short, tone: "red" },
           ]}
@@ -131,15 +122,6 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>Settlement batches</CardTitle>
-            <LinkSelect
-              label="Courier"
-              className="w-44"
-              value={query.courier ?? ""}
-              options={[
-                { value: "", label: "All couriers", href: href(query, { courier: undefined }) },
-                ...COURIER_IDS.map((c) => ({ value: c, label: COURIERS[c].name, icon: <CourierBadge courier={c} size="sm" />, href: href(query, { courier: c }) })),
-              ]}
-            />
           </div>
           <FilterTabs
             className="mt-4"
@@ -150,7 +132,7 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
             {batches.length ? (
               <BatchesTable batches={batches} disputed={disputes.map((d) => d.batch)} />
             ) : (
-              <EmptyState title="No batches here">Try another status or courier.</EmptyState>
+              <EmptyState title="No batches here">Try another status.</EmptyState>
             )}
           </div>
           <Pagination
@@ -165,7 +147,6 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
 
         <div className="flex flex-col gap-5">
           {disputes.map((d) => {
-            const courierName = COURIERS[d.courier].name;
             const short = d.parcels.reduce((s, p) => s + p.amount, 0);
             return (
               <Card key={d.id ?? d.batch} variant="danger" className="flex flex-col">
@@ -173,7 +154,7 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
                   Needs review
                 </Pill>
                 <CardTitle className="mt-3">
-                  {courierName} is short by <Money amount={short} variant="inherit" />
+                  Batch {d.batch} is short by <Money amount={short} variant="inherit" />
                 </CardTitle>
                 <p className="mt-1.5 text-sm text-mute">
                   {d.parcels.length === 1 ? "One parcel was" : `${d.parcels.length} parcels were`} scanned delivered in batch{" "}
@@ -195,7 +176,7 @@ export default async function CodLedgerPage({ searchParams }: PageProps<"/admin/
                     </li>
                   ))}
                 </ul>
-                <DisputeActions courierName={courierName} batch={d.batch} alreadyOpen={Boolean(d.openedAt)} />
+                <DisputeActions batch={d.batch} alreadyOpen={Boolean(d.openedAt)} />
               </Card>
             );
           })}

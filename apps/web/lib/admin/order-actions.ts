@@ -1,8 +1,6 @@
 "use server";
 
 import { withTenant, type Tx } from "@crackastore/db";
-import { decryptSecret } from "@crackastore/db/crypto";
-import { COURIER_NAMES, createAdapter, CourierError, type CourierId } from "@crackastore/couriers";
 import { updateTag } from "next/cache";
 import { changeStock } from "../catalog/inventory";
 import { getAdminContext } from "../data/tenant";
@@ -41,26 +39,15 @@ const cleanNumbers = (numbers: number[]) => [...new Set(numbers.filter((n) => Nu
 // ------------------------------------------------------------ status
 
 /**
- * Cancel an order: before booking it's local; once booked (not yet picked up)
- * the booking is cancelled with the courier first. Stock goes back either way.
+ * Cancel an order: before pickup it's local. Stock goes back either way.
  */
 async function cancelInTx(tx: Tx, number: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const o = await tx.order.findFirst({ where: { number }, include: { lines: true } });
   if (!o) return { ok: false, error: "Order not found" };
   if (o.status !== "pending" && o.status !== "booked") {
-    return { ok: false, error: "The courier has the parcel. Ask them to return it, then mark it returned." };
+    return { ok: false, error: "The parcel is already in transit. Mark it returned once it comes back." };
   }
-  let note: string | null = null;
-  if (o.status === "booked" && o.courier && o.trackingNo) {
-    const acc = await tx.courierAccount.findFirst({ where: { courier: o.courier, connected: true } });
-    if (!acc?.keyCiphertext) return { ok: false, error: `Reconnect ${COURIER_NAMES[o.courier]} to cancel this booking.` };
-    try {
-      await createAdapter(o.courier).cancel(o.trackingNo, { apiKey: decryptSecret(acc.keyCiphertext), account: acc.secondValue ?? undefined });
-      note = `booking ${o.trackingNo} cancelled with ${COURIER_NAMES[o.courier]}`;
-    } catch (e) {
-      return { ok: false, error: e instanceof CourierError ? e.message : `${COURIER_NAMES[o.courier]} did not respond. Try again.` };
-    }
-  }
+  const note = o.status === "booked" && o.trackingNo ? `booking ${o.trackingNo} cancelled` : null;
   for (const l of o.lines) {
     if (!l.productId) continue;
     await changeStock(tx, { tenantId: o.tenantId, productId: l.productId, delta: l.qty, reason: "cancelled", orderNumber: o.number });
@@ -75,8 +62,8 @@ async function cancelInTx(tx: Tx, number: number): Promise<{ ok: true } | { ok: 
   return { ok: true };
 }
 
-/** Manual courier-side update, for when sync is off or the courier is late reporting. */
-async function setParcelStageInTx(tx: Tx, tenantId: string, orderId: string, courier: CourierId | null, to: Exclude<ParcelStage, "booked">) {
+/** Manual parcel-status update. */
+async function setParcelStageInTx(tx: Tx, tenantId: string, orderId: string, to: Exclude<ParcelStage, "booked">) {
   const now = new Date();
   const terminal = to === "delivered" || to === "returned";
   await tx.shipmentEvent.deleteMany({ where: { orderId, status: "upcoming" } });
@@ -85,7 +72,7 @@ async function setParcelStageInTx(tx: Tx, tenantId: string, orderId: string, cou
   await tx.shipmentEvent.createMany({
     data: [
       {
-        tenantId, orderId, position: position++, title: parcelEventTitle(to, courier ? COURIER_NAMES[courier] : "the courier"),
+        tenantId, orderId, position: position++, title: parcelEventTitle(to),
         at: now, note: "updated by the store", status: terminal ? "done" : "current",
       },
       ...upcomingAfter(to).map((title) => ({ tenantId, orderId, position: position++, title, status: "upcoming" as const })),
@@ -111,7 +98,7 @@ export async function changeOrderStatus(number: number, to: OrderStage): Promise
     const r = await bookParcels([number]);
     const booked = r.booked[0];
     return booked
-      ? { ok: true, message: `Booked with ${COURIER_NAMES[booked.courier]} · ${booked.trackingNo}` }
+      ? { ok: true, message: `Booked · ${booked.trackingNo}` }
       : { ok: false, error: r.failed[0]?.error ?? "Could not book" };
   }
   if (to === "cancelled") {
@@ -131,8 +118,8 @@ export async function changeOrderStatus(number: number, to: OrderStage): Promise
   }
 
   await tenantTx(async (tx, tenantId) => {
-    const o = await tx.order.findFirstOrThrow({ where: { number }, select: { id: true, courier: true } });
-    await setParcelStageInTx(tx, tenantId, o.id, o.courier, to as Exclude<ParcelStage, "booked">);
+    const o = await tx.order.findFirstOrThrow({ where: { number }, select: { id: true } });
+    await setParcelStageInTx(tx, tenantId, o.id, to as Exclude<ParcelStage, "booked">);
   });
   return { ok: true, message: `Marked ${STAGE_META[to].label.toLowerCase()}.` };
 }

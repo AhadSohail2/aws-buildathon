@@ -22,8 +22,8 @@ describe("order filters", () => {
     expect(searchWhere("Hira")!.OR).toContainEqual({ customerName: { contains: "Hira", mode: "insensitive" } });
   });
 
-  it("ignores an unknown courier and combines the rest", () => {
-    const where = orderWhere({ view: "delivered", courier: "dhl" as never, labelId: "lbl_1" });
+  it("combines view and label", () => {
+    const where = orderWhere({ view: "delivered", labelId: "lbl_1" });
     expect(where).toEqual({ AND: [{ OR: [{ status: "delivered" }] }, { labels: { some: { labelId: "lbl_1" } } }] });
   });
 
@@ -40,13 +40,13 @@ describe("orders URL", async () => {
 
   it("drops unknown values and keeps links short", () => {
     const q = parseOrdersQuery({ view: "nope", courier: "dhl", range: "forever", label: "a b", page: "-2", q: "  hira " });
-    expect(q).toEqual({ view: "all", q: "hira", courier: undefined, labelId: undefined, range: "all", page: 1 });
+    expect(q).toEqual({ view: "all", q: "hira", labelId: undefined, range: "all", page: 1 });
     expect(ordersHref(q)).toBe("/admin/orders?q=hira");
   });
 
   it("resets to page 1 when a filter changes", () => {
     const q = parseOrdersQuery({ view: "ready", page: "3" });
     expect(ordersHref(q, { page: 4 })).toBe("/admin/orders?view=ready&page=4");
-    expect(ordersHref(q, { courier: "tcs" })).toBe("/admin/orders?view=ready&courier=tcs");
+    expect(ordersHref(q, { q: "hira" })).toBe("/admin/orders?view=ready&q=hira");
   });
 });

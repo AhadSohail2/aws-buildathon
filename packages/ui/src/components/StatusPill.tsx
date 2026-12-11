@@ -11,7 +11,7 @@ export type ParcelStatus =
 
 export type ProductStatus = "draft" | "active";
 
-/** Before a courier is involved. */
+/** Before a shipment is booked. */
 export type OrderStatus = "pending" | "cancelled";
 
 export type Status = ParcelStatus | ProductStatus | OrderStatus;

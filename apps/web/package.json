@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@crackastore/auth": "workspace:*",
-    "@crackastore/couriers": "workspace:*",
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",
     "@crackastore/gateway": "workspace:*",

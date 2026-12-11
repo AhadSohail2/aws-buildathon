@@ -28,7 +28,7 @@ export function CityMappingList({ mappings: initial, cities }: { mappings: CityM
             </DataCell>
             <DataCell>
               <SelectField
-                label={`Courier city for “${m.input}”`}
+                label={`City for “${m.input}”`}
                 hideLabel
                 size="sm"
                 invalid={!m.mappedTo}

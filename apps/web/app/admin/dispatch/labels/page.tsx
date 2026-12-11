@@ -1,4 +1,4 @@
-import { COURIERS, Money } from "@crackastore/ui";
+import { Money } from "@crackastore/ui";
 import bwipjs from "bwip-js/node";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -30,7 +30,7 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
     .filter((n) => Number.isInteger(n) && n > 0)
     .slice(0, 200);
   const { tenant, repo } = await getAdminContext();
-  const [orders, accounts] = await Promise.all([repo.listOrders(), repo.listCourierAccounts()]);
+  const orders = await repo.listOrders();
   const chosen = numbers.length
     ? orders.filter((o) => numbers.includes(o.number) && o.trackingNo)
     : orders.filter((o) => o.status === "booked" && o.trackingNo);
@@ -51,8 +51,6 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
       ) : (
         <div className="flex flex-wrap justify-center gap-6 p-6 print:block print:p-0">
           {chosen.map((o) => {
-            const courier = COURIERS[o.courier!];
-            const pickup = accounts.find((a) => a.courier === o.courier)?.secondField.value;
             return (
               <article
                 key={o.id}
@@ -60,7 +58,7 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
                 aria-label={`Label for order ${o.number}`}
               >
                 <div className="flex items-center justify-between border-b-2 border-ink pb-1.5">
-                  <span className="text-lg font-bold">{courier.name}</span>
+                  <span className="text-lg font-bold">{tenant.name}</span>
                   <span className="font-mono text-xs">{formatShortDate(o.placedAt)}</span>
                 </div>
 
@@ -87,7 +85,6 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
                   <div>
                     <p className="font-bold uppercase">From</p>
                     <p>{tenant.name}</p>
-                    {pickup ? <p className="text-mute">{pickup}</p> : null}
                   </div>
                   <div className="text-end">
                     <p className="font-bold uppercase">Order</p>

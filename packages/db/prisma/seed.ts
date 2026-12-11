@@ -6,11 +6,9 @@
  * recreates only the demo tenants and the demo user.
  */
 import "@crackastore/env/load";
-import { sandboxTransport, type CourierId } from "@crackastore/couriers";
 import { hashPassword } from "better-auth/crypto";
 import { createPrisma } from "../src/client";
-import { encryptSecret } from "../src/crypto";
-import type { Courier, ParcelStatus, Prisma } from "../src/generated/client";
+import type { ParcelStatus, Prisma } from "../src/generated/client";
 import { homePage, zariHomePage } from "./seed-pages";
 
 if (process.env.NODE_ENV === "production") throw new Error("Refusing to run the dev seed in production");
@@ -49,7 +47,6 @@ async function reset(slugs: string[]) {
     await db.dispute.deleteMany({ where });
     await db.settlementBatch.deleteMany({ where });
     await db.cityMapping.deleteMany({ where });
-    await db.courierAccount.deleteMany({ where });
     await db.shipmentEvent.deleteMany({ where });
     await db.orderLine.deleteMany({ where });
     await db.order.deleteMany({ where });
@@ -63,7 +60,6 @@ async function reset(slugs: string[]) {
 type OrderSeed = {
   number: number;
   status: ParcelStatus;
-  courier?: Courier;
   name: string;
   city: string;
   cityInput?: string;
@@ -75,7 +71,6 @@ type OrderSeed = {
   placedAt?: Date;
   packed?: boolean;
   weightGrams?: number;
-  /** Book through the sandbox at this time so tracking progresses realistically. */
   bookedAt?: Date;
   rider?: [string, string];
   eta?: Date;
@@ -154,21 +149,21 @@ async function main() {
   const hira = { name: "Hira Malik", phone: "+92 300 1234567", address: "House 14, Street 7, Gulberg III, Lahore" };
   const orders: OrderSeed[] = [
     {
-      number: 4831, status: "booked", courier: "postex", ...hira, city: "Lahore", lines: [{ sku: "NW-101", variant: "Teal · Large" }],
+      number: 4831, status: "booked", ...hira, city: "Lahore", lines: [{ sku: "NW-101", variant: "Teal · Large" }],
       placedAt: minutes(-7), packed: true, bookedAt: minutes(-2), eta: days(2),
       events: [
         { title: "Order placed", at: minutes(-7), status: "done" },
         { title: "Packed at Noor Textiles", at: minutes(-2), status: "done" },
-        { title: "Handed to PostEx", status: "current" },
+        { title: "Ready to ship", status: "current" },
         { title: "Out for delivery", expected: days(1), status: "upcoming" },
         { title: "Delivered · pay rider", expected: days(2), status: "upcoming" },
       ],
     },
     {
-      number: 4821, status: "out_for_delivery", courier: "postex", ...hira, city: "Lahore", lines: [{ sku: "NW-101", variant: "Teal · Large" }],
+      number: 4821, status: "out_for_delivery", ...hira, city: "Lahore", lines: [{ sku: "NW-101", variant: "Teal · Large" }],
       placedAt: hours(-36), packed: true, bookedAt: hours(-27), rider: ["Kamran", "0321 ••• 4471"], eta: hours(2),
       events: [
-        { title: "Booked with PostEx", at: hours(-35), note: "label printed", status: "done" },
+        { title: "Booked", at: hours(-35), note: "label printed", status: "done" },
         { title: "Picked up from Noor Textiles", at: hours(-29), status: "done" },
         { title: "Departed Faisalabad hub", at: hours(-22), status: "done" },
         { title: "Arrived at Lahore hub", at: hours(-15), status: "done" },
@@ -176,10 +171,10 @@ async function main() {
         { title: "Delivered", expected: hours(2), status: "upcoming" },
       ],
     },
-    { number: 4820, status: "in_transit", courier: "tcs", name: "Usman Tariq", city: "Karachi", lines: [{ sku: "NW-310" }], placedAt: hours(-30), packed: true, bookedAt: hours(-14) },
-    { number: 4819, status: "delivered", courier: "leopards", name: "Ayesha Noor", city: "Islamabad", lines: [{ sku: "NW-118" }, { sku: "NW-204" }], deliveryFee: 0, placedAt: hours(-50), packed: true },
-    { number: 4818, status: "attempt_failed", courier: "postex", name: "Bilal Ahmed", city: "Faisalabad", lines: [{ sku: "NW-233" }], deliveryFee: rs(450), placedAt: hours(-52), packed: true },
-    { number: 4817, status: "booked", courier: "tcs", name: "Sana Rehman", city: "Peshawar", lines: [{ sku: "NW-120" }, { sku: "NW-233" }], placedAt: hours(-6), packed: true, bookedAt: hours(-1) },
+    { number: 4820, status: "in_transit", name: "Usman Tariq", city: "Karachi", lines: [{ sku: "NW-310" }], placedAt: hours(-30), packed: true, bookedAt: hours(-14) },
+    { number: 4819, status: "delivered", name: "Ayesha Noor", city: "Islamabad", lines: [{ sku: "NW-118" }, { sku: "NW-204" }], deliveryFee: 0, placedAt: hours(-50), packed: true },
+    { number: 4818, status: "attempt_failed", name: "Bilal Ahmed", city: "Faisalabad", lines: [{ sku: "NW-233" }], deliveryFee: rs(450), placedAt: hours(-52), packed: true },
+    { number: 4817, status: "booked", name: "Sana Rehman", city: "Peshawar", lines: [{ sku: "NW-120" }, { sku: "NW-233" }], placedAt: hours(-6), packed: true, bookedAt: hours(-1) },
     // Packed, waiting in Dispatch.
     { number: 4816, status: "pending", name: "Zainab Iqbal", city: "Lahore", lines: [{ sku: "NW-204" }], weightGrams: 500, packed: true, placedAt: hours(-5) },
     { number: 4815, status: "pending", name: "Hamza Sheikh", city: "Karachi", lines: [{ sku: "NW-118" }], weightGrams: 1200, packed: true, placedAt: hours(-5) },
@@ -190,17 +185,13 @@ async function main() {
     { number: 4810, status: "pending", name: "Noor Fatima", city: "Quetta", lines: [{ sku: "NW-101", variant: "Teal · Regular" }], weightGrams: 700, packed: true, placedAt: hours(-2) },
     { number: 4809, status: "pending", name: "Imran Qureshi", city: "Hyderabad", lines: [{ sku: "NW-118" }], weightGrams: 1100, packed: true, placedAt: hours(-2) },
     { number: 4808, status: "pending", name: "Saima Yousaf", city: "Gujranwala", lines: [{ sku: "NW-204" }], weightGrams: 600, packed: true, placedAt: hours(-1) },
-    { number: 4807, status: "returned", courier: "tcs", name: "Kiran Shah", city: "Sukkur", lines: [{ sku: "NW-233" }], placedAt: days(-6), packed: true },
+    { number: 4807, status: "returned", name: "Kiran Shah", city: "Sukkur", lines: [{ sku: "NW-233" }], placedAt: days(-6), packed: true },
   ];
 
-  const bookWithSandbox = async (courier: CourierId, ref: number, at: Date) =>
-    (await sandboxTransport(courier, () => at).book(
-      { orderRef: String(ref), codAmount: 0, weightGrams: 500, pieces: 1, customer: { name: "", phone: "", address: "", city: "" } },
-      { apiKey: "seed" },
-    )).trackingNo;
-
   for (const o of orders) {
-    const trackingNo = o.bookedAt && o.courier ? await bookWithSandbox(o.courier, o.number, o.bookedAt) : undefined;
+    const trackingNo = o.bookedAt
+      ? `CAS-${String(o.number).padStart(4, "0")}-${o.bookedAt.getTime().toString(36).toUpperCase()}`
+      : undefined;
     const lines = o.lines.map((l) => {
       const p = bySku.get(l.sku)!;
       return {
@@ -210,7 +201,7 @@ async function main() {
     });
     await db.order.create({
       data: {
-        tenantId: noor.id, number: o.number, placedAt: o.placedAt ?? hours(-8), status: o.status, courier: o.courier ?? null,
+        tenantId: noor.id, number: o.number, placedAt: o.placedAt ?? hours(-8), status: o.status,
         customerName: o.name, customerPhone: o.phone ?? "+92 300 0000000", customerCity: o.city,
         customerAddress: o.address ?? `${o.city}`, cityInput: o.cityInput ?? o.city,
         cityMatch: o.cityMatch === null ? null : (o.cityMatch ?? o.city),
@@ -224,21 +215,12 @@ async function main() {
 
   await db.order.create({
     data: {
-      tenantId: zari.id, number: 1001, status: "booked", courier: "postex", customerName: "Mariam Aziz", customerPhone: "+92 300 0000000",
+      tenantId: zari.id, number: 1001, status: "booked", customerName: "Mariam Aziz", customerPhone: "+92 300 0000000",
       customerCity: "Lahore", customerAddress: "Lahore", cityInput: "Lahore", cityMatch: "Lahore", deliveryFee: rs(250), packed: true,
       lines: { create: [{ tenantId: zari.id, name: "Gota Clutch", variant: "Teal", sku: "ZS-001", qty: 1, unitPrice: rs(2750), art: art("#2D6A6A", "#E2A93B") }] },
     },
   });
 
-  // ----------------------------------------------------------- couriers
-  await db.courierAccount.createMany({
-    data: [
-      { tenantId: noor.id, courier: "postex", connected: true, keyCiphertext: encryptSecret("dev-postex-sandbox-key-a91f"), keyLast4: "a91f", secondValue: "Noor Textiles, Faisalabad", autoBook: true, lastSyncedAt: minutes(-4) },
-      { tenantId: noor.id, courier: "tcs", connected: true, keyCiphertext: encryptSecret("dev-tcs-sandbox-key-3c07"), keyLast4: "3c07", secondValue: "KHI-445210", autoBook: false, lastSyncedAt: minutes(-4) },
-      { tenantId: noor.id, courier: "leopards" },
-      { tenantId: noor.id, courier: "trax" },
-    ],
-  });
   await db.cityMapping.createMany({
     data: [
       { tenantId: noor.id, input: "Lahor", mappedTo: "Lahore", auto: true },
@@ -253,18 +235,18 @@ async function main() {
   const prevWeek = days(-14);
   await db.settlementBatch.createMany({
     data: [
-      { tenantId: noor.id, courier: "postex", batch: "PX-7741", expected: rs(168900), collected: rs(134700), remitted: rs(104700), parcels: 52, status: "scheduled", paysOn: "Thu", weekOf },
-      { tenantId: noor.id, courier: "tcs", batch: "CPR-2291", expected: rs(212400), collected: rs(107100), remitted: rs(87100), parcels: 60, status: "mismatch", weekOf },
-      { tenantId: noor.id, courier: "leopards", batch: "LP-5530", expected: rs(101000), collected: rs(93200), remitted: rs(78800), parcels: 35, status: "scheduled", paysOn: "Mon", weekOf },
-      { tenantId: noor.id, courier: "postex", batch: "PX-7702", expected: rs(142300), collected: rs(142300), remitted: rs(142300), parcels: 44, status: "paid", weekOf: prevWeek },
-      { tenantId: noor.id, courier: "tcs", batch: "CPR-2260", expected: rs(188700), collected: rs(188700), remitted: rs(188700), parcels: 51, status: "paid", weekOf: prevWeek },
-      { tenantId: noor.id, courier: "leopards", batch: "LP-5498", expected: rs(96500), collected: rs(96500), remitted: rs(96500), parcels: 30, status: "paid", weekOf: prevWeek },
+      { tenantId: noor.id, batch: "COD-7741", expected: rs(168900), collected: rs(134700), remitted: rs(104700), parcels: 52, status: "scheduled", paysOn: "Thu", weekOf },
+      { tenantId: noor.id, batch: "COD-2291", expected: rs(212400), collected: rs(107100), remitted: rs(87100), parcels: 60, status: "mismatch", weekOf },
+      { tenantId: noor.id, batch: "COD-5530", expected: rs(101000), collected: rs(93200), remitted: rs(78800), parcels: 35, status: "scheduled", paysOn: "Mon", weekOf },
+      { tenantId: noor.id, batch: "COD-7702", expected: rs(142300), collected: rs(142300), remitted: rs(142300), parcels: 44, status: "paid", weekOf: prevWeek },
+      { tenantId: noor.id, batch: "COD-2260", expected: rs(188700), collected: rs(188700), remitted: rs(188700), parcels: 51, status: "paid", weekOf: prevWeek },
+      { tenantId: noor.id, batch: "COD-5498", expected: rs(96500), collected: rs(96500), remitted: rs(96500), parcels: 30, status: "paid", weekOf: prevWeek },
     ],
   });
-  const tcsBatch = await db.settlementBatch.findFirstOrThrow({ where: { tenantId: noor.id, batch: "CPR-2291" } });
+  const mismatchBatch = await db.settlementBatch.findFirstOrThrow({ where: { tenantId: noor.id, batch: "COD-2291" } });
   await db.dispute.create({
     data: {
-      tenantId: noor.id, batchId: tcsBatch.id,
+      tenantId: noor.id, batchId: mismatchBatch.id,
       parcels: {
         create: [
           { tenantId: noor.id, orderNumber: 4790, deliveredAt: days(-10), amount: rs(9200) },
@@ -278,11 +260,11 @@ async function main() {
   // ----------------------------------------------------------- dispatch
   await db.scanEvent.createMany({
     data: [
-      { tenantId: noor.id, at: minutes(-1), orderNumber: 4821, result: "verified", courier: "postex" },
-      { tenantId: noor.id, at: minutes(-2), orderNumber: 4820, result: "wrong_courier", courier: "postex", expectedCourier: "tcs" },
-      { tenantId: noor.id, at: minutes(-2), orderNumber: 4819, result: "verified", courier: "leopards" },
-      { tenantId: noor.id, at: minutes(-3), orderNumber: 4817, result: "verified", courier: "tcs" },
-      { tenantId: noor.id, at: minutes(-4), orderNumber: 4807, result: "returned", courier: "tcs" },
+      { tenantId: noor.id, at: minutes(-1), orderNumber: 4821, result: "verified" },
+      { tenantId: noor.id, at: minutes(-2), orderNumber: 4820, result: "verified" },
+      { tenantId: noor.id, at: minutes(-2), orderNumber: 4819, result: "verified" },
+      { tenantId: noor.id, at: minutes(-3), orderNumber: 4817, result: "verified" },
+      { tenantId: noor.id, at: minutes(-4), orderNumber: 4807, result: "returned" },
     ],
   });
 

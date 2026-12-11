@@ -7,8 +7,8 @@ import { useState, useTransition } from "react";
 import { openDispute } from "@/lib/admin/actions";
 import { resolveDispute } from "@/lib/admin/cod-actions";
 
-/** Raise the dispute with the courier, download the proof, mark it settled. */
-export function DisputeActions({ courierName, batch, alreadyOpen }: { courierName: string; batch: string; alreadyOpen: boolean }) {
+/** Raise the dispute, download the proof, mark it settled. */
+export function DisputeActions({ batch, alreadyOpen }: { batch: string; alreadyOpen: boolean }) {
   const router = useRouter();
   const [opened, setOpened] = useState(alreadyOpen);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function DisputeActions({ courierName, batch, alreadyOpen }: { courierNam
       <div aria-live="polite">
         {opened ? (
           <Pill tone="green" size="md" icon={<Check aria-hidden />} className="w-full justify-center">
-            Dispute raised with {courierName}
+            Dispute raised
           </Pill>
         ) : (
           <Button
@@ -33,7 +33,7 @@ export function DisputeActions({ courierName, batch, alreadyOpen }: { courierNam
               })
             }
           >
-            Dispute with {courierName}
+            Raise dispute
           </Button>
         )}
       </div>
@@ -54,7 +54,7 @@ export function DisputeActions({ courierName, batch, alreadyOpen }: { courierNam
           })
         }
       >
-        {courierName} paid the shortfall
+        Shortfall paid
       </Button>
       {error ? <p className="text-sm text-red">{error}</p> : null}
     </div>

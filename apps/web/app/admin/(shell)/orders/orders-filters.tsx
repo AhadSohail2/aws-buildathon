@@ -1,6 +1,6 @@
 "use client";
 
-import { COURIERS, CourierBadge, FilterTabs, Select, buttonClassName, cx, type CourierId } from "@crackastore/ui";
+import { FilterTabs, Select, buttonClassName, cx } from "@crackastore/ui";
 import { Tags } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,8 +11,6 @@ import { SearchBox } from "@/components/admin/search-box";
 import type { OrderLabelSummary } from "@/lib/data/types";
 import { hasFilters, ordersHref, type OrdersQuery } from "@/lib/orders/query";
 import { DATE_RANGES, ORDER_VIEWS, type DateRange, type OrderView } from "@/lib/orders/status";
-
-const COURIER_IDS = Object.keys(COURIERS) as CourierId[];
 
 /** Tabs, search and filters for the orders list. Everything lives in the URL. */
 export function OrdersFilters({
@@ -48,17 +46,6 @@ export function OrdersFilters({
           placeholder="Order #, name, phone, city or tracking no."
           value={query.q ?? ""}
           onSearch={(q) => go({ q })}
-        />
-        <Select
-          label="Courier"
-          hideLabel
-          className="w-44"
-          value={query.courier ?? ""}
-          onValueChange={(v) => go({ courier: (v || undefined) as CourierId | undefined })}
-          options={[
-            { value: "", label: "All couriers" },
-            ...COURIER_IDS.map((id) => ({ value: id, label: COURIERS[id].name, icon: <CourierBadge courier={id} size="sm" /> })),
-          ]}
         />
         <Select
           label="Label"

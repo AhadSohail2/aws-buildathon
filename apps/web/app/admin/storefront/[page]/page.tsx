@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { storeFontVariables } from "@/app/fonts-store";
-import { COURIER_CITIES } from "@/lib/data/couriers";
+import { CITIES } from "@/lib/data/cities";
 import { adminRepository, storeUrl } from "@/lib/data/tenant";
 import { collectionSlug, collectionsOf, collectionTabs } from "@/lib/storefront/catalog";
 import { readEditorLook } from "@/lib/storefront/editor-data";
@@ -81,7 +81,7 @@ async function EditorLoader({ params }: { params: Promise<{ page: string }> }) {
   const sample = [...active].sort((a, b) => b.sold30d - a.sold30d)[0];
   const pageData =
     kind === "product"
-      ? { host: tenant.host, product: sample, cities: [...COURIER_CITIES] }
+      ? { host: tenant.host, product: sample, cities: [...CITIES] }
       : kind === "collection"
         ? { collection: { slug: "all", title: "All products", products: active, tabs: collectionTabs(active, tenant.settings.language) } }
         : {};

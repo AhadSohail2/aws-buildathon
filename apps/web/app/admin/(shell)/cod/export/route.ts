@@ -3,7 +3,7 @@ import { getAdminContext } from "@/lib/data/tenant";
 
 /**
  * CSV for the accountant (all batches) or, with ?batch=, the proof pack for
- * one batch: every short parcel with the order details a courier asks for.
+ * one batch: every short parcel with the order details needed for a dispute.
  * Tenant from the signed-in membership; RLS scopes every query.
  */
 
@@ -27,11 +27,11 @@ export async function GET(request: Request) {
       const parcels = b.disputes.flatMap((d) => d.parcels);
       const orders = await tx.order.findMany({
         where: { number: { in: parcels.map((p) => p.orderNumber) } },
-        select: { number: true, customerName: true, customerPhone: true, customerCity: true, customerAddress: true, trackingNo: true, courier: true },
+        select: { number: true, customerName: true, customerPhone: true, customerCity: true, customerAddress: true, trackingNo: true },
       });
       const byNumber = new Map(orders.map((o) => [o.number, o]));
       return [
-        row([`Proof pack · ${tenant.name} · batch ${b.batch} · ${b.courier}`]),
+        row([`Proof pack · ${tenant.name} · batch ${b.batch}`]),
         row(["Expected (Rs)", rupees(b.expected), "Remitted (Rs)", rupees(b.remitted), "Short (Rs)", rupees(parcels.reduce((s, p) => s + p.amount, 0))]),
         "",
         row(["Order", "Tracking no.", "Delivered on", "COD (Rs)", "Customer", "Phone", "City", "Address"]),
@@ -44,11 +44,11 @@ export async function GET(request: Request) {
 
     const batches = await tx.settlementBatch.findMany({ orderBy: [{ weekOf: "desc" }, { batch: "desc" }], include: { disputes: { include: { parcels: true } } } });
     return [
-      row(["Batch", "Courier", "Week of", "Parcels", "Expected (Rs)", "Collected (Rs)", "Remitted (Rs)", "Outstanding (Rs)", "Disputed (Rs)", "Status", "Paid on", "Reference", "Note"]),
+      row(["Batch", "Week of", "Parcels", "Expected (Rs)", "Collected (Rs)", "Remitted (Rs)", "Outstanding (Rs)", "Disputed (Rs)", "Status", "Paid on", "Reference", "Note"]),
       ...batches.map((b) => {
         const disputed = b.disputes.filter((d) => !d.resolvedAt).flatMap((d) => d.parcels).reduce((s, p) => s + p.amount, 0);
         return row([
-          b.batch, b.courier, day(b.weekOf), b.parcels, rupees(b.expected), rupees(b.collected), rupees(b.remitted),
+          b.batch, day(b.weekOf), b.parcels, rupees(b.expected), rupees(b.collected), rupees(b.remitted),
           rupees(b.expected - b.remitted), rupees(disputed), b.status, day(b.paidAt), b.reference, b.note,
         ]);
       }),

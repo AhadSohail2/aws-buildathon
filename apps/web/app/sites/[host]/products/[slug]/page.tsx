@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { StoreBlocks } from "@/components/storefront/sections";
 import { ProductSkeleton } from "@/components/storefront/skeletons";
-import { COURIER_CITIES } from "@/lib/data/couriers";
+import { CITIES } from "@/lib/data/cities";
 import type { Product } from "@/lib/data/types";
 import { getStore, getStoreDesign, getStoreMenu, getStoreProduct, getStoreProducts, getStoreTemplate, loadStore } from "@/lib/storefront/data";
 
@@ -86,7 +86,7 @@ async function ProductContent({ params }: { params: Promise<{ host: string; slug
         menu={menu}
         locale={tenant.settings.language}
         whatsapp={tenant.settings.whatsapp}
-        page={{ host, product, cities: [...COURIER_CITIES] }}
+        page={{ host, product, cities: [...CITIES] }}
       />
     </>
   );

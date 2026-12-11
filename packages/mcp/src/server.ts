@@ -85,7 +85,7 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
   server.registerTool(
     "get_order",
     {
-      description: "Get one order by number with customer, lines, totals in PKR, courier and tracking.",
+      description: "Get one order by number with customer, lines, totals in PKR, and tracking.",
       inputSchema: getOrderSchema,
     },
     async (args) => {
@@ -192,7 +192,7 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     "book_parcels",
     {
       description:
-        "Propose booking packed orders with the courier. Does not book until the admin replies YES.",
+        "Propose booking packed orders. Does not book until the admin replies YES.",
       inputSchema: bookParcelsSchema,
     },
     async (args) => {

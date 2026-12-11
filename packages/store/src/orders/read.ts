@@ -1,5 +1,4 @@
 import { withTenant, type ParcelStatus, type Tx } from "@crackastore/db";
-import { AUTO_COURIER_BY_CITY } from "../courier-routing";
 import type { Order, OrderFilter } from "../types";
 import { orderWhere } from "./filter";
 import { findOrders, toOrder } from "./mappers";
@@ -43,11 +42,7 @@ export async function getOrderByNumber(tenantId: string, number: number): Promis
 }
 
 export async function listReadyToShipTx(tx: Tx): Promise<Order[]> {
-  const rows = await findOrders(tx, { packed: true, status: "pending" });
-  return rows.map(toOrder).map((o) => ({
-    ...o,
-    courier: o.courier ?? (o.cityMatch ? (AUTO_COURIER_BY_CITY[o.cityMatch] ?? null) : null),
-  }));
+  return (await findOrders(tx, { packed: true, status: "pending" })).map(toOrder);
 }
 
 export async function listReadyToShip(tenantId: string): Promise<Order[]> {

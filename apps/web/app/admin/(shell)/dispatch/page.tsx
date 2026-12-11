@@ -13,7 +13,6 @@ const toRow = (o: Order): ReadyRow => ({
   phone: o.customer.phone,
   cityInput: o.cityInput,
   city: o.cityMatch,
-  courier: o.courier,
   weightKg: o.weightKg,
   cod: orderTotal(o),
   trackingNo: o.trackingNo,
@@ -21,14 +20,12 @@ const toRow = (o: Order): ReadyRow => ({
 
 export default async function DispatchPage() {
   const repo = await adminRepository();
-  const [ready, shipping, handover, scans, cities, courierRules] = await Promise.all([
+  const [ready, shipping, handover, scans, cities] = await Promise.all([
     repo.listReadyToShip(),
-    // Booked and waiting for the courier to pick up (newest 200).
     repo.listOrders({ view: "shipping" }, { take: 200, skip: 0 }),
     repo.getHandover(),
     repo.listRecentScans(),
-    repo.listCourierCities(),
-    repo.getCourierRules(),
+    repo.listCities(),
   ]);
   const awaitingPickup = shipping.filter((o) => o.status === "booked");
 
@@ -40,7 +37,6 @@ export default async function DispatchPage() {
       handover={handover}
       scans={scans.map((s) => ({ ...s, time: formatClock(s.at) }))}
       cities={cities}
-      courierRules={courierRules}
     />
   );
 }

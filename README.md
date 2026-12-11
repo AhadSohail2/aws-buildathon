@@ -1,6 +1,6 @@
 # CrackAStore
 
-Commerce platform for small online sellers in Pakistan: cash on delivery and local couriers first.
+Commerce platform for small online sellers in Pakistan: cash on delivery first.
 
 > Other tools confirm the order. We make sure the cash comes back.
 
@@ -9,7 +9,7 @@ sign-in**.
 
 ```
 apps/web            Karobar platform (Next.js): landing page, merchant admin (/admin), storefronts, sign-in   :3000
-apps/worker         Background jobs (pg-boss): courier sync, daily summary, WhatsApp admin agent
+apps/worker         Background jobs (pg-boss): daily summary, WhatsApp admin agent
 apps/whatsapp       WhatsApp gateway (Next.js): Evolution connect, chats, webhook → enqueue agent turns      :3001
 apps/supply-chain   Supply Chain (Next.js): suppliers, WhatsApp RFQs, purchase orders, MCP server          :3002
 (apps/social)       Social Sync: to be added (port 3003, SOCIAL_APP_URL is already reserved)
@@ -18,7 +18,6 @@ packages/db         Prisma schema + migrations for the ONE shared database, row-
 packages/auth       ONE sign-in for every app: Better Auth config, session + active-store helpers, cross-app redirects
 packages/env        Loads the ONE shared .env (repo root) into every app, script and test
 packages/ui         Design tokens, Tailwind theme, shared components
-packages/couriers   Courier adapter contract, status maps, sandbox transport
 packages/store      Session-free order/COD/stock ops shared by the admin UI and the WhatsApp agent tools
 packages/gateway    Evolution client + sendTextMessage (WhatsApp app and worker)
 packages/mcp        In-process MCP tools, YES confirmation gate, runAdminTurn (Vercel AI SDK)
@@ -78,7 +77,7 @@ pnpm install
 cp .env.example .env
 ```
 
-Fill in `.env` (every variable is documented there). Generate `BETTER_AUTH_SECRET` and `COURIER_KEY_SECRET` with:
+Fill in `.env` (every variable is documented there). Generate `BETTER_AUTH_SECRET` with:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
@@ -132,7 +131,6 @@ a minimal Docker build context for one app.
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN` | ✓ | | ✓ | ✓ |
 | `WHATSAPP_APP_URL`, `SUPPLY_CHAIN_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS` | ✓ | | ✓ | ✓ |
 | `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | | |
-| `COURIER_KEY_SECRET` | ✓ | ✓ (agent pack/book) | | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
 | `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `HOSTINGER_API_TOKEN`, `STORE_CNAME_TARGET` | ✓ (store subdomains) | | | |
 | `CRON_SECRET` | ✓ (`/api/cron/domains`) | | | ✓ |
@@ -187,10 +185,9 @@ A pass ends with every task successful. What they cover:
 
 | Package | Tests |
 | --- | --- |
-| `packages/db` | Row-level security: cross-tenant reads, forged ids, inserts, updates, deletes all blocked; courier key encryption |
-| `packages/couriers` | Each courier adapter: full parcel journey, failed delivery → return, input validation, status mapping |
+| `packages/db` | Row-level security: cross-tenant reads, forged ids, inserts, updates, deletes all blocked; secret encryption |
 | `packages/mcp` | Tool schemas never expose tenant/store ids; YES confirmation matcher; non-YES clears pending; writes return `confirmation_required` without packing/booking/sending; turn skips `already_replied` |
-| `apps/worker` | Courier sync moves an order from booked to delivered, keeps history, is idempotent; WhatsApp agent job skips non-admin and does not resend on `already_replied` |
+| `apps/worker` | WhatsApp agent job skips non-admin and does not resend on `already_replied` |
 | `apps/web` | Ledger totals equal the settlement rows; repository-level tenant isolation; host routing; CSV import (48 rows); product validation; rich text and link safety; editor block validation; Urdu messages; phone numbers |
 | `packages/ui` | Every component, money formatting, store theme validation |
 
@@ -217,7 +214,7 @@ You should see `E2E OK` five times:
 | `merchant` | Bulk booking in Dispatch; an editor change is live on the store < 1 s after Publish |
 | `catalog` | Product with a photo is live on the store; a 48-row CSV imports with correct stock and prices |
 | `pages` | A Returns page appears in the footer; typed `<script>` shows as text, `javascript:` links are dropped |
-| `onboarding` | New merchant signs up, creates a store, connects a courier; the store is live on its subdomain |
+| `onboarding` | New merchant signs up, creates a store; the store is live on its subdomain |
 
 The suites add test orders, products and stores to the database. `pnpm db:setup` resets the demo stores
 (extra stores created by the onboarding suite remain).
@@ -268,14 +265,14 @@ a fresh link. Signed-in users visiting `/login` or `/signup` go straight to the 
 All 12 Figma screens, the four screens that weren't designed yet, and the brief's done-checks for steps 1–8.
 
 **Merchant admin**
-- Dashboard (01): COD waiting, orders today, parcel pipeline, latest orders, per-courier ledger, needs attention; refreshes every 10 s
-- Dispatch station (02): ready-to-ship table with bulk select, couriers auto-picked by city, fix-city, bulk booking, barcode scan to verify handover, recent scans
+- Dashboard (01): COD waiting, orders today, parcel pipeline, latest orders, COD ledger, needs attention; refreshes every 10 s
+- Dispatch station (02): ready-to-ship table with bulk select, fix-city, bulk booking, barcode scan to verify handover, recent scans
 - Storefront editor (03): sections list, live preview, device toggle, add/hide/reorder sections, undo, theme colours, autosaved draft, Publish
-- Onboarding checklist (06): five steps driven by real data, courier tiles, live store preview
+- Onboarding checklist (06): four steps driven by real data, live store preview
 - Products (07): filter tabs, search, stock bars, low-stock highlight, bulk select
-- Order detail (08): items and COD due, courier timeline, rider card, customer and return-risk cards, confirm & pack, cancel (restocks), print label
+- Order detail (08): items and COD due, parcel timeline, rider card, customer and return-risk cards, confirm & pack, cancel (restocks), print label
 - COD ledger (09): four money cards, money-flow bar, settlement batches, mismatch review and dispute
-- Couriers and domain (10): connect couriers (keys encrypted), auto-book toggle, test connection, city name mapping, custom domain DNS check
+- Delivery and domain (10): city name mapping, custom domain DNS check
 - Not in Figma yet, built from the shared components: add/edit product (with image upload and margin), four-step CSV import, store settings, store pages, customers list, billing usage, sign in / sign up / password reset, store creation
 - 4×6 shipping labels with scannable barcodes
 
@@ -287,7 +284,6 @@ All 12 Figma screens, the four screens that weren't designed yet, and the brief'
 **Platform**
 - Multi-tenancy: host routing in `proxy.ts`, Postgres row-level security on every tenant table, tested
 - Auth with Better Auth: email + password, verification and reset emails, multiple stores per account
-- Courier adapters (PostEx, TCS, Leopards, Trax) behind one contract, with a background status sync
 - Plans and limits (products enforced, monthly orders metered), daily summary email
 - Error reporting hook, health check, backup and restore-test scripts
 
@@ -297,7 +293,6 @@ All 12 Figma screens, the four screens that weren't designed yet, and the brief'
 
 | Item | Today | To finish |
 | --- | --- | --- |
-| Real courier APIs | Sandbox transport simulates booking and tracking | Courier sandbox keys + API docs; add a live transport per courier in `packages/couriers` |
 | Email delivery | Printed to the console | Set `RESEND_API_KEY` and a verified `EMAIL_FROM` domain |
 | Image storage | Local disk (`UPLOAD_DIR`) | R2 bucket + keys; add an R2 driver in `apps/web/lib/storage.ts` |
 | Custom domains | DNS check works; domains go live on a correct CNAME | Register hostnames with Cloudflare for SaaS (SSL) |
@@ -312,7 +307,7 @@ All 12 Figma screens, the four screens that weren't designed yet, and the brief'
 - Per-variant inventory and prices: stock is per product, colours and sizes are options
 - Customer WhatsApp ordering agent (admin agent is live; customers still get a static polite reply)
 - WhatsApp/SMS order updates to customers (the tracking page links to WhatsApp only)
-- Buttons with no action yet: Export for accountant, Download proof pack, Call rider (needs the courier's masked line), New order (opens the orders list), the sidebar store button (switching works from the Store select below the menu)
+- Buttons with no action yet: Export for accountant, Download proof pack, Call rider, New order (opens the orders list), the sidebar store button (switching works from the Store select below the menu)
 - Settings → Payments and Team (placeholders), customer detail page
 - Drag-and-drop section reordering in the editor (move up/down buttons work)
 - Admin in Urdu (storefronts are translated; the admin is English)
@@ -373,9 +368,6 @@ tracking are per-request.
 
 **Merchant content is data, never code.** Pages are JSON blocks validated field by field; rich text is a small
 Markdown subset rendered by our components (no HTML); theme colours must be hex; links must be store-relative or https.
-
-**Courier credentials** are verified, then encrypted with AES-256-GCM (`COURIER_KEY_SECRET`); the browser only ever
-sees the last four characters.
 
 **Design rules.** Tokens live in `packages/ui/src/styles/tokens.css`; Tailwind's default colours, radii and shadows
 are removed, so only tokens compile. Screens are built from `@crackastore/ui`, and logical CSS properties are used

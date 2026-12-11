@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { COURIER_CITIES } from "@/lib/data/couriers";
+import { CITIES } from "@/lib/data/cities";
 import { getCart } from "@/lib/storefront/cart";
 import { loadStore } from "@/lib/storefront/data";
 import { CheckoutForm } from "./checkout-form";
@@ -24,7 +24,7 @@ async function Checkout({ params }: { params: Promise<{ host: string }> }) {
   const cart = await getCart(tenant);
   return (
     <div className="max-lg:pb-40">
-      <CheckoutForm host={host} cart={cart} cities={[...COURIER_CITIES]} locale={tenant.settings.language} />
+      <CheckoutForm host={host} cart={cart} cities={[...CITIES]} locale={tenant.settings.language} />
     </div>
   );
 }
