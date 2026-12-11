@@ -68,6 +68,8 @@ export type {
   ShipmentEvent,
   OrderCustomer,
   Order,
+  OrderConfirmationSummary,
+  OrderConfirmationEventSummary,
   OrderStage,
   OrderView,
   DateRange,

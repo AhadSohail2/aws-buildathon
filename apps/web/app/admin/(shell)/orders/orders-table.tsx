@@ -44,6 +44,7 @@ export interface OrderRow {
   labels: OrderLabel[];
   trackingNo?: string;
   trackingUrl: string;
+  needsAttention?: boolean;
 }
 
 const cols = columns(col.fixed(28), col.fixed(72), col.fill(), col.fixed(140), col.fixed(116), col.fixed(176), col.fixed(96), col.fixed(36));
@@ -259,7 +260,10 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
                   </DataCell>
                   <DataCell>{r.courier ? <CourierChip courier={r.courier} /> : <span className="text-xs text-mute">—</span>}</DataCell>
                   <DataCell>
-                    <Pill tone={meta.tone}>{meta.label}</Pill>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Pill tone={meta.tone}>{meta.label}</Pill>
+                      {r.needsAttention ? <Pill tone="red">Needs attention</Pill> : null}
+                    </div>
                   </DataCell>
                   <DataCell align="end">
                     <Money amount={r.total} />

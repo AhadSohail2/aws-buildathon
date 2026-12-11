@@ -40,6 +40,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
     labels: o.labels,
     trackingNo: o.trackingNo,
     trackingUrl: storeUrl(tenant, `/orders/${o.id}`),
+    needsAttention: o.confirmation?.needsAttention,
   }));
 
   return (

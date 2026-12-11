@@ -1,5 +1,10 @@
 import type { CourierId } from "@crackastore/couriers";
-import type { OrderConfirmationStatus, ParcelStatus } from "@crackastore/db";
+import type {
+  ConfirmationLanguage,
+  OrderConfirmationEventType,
+  OrderConfirmationStatus,
+  ParcelStatus,
+} from "@crackastore/db";
 
 /** All money fields are integer paisa. All timestamps are ISO-8601 strings. */
 
@@ -57,11 +62,35 @@ export interface Order {
   packed: boolean;
   /** WhatsApp customer-confirmation progress (drives Confirmed / No reply stages). */
   confirmationStatus: OrderConfirmationStatus;
+  /** Present when a WhatsApp confirmation thread exists for this order. */
+  confirmation?: OrderConfirmationSummary;
   rider?: { name: string; phoneMasked: string };
   events: ShipmentEvent[];
   eta?: string;
   labels: OrderLabel[];
   internalNote?: string;
+}
+
+export interface OrderConfirmationEventSummary {
+  id: string;
+  type: OrderConfirmationEventType;
+  intent?: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface OrderConfirmationSummary {
+  id: string;
+  status: OrderConfirmationStatus;
+  needsAttention: boolean;
+  escalationReason?: string;
+  lastCustomerLanguage?: ConfirmationLanguage | null;
+  remindAt?: string;
+  noReplyAt?: string;
+  firstMessageSentAt?: string;
+  reminderSentAt?: string;
+  /** Loaded on order detail; omitted on list rows. */
+  events?: OrderConfirmationEventSummary[];
 }
 
 /**
