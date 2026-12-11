@@ -1,0 +1,24 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# env
+.env
+.env.local
+.env.*.local
+
+# build
+.next
+dist
+.turbo
+out
+build
+
+# prisma
+packages/database/src/generated
+
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo
+.neon
