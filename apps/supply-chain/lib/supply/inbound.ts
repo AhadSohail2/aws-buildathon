@@ -10,7 +10,7 @@ import { Prisma } from "@crackastore/db";
 import { db, type SupplyCtx } from "./context";
 import { logEvent } from "./events";
 import { flush, type OutgoingMessage } from "./gateway";
-import { parseSupplierReply } from "./parser";
+import { parseReply } from "./ai";
 import { normalizePkPhone } from "./phone";
 import { handleOrderReply } from "./purchaseOrders";
 import { handleSupplierReply } from "./quotes";
@@ -51,6 +51,19 @@ type Context = { flow?: string; refId?: string } | null;
 export async function processInbound(merchantId: string, inboundId: string): Promise<string> {
   const ctx = gatewayCtx(merchantId);
   const outbox: OutgoingMessage[] = [];
+  // Read the reply first (the AI call may take seconds), outside the transaction.
+  const pre = await db(ctx, async (tx) => {
+    const m = await tx.supplyInboundMessage.findUnique({ where: { id: inboundId }, select: { text: true, fromPhone: true, processedAt: true } });
+    if (!m || m.processedAt) return null;
+    const open = await tx.rfqSupplier.findFirst({
+      where: { supplier: { phone: m.fromPhone }, rfq: { status: { in: OPEN_STATUSES } } },
+      orderBy: { lastOutboundAt: "desc" },
+      select: { rfq: { select: { quantity: true } } },
+    });
+    return { text: m.text, quantity: open?.rfq.quantity };
+  });
+  if (!pre) return "already_processed";
+  const parsed = await parseReply(pre.text, { quantity: pre.quantity });
   const outcome = await db(ctx, async (tx) => {
     // Lock the row so two workers never process the same message.
     const locked = await tx.$queryRaw<{ id: string }[]>`
@@ -86,7 +99,6 @@ export async function processInbound(merchantId: string, inboundId: string): Pro
       include: { supplier: true, rfq: true },
     });
     if (orderId && (context?.flow === "order" || !openRs)) {
-      const parsed = parseSupplierReply(msg.text);
       return done(await handleOrderReply(tx, ctx, orderId, msg.text, parsed.confirmed));
     }
 
@@ -108,6 +120,7 @@ export async function processInbound(merchantId: string, inboundId: string): Pro
       rs: openRs,
       text: msg.text,
       inboundMessageId: msg.messageId,
+      parser: () => parsed,
     });
     outbox.push(...result.outbox);
     return done(result.outcome);

@@ -110,7 +110,8 @@ export const ORDER_VIEWS: Array<{ id: OrderView; label: string }> = [
 export const isOrderView = (v: unknown): v is OrderView => ORDER_VIEWS.some((x) => x.id === v);
 
 /** Which stages each tab shows. */
-export { VIEW_STAGES } from "@crackastore/store";
+// The browser-safe subpath: the package root also pulls in the database client.
+export { VIEW_STAGES } from "@crackastore/store/stages";
 
 export type DateRange = "today" | "7d" | "30d" | "all";
 export const DATE_RANGES: Array<{ id: DateRange; label: string }> = [

@@ -5,6 +5,7 @@ import { Section } from "@/components/bits";
 import { FormField } from "@/components/fields";
 import { PageFallback } from "@/components/page-fallback";
 import { dashboardCtx } from "@/lib/dashboard";
+import { aiEnabled } from "@/lib/supply/ai";
 import { whatsappMode } from "@/lib/supply/gateway";
 import { readSettings } from "@/lib/supply/products";
 import { loadDemoAction, settingsAction } from "@/app/supply-actions";
@@ -23,6 +24,8 @@ async function Settings() {
   const ctx = await dashboardCtx("/settings");
   const s = await readSettings(ctx);
   const mode = whatsappMode();
+  const ai = aiEnabled();
+  const aiProvider = (process.env.AI_PROVIDER ?? "openai").trim().toLowerCase() === "anthropic" ? "Anthropic" : "OpenAI";
 
   return (
     <>
@@ -68,8 +71,21 @@ async function Settings() {
               </p>
               <p className="mt-2 text-sm text-mute">
                 {mode === "gateway"
-                  ? "Messages go out from your store's WhatsApp number (connected in the WhatsApp app). Supplier replies come back here."
+                  ? "Messages go out from your store's WhatsApp number (connected in Store admin → WhatsApp). Supplier replies come back here."
                   : "Messages are recorded here instead of being sent. Type supplier replies on an RFQ page, or run the simulator script. Set SUPPLY_WHATSAPP_MODE=gateway to send for real."}
+              </p>
+            </Card>
+          </Section>
+
+          <Section title="AI for supplier chats">
+            <Card>
+              <p className="flex items-center gap-2">
+                <Pill tone={ai ? "green" : "neutral"}>{ai ? `On (${aiProvider})` : "Off: rules only"}</Pill>
+              </p>
+              <p className="mt-2 text-sm text-mute">
+                {ai
+                  ? "Supplier replies are read by AI, and messages to suppliers are reworded naturally in their language. Prices, quantities and limits always come from you: a reworded message that changes any number is not used."
+                  : "Replies are read by the built-in rules (English, Roman Urdu, Urdu). Add AI_API_KEY (and optionally AI_PROVIDER, AI_MODEL) to the root .env to use OpenAI."}
               </p>
             </Card>
           </Section>

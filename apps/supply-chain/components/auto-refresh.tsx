@@ -1,19 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 
-/** Re-renders the page from the server every few seconds while `active`. */
-export function AutoRefresh({ active, everyMs = 3000 }: { active: boolean; everyMs?: number }) {
+/**
+ * Re-renders the page from the server while `active`. The next refresh is
+ * scheduled only after the previous one has finished, so a slow server never
+ * gets a pile of overlapping requests.
+ */
+export function AutoRefresh({ active, everyMs = 4000 }: { active: boolean; everyMs?: number }) {
   const router = useRouter();
   const [paused, setPaused] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    if (!active || paused) return;
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+    if (!active || paused || refreshing) return;
+    const t = setTimeout(() => {
+      if (document.visibilityState === "visible") startRefresh(() => router.refresh());
+      setTick((n) => n + 1);
     }, everyMs);
-    return () => clearInterval(t);
-  }, [active, paused, everyMs, router]);
+    return () => clearTimeout(t);
+  }, [active, paused, refreshing, tick, everyMs, router]);
   if (!active) return null;
   return (
     <button

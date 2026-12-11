@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { WEBHOOK_SECRET_HEADER } from "@/lib/evolution/config";
+import { WEBHOOK_SECRET_HEADER } from "@crackastore/gateway";
 import {
   handleEvolutionWebhook,
   type EvolutionWebhookPayload,
