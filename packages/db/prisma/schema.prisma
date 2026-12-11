@@ -616,7 +616,7 @@ model WhatsAppInstance {
 /// A WhatsApp conversation with one number. Customers are matched to orders
 /// and customer_profiles by phone.
 model ChatSession {
-  id              String              @id @default(cuid())
+  id              String               @id @default(cuid())
   tenantId        String
   instanceId      String
   remoteJid       String
@@ -624,10 +624,13 @@ model ChatSession {
   participantRole ChatParticipantRole
   displayName     String?
   lastMessageAt   DateTime?
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  instance        WhatsAppInstance    @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  instance        WhatsAppInstance     @relation(fields: [instanceId], references: [id], onDelete: Cascade)
   messages        Message[]
+  toolCalls       AgentToolCall[]
+  pendingAction   AgentPendingAction?
+  turns           AgentTurn[]
 
   @@unique([instanceId, remoteJid])
   @@index([tenantId, lastMessageAt])
@@ -648,9 +651,76 @@ model Message {
   sentAt             DateTime?
   createdAt          DateTime         @default(now())
   session            ChatSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  agentTurn          AgentTurn?
 
   @@unique([tenantId, evolutionMessageId])
   @@index([sessionId, createdAt])
   @@index([tenantId, createdAt])
   @@map("whatsapp_messages")
+}
+
+// ------------------------------------------------ Agent audit (WhatsApp admin)
+//
+// Tool calls, write-confirmation holds, and per-inbound turn tracking for the
+// admin WhatsApp agent. All rows are store-scoped under RLS like chat data.
+
+enum AgentTurnStatus {
+  running
+  replied
+  failed
+  skipped
+}
+
+/// One audited tool invocation (preview, commit, or failure).
+model AgentToolCall {
+  id         String      @id @default(cuid())
+  tenantId   String
+  sessionId  String
+  actorPhone String
+  toolName   String
+  arguments  Json
+  result     Json?
+  error      String?
+  createdAt  DateTime    @default(now())
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([sessionId, createdAt])
+  @@map("agent_tool_calls")
+}
+
+/// At most one pending write action per chat, waiting for YES / cancel.
+model AgentPendingAction {
+  id         String      @id @default(cuid())
+  tenantId   String
+  sessionId  String      @unique
+  actorPhone String
+  toolName   String
+  arguments  Json
+  summary    String
+  expiresAt  DateTime
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, expiresAt])
+  @@map("agent_pending_actions")
+}
+
+/// One agent run per inbound message (idempotent retries).
+model AgentTurn {
+  id               String          @id @default(cuid())
+  tenantId         String
+  sessionId        String
+  inboundMessageId String          @unique
+  status           AgentTurnStatus @default(running)
+  error            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  session          ChatSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  inboundMessage   Message         @relation(fields: [inboundMessageId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([sessionId, createdAt])
+  @@map("agent_turns")
 }
