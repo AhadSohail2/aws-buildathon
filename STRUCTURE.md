@@ -22,8 +22,8 @@ something. For setup and testing, see [README.md](README.md).
 aws-buildathon/
 ├── apps/
 │   ├── web/              Karobar platform: landing page, merchant admin, storefronts, sign-in, API routes (:3000)
-│   ├── worker/           Platform background jobs: courier status sync, daily summary email
-│   ├── whatsapp/         WhatsApp gateway: Evolution instance, QR, chats, webhook (:3001)
+│   ├── worker/           Background jobs: courier sync, daily summary, WhatsApp admin agent
+│   ├── whatsapp/         WhatsApp gateway: Evolution instance, QR, chats, webhook → enqueue (:3001)
 │   └── supply-chain/     Supply Chain (:3002)
 ├── packages/
 │   ├── db/               Prisma schema + migrations for the one shared database, RLS, client, encryption, dev seed
@@ -31,7 +31,10 @@ aws-buildathon/
 │   ├── env/              Loads the shared root .env into every app, script and test
 │   ├── ui/               Design tokens, Tailwind theme and shared React components
 │   ├── couriers/         Courier adapter contract, status maps, sandbox transport
-│   └── shared/           Small shared types and helpers
+│   ├── store/            Session-free order/COD/stock ops (admin UI + agent tools)
+│   ├── gateway/          Evolution client + sendTextMessage
+│   ├── mcp/              In-process MCP tools, YES gate, runAdminTurn
+│   └── shared/           Small shared types and helpers (incl. whatsapp-agent queue)
 ├── services/evolution/   Evolution API Docker stack (its own Postgres + Redis)
 ├── scripts/              backup.sh and restore-test.sh
 ├── docker-compose.yml    Optional local Postgres on port 5433
@@ -44,10 +47,10 @@ aws-buildathon/
 How the pieces depend on each other:
 
 ```
-apps/web ──────────┬──► packages/ui
-                   ├──► packages/auth ──► packages/db ◄── apps/worker
+apps/web ──────────┬──► packages/ui, packages/store
+                   ├──► packages/auth ──► packages/db ◄── apps/worker ──► packages/mcp, gateway, store
                    ├──► packages/couriers ◄───────────────┘
-apps/whatsapp ─────┤
+apps/whatsapp ─────┼──► packages/gateway (+ pg-boss enqueue)
 apps/supply-chain ─┴──► packages/auth, packages/db, packages/env
 ```
 

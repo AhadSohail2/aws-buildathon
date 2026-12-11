@@ -107,4 +107,20 @@ describe("processWhatsAppAgentJob", () => {
       text: "customer note",
     });
   });
+
+  it("does not send when runAdminTurn reports already_replied (idempotent retry)", async () => {
+    findUnique.mockResolvedValue({
+      id: "msg-1",
+      body: "dashboard",
+      direction: "inbound",
+      fromMe: false,
+      session: { id: "session-1", phone: "923001234567", participantRole: "admin" },
+    });
+    runAdminTurn.mockResolvedValue({ status: "skipped", reason: "already_replied" });
+
+    await processWhatsAppAgentJob(job);
+
+    expect(runAdminTurn).toHaveBeenCalledOnce();
+    expect(sendTextMessage).not.toHaveBeenCalled();
+  });
 });
