@@ -13,6 +13,14 @@ export {
   type CommitPendingResult,
 } from "./confirm";
 export { createAdminMcpServer, connectAdminMcpClient } from "./server";
+export { buildAdminSystemPrompt } from "./prompt";
+export { createAdminModel, resolveAiProvider, type AiProvider } from "./model";
+export { loadSessionMessages } from "./history";
+export {
+  runAdminTurn,
+  type RunAdminTurnInput,
+  type RunAdminTurnResult,
+} from "./run-turn";
 export {
   TOOL_SCHEMAS,
   type ToolName,
