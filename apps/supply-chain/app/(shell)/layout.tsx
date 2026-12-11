@@ -7,6 +7,13 @@ import { dashboardCtx } from "@/lib/dashboard";
 import { db } from "@/lib/supply/context";
 import { whatsappMode } from "@/lib/supply/gateway";
 
+/**
+ * Every page here first checks the session (and redirects to sign-in when
+ * there is none), so arriving may block on it. Exempt from instant-navigation
+ * validation; pages still stream behind Suspense.
+ */
+export const instant = false;
+
 /** The session read happens inside the boundary so the shell never blocks the route. */
 export default function SupplyShellLayout({ children }: { children: ReactNode }) {
   return (
@@ -83,7 +90,9 @@ async function Shell({ children }: { children: ReactNode }) {
         ) : null}
         {whatsappMode() === "simulate" ? (
           <span className="text-mute">WhatsApp is in simulate mode: messages are recorded here, not sent.</span>
-        ) : null}
+        ) : (
+          <span className="text-mute">Messages to demo suppliers are only recorded; suppliers you add get real WhatsApp messages.</span>
+        )}
       </div>
     ) : null;
 

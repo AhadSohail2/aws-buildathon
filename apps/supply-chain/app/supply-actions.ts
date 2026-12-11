@@ -228,8 +228,12 @@ export async function chooseQuoteAction(_: ActionState, f: FormData): Promise<Ac
 /** Demo without WhatsApp: type a supplier's reply as if it came in. */
 export async function simulateReplyAction(_: ActionState, f: FormData): Promise<ActionState> {
   return act("/supply/rfqs", async (ctx) => {
-    if (whatsappMode() !== "simulate") throw new SupplyError("Only available in simulate mode");
     const phone = String(f.get("phone") ?? "");
+    if (whatsappMode() !== "simulate") {
+      // Sending for real: only demo suppliers (who never get real messages) can be simulated.
+      const demo = await db(ctx, (tx) => tx.supplier.findFirst({ where: { phone, isDemo: true }, select: { id: true } }));
+      if (!demo) throw new SupplyError("Real suppliers reply on WhatsApp; only demo suppliers can be simulated");
+    }
     const message = text(f, "text");
     if (!message) throw new SupplyError("Type the supplier's reply");
     const flow = String(f.get("flow") ?? "rfq");

@@ -27,3 +27,11 @@ export {
 
 export { getStoreInstance } from "./instance";
 export { sendTextMessage } from "./send";
+export { instanceNameForStore, mapEvolutionStateToStatus } from "./status";
+export {
+  connectForQr,
+  createOrGetInstance,
+  listRecentMessages,
+  refreshConnection,
+  updateAdminPhone,
+} from "./admin";

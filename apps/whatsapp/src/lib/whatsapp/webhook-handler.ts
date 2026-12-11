@@ -11,7 +11,7 @@ import {
 import { phoneFromRemoteJid, phonesMatch, sendTextMessage } from "@crackastore/gateway";
 import { routeInbound } from "@/lib/gateway/gateway";
 import { enqueueAdminAgentTurn } from "@/lib/whatsapp/agent-queue";
-import { mapEvolutionStateToStatus } from "@/lib/whatsapp/status";
+import { mapEvolutionStateToStatus } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
 
 const CUSTOMER_REPLY =

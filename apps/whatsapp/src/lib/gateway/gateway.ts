@@ -3,9 +3,8 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { appUrl } from "@crackastore/auth/urls";
 import { withTenant, type Prisma } from "@crackastore/db";
-import { sendTextMessage } from "@/lib/whatsapp/message-service";
+import { normalizePhone, sendTextMessage } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
-import { normalizePhone } from "@/lib/whatsapp/phone";
 
 /**
  * The WhatsApp gateway for other apps (Supply Chain today). Apps never talk

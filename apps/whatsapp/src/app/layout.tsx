@@ -1,33 +1,13 @@
 import type { Metadata } from "next";
-import { Newsreader, Source_Sans_3 } from "next/font/google";
-import "./globals.css";
+import type { ReactNode } from "react";
 
-const sourceSans = Source_Sans_3({
-  variable: "--font-source-sans",
-  subsets: ["latin"],
-});
+export const metadata: Metadata = { title: "WhatsApp gateway" };
 
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-});
-
-export const metadata: Metadata = {
-  title: "Wapas",
-  description: "Commerce dashboard for Pakistani sellers focused on COD returns.",
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+/** This app has no pages of its own: only the Evolution webhook and /api/gateway. */
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${sourceSans.variable} ${newsreader.variable} h-full antialiased`}
-    >
-      <body className="min-h-full">{children}</body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

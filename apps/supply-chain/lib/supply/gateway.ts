@@ -9,6 +9,7 @@
  */
 import { appUrl } from "@crackastore/auth/urls";
 import type { Prisma, Tx } from "@crackastore/db";
+import { polishSupplierMessage } from "./ai";
 import { db, type SupplyCtx } from "./context";
 import { normalizePkPhone } from "./phone";
 
@@ -45,7 +46,13 @@ export async function sendWhatsApp(ctx: SupplyCtx, msg: OutgoingMessage): Promis
   let result: SendResult;
   let gatewayMessageId: string | null = null;
 
-  if (whatsappMode() === "simulate") {
+  // Demo suppliers have made-up numbers that may belong to real people:
+  // never message them, even when sending for real.
+  const demoSupplier = msg.supplierId
+    ? Boolean(await db(ctx, (tx) => tx.supplier.findFirst({ where: { id: msg.supplierId!, isDemo: true }, select: { id: true } })))
+    : false;
+
+  if (whatsappMode() === "simulate" || demoSupplier) {
     result = { status: "simulated" };
   } else {
     try {
@@ -111,8 +118,12 @@ export async function storeName(tx: Tx, merchantId: string): Promise<string> {
 
 /** Send messages collected during a transaction, once it has committed. */
 export async function flush(ctx: SupplyCtx, outbox: OutgoingMessage[]): Promise<SendResult[]> {
+  // Supplier messages get a natural AI rewrite (numbers checked); owner messages stay as written.
+  const ready = await Promise.all(
+    outbox.map(async (msg) => (msg.supplierId ? { ...msg, text: await polishSupplierMessage(msg.text) } : msg)),
+  );
   const results: SendResult[] = [];
-  for (const msg of outbox) results.push(await sendWhatsApp(ctx, msg));
+  for (const msg of ready) results.push(await sendWhatsApp(ctx, msg));
   return results;
 }
 

@@ -13,11 +13,14 @@
     "simulate": "tsx scripts/simulate-suppliers.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/openai": "^4.0.133",
     "@crackastore/auth": "workspace:*",
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",
     "@crackastore/ui": "workspace:*",
     "@modelcontextprotocol/server": "2.5.0",
+    "ai": "7.1.4",
     "mcp-handler": "2.5.0",
     "next": "16.4.6",
     "react": "19.3.0",

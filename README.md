@@ -100,7 +100,7 @@ pnpm dev:supply-chain    # Supply Chain only
 ```
 
 Sign in at http://localhost:3000/login (demo: `demo@crackastore.com` / `crackastore-demo-1` after seeding); the same
-session then works on http://localhost:3001 and http://localhost:3002.
+session then works on http://localhost:3002 (Supply Chain). WhatsApp is set up in the Store admin at /admin/whatsapp.
 
 Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test` (the database integration tests in `packages/db/test`,
 `apps/web/test` and `apps/worker/test` write test data through `MIGRATE_DATABASE_URL`: point it at a local or
@@ -134,9 +134,9 @@ a minimal Docker build context for one app.
 | `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | | |
 | `COURIER_KEY_SECRET` | ✓ | ✓ (agent pack/book) | | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
-| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | | ✓ (agent replies) | ✓ | |
-| `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | | | ✓ | |
-| `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | | |
+| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | ✓ (WhatsApp page) | ✓ (agent replies) | ✓ | |
+| `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | ✓ (WhatsApp page) | | ✓ | |
+| `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | | ✓ (supplier chats) |
 | `INTERNAL_API_SECRET` (app-to-app) | ✓ | | ✓ | ✓ |
 | `SUPPLY_WHATSAPP_MODE`, `CRON_SECRET`, `WHATSAPP_GATEWAY_URL`, `STORE_URL` | | | | ✓ |
 
@@ -370,7 +370,9 @@ Sample data in the seed mirrors the made-up Figma content and is for development
 
 # WhatsApp gateway (apps/whatsapp)
 
-Connect a store's WhatsApp: open the WhatsApp app (http://localhost:3001 locally) → **WhatsApp** → enter the admin phone → **Create instance** → scan the QR. Evolution must be running (see [services/evolution/README.md](services/evolution/README.md)). Messages from the admin phone are tagged `admin`, everyone else `customer`.
+The WhatsApp app has no pages: it is the gateway that receives Evolution's webhook and sends messages for the other apps (`/api/gateway`). Opening it in a browser redirects to the Store admin.
+
+Connect a store's WhatsApp in the Store admin: **WhatsApp** (`/admin/whatsapp`) → enter the admin phone → **Connect WhatsApp** → scan the QR. The page shows the connection and recent messages. Evolution must be running (see [services/evolution/README.md](services/evolution/README.md)). Messages from the admin phone are tagged `admin`, everyone else `customer`.
 
 ## WhatsApp admin agent
 
@@ -420,7 +422,7 @@ Auth on every call (except health): header `apikey: <EVOLUTION_API_KEY>`.
 | `POST` | `/message/sendText/{instance}` | Send text (`{ "number", "text" }`) |
 | `POST` | `/chat/findMessages/{instance}` | Fetch chat history from Evolution |
 
-### Webhook (Evolution → dashboard)
+### Webhook (Evolution → WhatsApp gateway)
 
 Evolution **POSTs** to the WhatsApp app (`EVOLUTION_WEBHOOK_URL`), not an Evolution path:
 
@@ -428,18 +430,15 @@ Evolution **POSTs** to the WhatsApp app (`EVOLUTION_WEBHOOK_URL`), not an Evolut
 - Header: `x-wapas-webhook-secret: <EVOLUTION_WEBHOOK_SECRET>`
 - Events we subscribe to: `QRCODE_UPDATED`, `CONNECTION_UPDATE`, `MESSAGES_UPSERT`
 
-## WhatsApp API surface (dashboard)
+## WhatsApp gateway API
 
-These are the WhatsApp app's (`apps/whatsapp`) routes. They call Evolution for you. Authenticated with the session cookie, except the webhook.
+The WhatsApp app (`apps/whatsapp`) exposes only these two routes. Both need a shared secret, not a session.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` / `POST` / `PATCH` | `/api/whatsapp/instance` | Status / create / update admin phone |
-| `GET` | `/api/whatsapp/instance/qr` | Refresh QR via Evolution connect |
-| `POST` | `/api/whatsapp/instance/connect` | Reconnect + QR |
-| `GET` | `/api/whatsapp/messages` | Recent messages from our DB |
-| `POST` | `/api/whatsapp/messages/send` | Send text |
-| `GET` | `/api/whatsapp/sessions` | Chat sessions |
 | `POST` | `/api/webhooks/evolution` | Evolution events (`x-wapas-webhook-secret`) |
+| `POST` | `/api/gateway/messages` | Send a message from another app (`x-gateway-secret: INTERNAL_API_SECRET`) |
+
+The connect, QR and admin-phone actions run in the Store admin (server actions in `apps/web/lib/admin/whatsapp-actions.ts`, using `@crackastore/gateway`).
 
 Webhook events handled: `QRCODE_UPDATED`, `CONNECTION_UPDATE`, `MESSAGES_UPSERT`.

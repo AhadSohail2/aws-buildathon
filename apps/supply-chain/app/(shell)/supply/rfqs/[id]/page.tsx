@@ -53,7 +53,8 @@ async function Rfq({ params }: PageProps<"/supply/rfqs/[id]">) {
   const latestQuote = (supplierId: string) => [...rfq.quotes].reverse().find((q) => q.supplierId === supplierId && q.unitPrice != null);
   const canCancel = !["ordered", "cancelled"].includes(rfq.status);
   const simulate = whatsappMode() === "simulate";
-  const canSimulate = simulate && (["sent", "collecting", "negotiating"].includes(rfq.status) || rfq.orders.some((o) => o.status === "sent"));
+  const simulatable = rfq.suppliers.filter((s) => simulate || s.supplier.isDemo);
+  const canSimulate = simulatable.length > 0 && (["sent", "collecting", "negotiating"].includes(rfq.status) || rfq.orders.some((o) => o.status === "sent"));
 
   return (
     <>
@@ -240,14 +241,16 @@ async function Rfq({ params }: PageProps<"/supply/rfqs/[id]">) {
           {canSimulate ? (
             <Card variant="highlight" className="mt-4">
               <p className="font-semibold">Simulate a supplier reply</p>
-              <p className="mt-1 text-sm">Simulate mode: type what a supplier would answer on WhatsApp.</p>
+              <p className="mt-1 text-sm">
+                {simulate ? "Simulate mode" : "Demo suppliers"}: type what a supplier would answer on WhatsApp.
+              </p>
               <ActionForm action={simulateReplyAction} resetOnSuccess className="mt-3 grid gap-3">
                 <input type="hidden" name="id" value={rfq.orders.find((o) => o.status === "sent")?.id ?? rfq.id} />
                 <input type="hidden" name="flow" value={rfq.orders.some((o) => o.status === "sent") ? "order" : "rfq"} />
                 <FormSelect
                   name="phone"
                   label="Supplier"
-                  options={rfq.suppliers.map((s) => ({ value: s.supplier.phone, label: s.supplier.name }))}
+                  options={simulatable.map((s) => ({ value: s.supplier.phone, label: s.supplier.name }))}
                 />
                 <FormField name="text" label="Reply" placeholder="bhai 790 final hai, 3 din mein delivery" required />
                 <div>

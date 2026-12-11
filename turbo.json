@@ -38,7 +38,11 @@
         "SUPPLY_WHATSAPP_MODE",
         "WHATSAPP_GATEWAY_URL",
         "STORE_URL",
-        "CRON_SECRET"
+        "CRON_SECRET",
+        "AI_PROVIDER",
+        "AI_API_KEY",
+        "AI_MODEL",
+        "SUPPLY_AI"
       ]
     },
     "dev": {

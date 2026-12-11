@@ -1,23 +1,18 @@
-import "server-only";
-
+/**
+ * Connecting a store's WhatsApp number (Evolution instance, QR, admin phone)
+ * and reading its chats. Used by the Store admin's WhatsApp page.
+ */
 import {
   withTenant,
   WhatsAppConnectionStatus,
+  type ChatSession,
+  type Message,
   type WhatsAppInstance,
 } from "@crackastore/db";
-import {
-  createEvolutionClient,
-  EvolutionApiError,
-  getEvolutionConfig,
-  getStoreInstance,
-  normalizePhone,
-} from "@crackastore/gateway";
-import {
-  instanceNameForStore,
-  mapEvolutionStateToStatus,
-} from "@/lib/whatsapp/status";
-
-export { getStoreInstance };
+import { createEvolutionClient, EvolutionApiError, getEvolutionConfig } from "./evolution/index";
+import { getStoreInstance } from "./instance";
+import { normalizePhone } from "./phone";
+import { instanceNameForStore, mapEvolutionStateToStatus } from "./status";
 
 // Every query runs inside withTenant(): the shared database's row-level
 // security limits it to this store. Evolution HTTP calls stay outside the
@@ -174,4 +169,20 @@ async function requireInstance(tenantId: string): Promise<WhatsAppInstance> {
     throw new Error("WhatsApp instance not found. Create one first.");
   }
   return instance;
+}
+
+/** Latest messages across the store's chats, newest first. */
+export async function listRecentMessages(
+  tenantId: string,
+  options?: { limit?: number; sessionId?: string },
+): Promise<Array<Message & { session: Pick<ChatSession, "id" | "phone" | "participantRole" | "displayName"> }>> {
+  const limit = Math.min(Math.max(options?.limit ?? 50, 1), 200);
+  return withTenant(tenantId, (tx) =>
+    tx.message.findMany({
+      where: { tenantId, ...(options?.sessionId ? { sessionId: options.sessionId } : {}) },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: { session: { select: { id: true, phone: true, participantRole: true, displayName: true } } },
+    }),
+  );
 }

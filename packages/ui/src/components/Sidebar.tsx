@@ -7,6 +7,7 @@ import {
   FileText,
   House,
   KeyRound,
+  MessageCircle,
   Package,
   Palette,
   Settings,
@@ -39,6 +40,7 @@ export const NAV_ICONS = {
   quotes: FileText,
   approvals: ClipboardCheck,
   keys: KeyRound,
+  whatsapp: MessageCircle,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIcon = keyof typeof NAV_ICONS;
