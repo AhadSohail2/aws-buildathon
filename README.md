@@ -11,7 +11,7 @@ sign-in**.
 apps/web            Karobar platform (Next.js): landing page, merchant admin (/admin), storefronts, sign-in   :3000
 apps/worker         Platform background jobs (pg-boss): courier status sync, daily summary email
 apps/whatsapp       WhatsApp gateway (Next.js): connect WhatsApp via Evolution, chats, webhook               :3001
-apps/supply-chain   Supply Chain (Next.js): suppliers, purchase orders, stock (starting point)              :3002
+apps/supply-chain   Supply Chain (Next.js): suppliers, WhatsApp RFQs, purchase orders, MCP server          :3002
 (apps/social)       Social Sync: to be added (port 3003, SOCIAL_APP_URL is already reserved)
 
 packages/db         Prisma schema + migrations for the ONE shared database, row-level security, client
@@ -131,6 +131,8 @@ a minimal Docker build context for one app.
 | `COURIER_KEY_SECRET` | ✓ | ✓ | | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
 | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | | | ✓ | |
+| `INTERNAL_API_SECRET` (app-to-app) | ✓ | | ✓ | ✓ |
+| `SUPPLY_WHATSAPP_MODE`, `CRON_SECRET`, `WHATSAPP_GATEWAY_URL`, `STORE_URL` | | | | ✓ |
 
 `DATABASE_URL` is needed at build time too (the platform prerenders store pages).
 

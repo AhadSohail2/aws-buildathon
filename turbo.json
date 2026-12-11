@@ -1,7 +1,10 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
-  "globalDependencies": [".env", ".env.local"],
+  "globalDependencies": [
+    ".env",
+    ".env.local"
+  ],
   "globalEnv": [
     "DATABASE_URL",
     "BETTER_AUTH_SECRET",
@@ -15,8 +18,13 @@
   ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ],
       "env": [
         "COURIER_KEY_SECRET",
         "RESEND_API_KEY",
@@ -25,7 +33,12 @@
         "EVOLUTION_API_URL",
         "EVOLUTION_API_KEY",
         "EVOLUTION_WEBHOOK_URL",
-        "EVOLUTION_WEBHOOK_SECRET"
+        "EVOLUTION_WEBHOOK_SECRET",
+        "INTERNAL_API_SECRET",
+        "SUPPLY_WHATSAPP_MODE",
+        "WHATSAPP_GATEWAY_URL",
+        "STORE_URL",
+        "CRON_SECRET"
       ]
     },
     "dev": {

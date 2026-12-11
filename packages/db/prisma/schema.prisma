@@ -150,8 +150,8 @@ model Verification {
 // ------------------------------------------------- tenants (no RLS: lookup)
 
 model Tenant {
-  id                 String       @id @default(cuid())
-  slug               String       @unique
+  id                 String            @id @default(cuid())
+  slug               String            @unique
   name               String
   brand              String
   /// StoreTheme: { primary, background, accent, secondary, onPrimary } (hex)
@@ -160,30 +160,38 @@ model Tenant {
   design             Json?
   /// Unpublished editor changes: { theme, design }. Null when nothing is pending.
   draftLook          Json?
-  planName           String       @default("Starter plan")
-  ordersLimit        Int          @default(300)
-  nextOrderNumber    Int          @default(1001)
+  planName           String            @default("Starter plan")
+  ordersLimit        Int               @default(300)
+  nextOrderNumber    Int               @default(1001)
   /// Flat delivery fee and free-delivery threshold, in paisa.
-  deliveryFee        Int          @default(20000)
-  freeDeliveryOver   Int          @default(1000000)
+  deliveryFee        Int               @default(20000)
+  freeDeliveryOver   Int               @default(1000000)
   whatsapp           String?
-  currency           String       @default("PKR")
+  currency           String            @default("PKR")
   /// Storefront language: "en" or "ur" (right-to-left).
-  language           String       @default("en")
+  language           String            @default("en")
   /// Orders below this subtotal are refused (paisa, 0 = no minimum).
-  minOrder           Int          @default(0)
+  minOrder           Int               @default(0)
   /// Largest cash-on-delivery total accepted (paisa).
-  codLimit           Int          @default(5000000)
-  notifyNewOrder     Boolean      @default(true)
-  notifyDailySummary Boolean      @default(false)
+  codLimit           Int               @default(5000000)
+  notifyNewOrder     Boolean           @default(true)
+  notifyDailySummary Boolean           @default(false)
   /// Onboarding flags that are not derivable from other tables.
-  themeEdits         Int          @default(0)
-  testOrderPlaced    Boolean      @default(false)
-  createdAt          DateTime     @default(now())
+  themeEdits         Int               @default(0)
+  testOrderPlaced    Boolean           @default(false)
+  createdAt          DateTime          @default(now())
   memberships        Membership[]
   domains            Domain[]
   orderLabels        OrderLabel[]
   whatsappInstance   WhatsAppInstance?
+  supplySettings     SupplySettings?
+  supplyProducts     SupplyProduct[]
+  suppliers          Supplier[]
+  rfqs               Rfq[]
+  purchaseOrders     PurchaseOrder[]
+  supplyApprovals    SupplyApproval[]
+  supplyEvents       SupplyEvent[]
+  apiKeys            ApiKey[]
 
   @@map("tenants")
 }
@@ -253,6 +261,7 @@ model Product {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   inventory      InventoryEvent[]
+  supplyProducts SupplyProduct[]
 
   @@unique([tenantId, slug])
   @@unique([tenantId, sku])
@@ -624,6 +633,11 @@ model ChatSession {
   participantRole ChatParticipantRole
   displayName     String?
   lastMessageAt   DateTime?
+  /// Which app the last outbound message came from ("supply"), so replies on
+  /// this chat are passed back to it. RouteContext { app, flow, refId }.
+  routeApp        String?
+  routeContext    Json?
+  routedAt        DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   instance        WhatsAppInstance    @relation(fields: [instanceId], references: [id], onDelete: Cascade)
@@ -653,4 +667,394 @@ model Message {
   @@index([sessionId, createdAt])
   @@index([tenantId, createdAt])
   @@map("whatsapp_messages")
+}
+
+// ─── Supply Chain (apps/supply-chain) ───────────────────────────────────────
+// Every table is keyed by tenantId (the merchant) and protected by RLS.
+// Money is in paisa, like the rest of the platform.
+
+enum SupplierLanguage {
+  urdu
+  roman_urdu
+  english
+}
+
+enum RfqStatus {
+  draft
+  awaiting_approval
+  sent
+  collecting
+  negotiating
+  ready_for_decision
+  ordered
+  cancelled
+}
+
+enum RfqCreatedBy {
+  owner
+  low_stock
+  agent
+}
+
+/// One invited supplier's progress on one RFQ.
+enum RfqSupplierStatus {
+  pending
+  requested
+  clarifying
+  quoted
+  negotiating
+  final
+  declined
+  no_reply
+  flagged
+}
+
+enum QuoteStatus {
+  received
+  countered
+  final
+  declined
+  expired
+}
+
+enum PurchaseOrderStatus {
+  awaiting_approval
+  approved
+  sent
+  confirmed_by_supplier
+  shipped
+  received
+  cancelled
+}
+
+enum SupplyApprovalType {
+  send_rfq
+  place_order
+}
+
+enum SupplyApprovalStatus {
+  pending
+  approved
+  rejected
+}
+
+enum SupplyActor {
+  owner
+  agent
+  system
+}
+
+enum SupplyEventSource {
+  dashboard
+  api
+  mcp
+  gateway
+  store
+  cron
+  system
+}
+
+enum OutboundMessageStatus {
+  sent
+  simulated
+  failed
+}
+
+/// Per-merchant settings and integration flags for the Supply Chain app.
+model SupplySettings {
+  tenantId           String   @id
+  /// Use the Store's catalogue and send stock-received back to it.
+  storeIntegration   Boolean  @default(false)
+  /// Minutes suppliers get to reply to a quote request.
+  quoteWindowMinutes Int      @default(120)
+  deliveryCity       String   @default("Lahore")
+  deliveryAddress    String   @default("")
+  updatedAt          DateTime @updatedAt
+  tenant             Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("supply_settings")
+}
+
+/// The Supply Chain app's own product list, so it works without the Store.
+/// Linked to a Store product when the integration is on.
+model SupplyProduct {
+  id             String            @id @default(cuid())
+  tenantId       String
+  name           String
+  variant        String            @default("")
+  sku            String?
+  unit           String            @default("pcs")
+  stock          Int               @default(0)
+  lowStockAt     Int               @default(10)
+  /// Quantity a low-stock event asks suppliers for. Null: 3 × lowStockAt − stock.
+  reorderQty     Int?
+  /// Default unit prices (paisa) for RFQs raised automatically on low stock.
+  targetPrice    Int?
+  maxPrice       Int?
+  storeProductId String?
+  isDemo         Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  storeProduct   Product?          @relation(fields: [storeProductId], references: [id], onDelete: SetNull)
+  suppliers      SupplierProduct[]
+  rfqs           Rfq[]
+
+  @@unique([tenantId, storeProductId])
+  @@index([tenantId, name])
+  @@map("supply_products")
+}
+
+model Supplier {
+  id         String            @id @default(cuid())
+  tenantId   String
+  name       String
+  /// E.164, e.g. +923001234567. Unique per merchant.
+  phone      String
+  city       String
+  categories String[]          @default([])
+  language   SupplierLanguage  @default(roman_urdu)
+  notes      String            @default("")
+  isDemo     Boolean           @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products   SupplierProduct[]
+  rfqs       RfqSupplier[]
+  quotes     Quote[]
+  orders     PurchaseOrder[]
+
+  @@unique([tenantId, phone])
+  @@index([tenantId, city])
+  @@map("suppliers")
+}
+
+model SupplierProduct {
+  id           String        @id @default(cuid())
+  tenantId     String
+  supplierId   String
+  productId    String
+  /// Last agreed unit price (paisa).
+  lastPrice    Int?
+  minOrderQty  Int?
+  leadTimeDays Int?
+  supplier     Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product      SupplyProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierId, productId])
+  @@index([tenantId, productId])
+  @@map("supplier_products")
+}
+
+model Rfq {
+  id           String          @id @default(cuid())
+  tenantId     String
+  /// Merchant-facing number, e.g. RFQ-1001.
+  number       Int
+  productId    String
+  variant      String          @default("")
+  quantity     Int
+  neededBy     DateTime
+  /// Unit prices in paisa. Counter-offers never go above maxPrice.
+  targetPrice  Int
+  maxPrice     Int
+  maxRounds    Int             @default(2)
+  status       RfqStatus       @default(draft)
+  /// Quote deadline, set when the requests go out.
+  deadline     DateTime?
+  deliveryCity String          @default("")
+  createdBy    RfqCreatedBy    @default(owner)
+  sentAt       DateTime?
+  readyAt      DateTime?
+  cancelReason String?
+  isDemo       Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  tenant       Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product      SupplyProduct   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  suppliers    RfqSupplier[]
+  quotes       Quote[]
+  orders       PurchaseOrder[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([status, deadline])
+  @@map("rfqs")
+}
+
+model RfqSupplier {
+  id                  String            @id @default(cuid())
+  tenantId            String
+  rfqId               String
+  supplierId          String
+  status              RfqSupplierStatus @default(pending)
+  /// Counter-offers sent so far (0 = only the first request).
+  round               Int               @default(0)
+  clarificationsAsked Int               @default(0)
+  /// Why the owner needs to look (unclear reply after a clarifying question).
+  flagReason          String?
+  lastInboundAt       DateTime?
+  lastOutboundAt      DateTime?
+  rfq                 Rfq               @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  supplier            Supplier          @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@unique([rfqId, supplierId])
+  @@index([tenantId, supplierId])
+  @@map("rfq_suppliers")
+}
+
+model Quote {
+  id               String          @id @default(cuid())
+  tenantId         String
+  rfqId            String
+  supplierId       String
+  round            Int             @default(0)
+  /// Paisa. Null when the reply had no usable price.
+  unitPrice        Int?
+  quantity         Int?
+  deliveryDays     Int?
+  deliveryCost     Int?
+  paymentTerms     String?
+  isFinalOffer     Boolean         @default(false)
+  rawMessage       String
+  parsedConfidence Float
+  inboundMessageId String?
+  status           QuoteStatus     @default(received)
+  createdAt        DateTime        @default(now())
+  rfq              Rfq             @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  supplier         Supplier        @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  orders           PurchaseOrder[]
+
+  @@unique([tenantId, inboundMessageId])
+  @@index([rfqId, supplierId, round])
+  @@map("quotes")
+}
+
+model PurchaseOrder {
+  id            String              @id @default(cuid())
+  tenantId      String
+  number        Int
+  rfqId         String
+  supplierId    String
+  quoteId       String
+  unitPrice     Int
+  quantity      Int
+  deliveryCost  Int                 @default(0)
+  total         Int
+  status        PurchaseOrderStatus @default(awaiting_approval)
+  approvedBy    String?
+  approvedAt    DateTime?
+  sentAt        DateTime?
+  confirmedAt   DateTime?
+  shippedAt     DateTime?
+  receivedAt    DateTime?
+  /// When the received stock was pushed to the Store (integration on).
+  stockSyncedAt DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rfq           Rfq                 @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  supplier      Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  quote         Quote               @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@map("purchase_orders")
+}
+
+/// A risky action waiting for the owner: sending an RFQ or placing an order.
+model SupplyApproval {
+  id          String               @id @default(cuid())
+  tenantId    String
+  type        SupplyApprovalType
+  /// Rfq.id for send_rfq, PurchaseOrder.id for place_order.
+  refId       String
+  summary     String
+  status      SupplyApprovalStatus @default(pending)
+  requestedBy SupplyActor          @default(owner)
+  decidedBy   String?
+  decidedAt   DateTime?
+  createdAt   DateTime             @default(now())
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([tenantId, refId])
+  @@map("supply_approvals")
+}
+
+/// Timeline of every state change, and every MCP tool call.
+model SupplyEvent {
+  id         String            @id @default(cuid())
+  tenantId   String
+  rfqId      String?
+  orderId    String?
+  supplierId String?
+  kind       String
+  source     SupplyEventSource
+  message    String
+  data       Json?
+  createdAt  DateTime          @default(now())
+  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, rfqId, createdAt])
+  @@index([tenantId, orderId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("supply_events")
+}
+
+/// Replies from the WhatsApp gateway. The unique messageId makes a
+/// redelivered webhook a no-op.
+model SupplyInboundMessage {
+  id          String    @id @default(cuid())
+  tenantId    String
+  messageId   String
+  fromPhone   String
+  text        String
+  context     Json?
+  receivedAt  DateTime
+  processedAt DateTime?
+  outcome     String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([tenantId, messageId])
+  @@map("supply_inbound_messages")
+}
+
+/// Everything this app asked the gateway to send.
+model SupplyOutboundMessage {
+  id               String                @id @default(cuid())
+  tenantId         String
+  toPhone          String
+  text             String
+  buttons          Json?
+  flow             String
+  refId            String?
+  supplierId       String?
+  status           OutboundMessageStatus
+  gatewayMessageId String?
+  error            String?
+  createdAt        DateTime              @default(now())
+
+  @@index([tenantId, refId, createdAt])
+  @@map("supply_outbound_messages")
+}
+
+/// Merchant API keys for other apps and AI agents (MCP). Only the SHA-256
+/// hash is stored; the key is shown once when it is created.
+model ApiKey {
+  id         String    @id @default(cuid())
+  tenantId   String
+  name       String
+  /// First characters of the key, shown in the list ("ck_live_ab12…").
+  prefix     String
+  keyHash    String    @unique
+  scopes     String[]  @default(["supply"])
+  createdBy  String?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("api_keys")
 }

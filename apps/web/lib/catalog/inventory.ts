@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { Tx } from "@crackastore/db";
+import { after } from "next/server";
+import { notifySupplyLowStock } from "../integrations/internal";
 import type { InventoryReason } from "../data/types";
 
 /**
@@ -22,7 +24,7 @@ export async function changeStock(
     orderNumber?: number | null;
   },
 ): Promise<number | null> {
-  const current = await tx.product.findFirst({ where: { id: input.productId }, select: { stock: true } });
+  const current = await tx.product.findFirst({ where: { id: input.productId }, select: { stock: true, lowStockAt: true } });
   if (!current) return null;
   const delta = input.set !== undefined ? input.set - current.stock : (input.delta ?? 0);
   if (delta === 0) return current.stock;
@@ -33,5 +35,14 @@ export async function changeStock(
       note: input.note?.trim().slice(0, 300) || null, actor: input.actor ?? null, orderNumber: input.orderNumber ?? null,
     },
   });
+  // Crossing the low-stock line tells the Supply Chain app (after the response).
+  if (current.stock > current.lowStockAt && updated.stock <= current.lowStockAt) {
+    const event = { tenantId: input.tenantId, productId: input.productId, stock: updated.stock, lowStockAt: current.lowStockAt };
+    try {
+      after(() => notifySupplyLowStock(event));
+    } catch {
+      // Outside a request (scripts, tests): nothing to notify.
+    }
+  }
   return updated.stock;
 }

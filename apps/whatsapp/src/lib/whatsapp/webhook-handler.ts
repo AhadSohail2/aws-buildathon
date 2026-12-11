@@ -9,6 +9,7 @@ import {
   type WhatsAppInstance,
 } from "@crackastore/db";
 import { createEvolutionClient } from "@/lib/evolution/client";
+import { routeInbound } from "@/lib/gateway/gateway";
 import { phoneFromRemoteJid, phonesMatch } from "@/lib/whatsapp/phone";
 import { mapEvolutionStateToStatus } from "@/lib/whatsapp/status";
 import { whatsappLog } from "@/lib/whatsapp/logger";
@@ -312,14 +313,29 @@ async function persistInboundOrOutbound(
     fromMe,
   });
 
+  const isText =
+    messageType === "conversation" ||
+    messageType === "extendedTextMessage" ||
+    messageType === "text" ||
+    messageType === "buttonsResponseMessage" ||
+    messageType === "listResponseMessage";
+
+  // A reply on a chat another app last wrote to (a supplier answering a
+  // quote request, the owner answering an approval) goes to that app.
+  if (!fromMe && body && isText) {
+    const routed = await routeInbound({
+      tenantId,
+      sessionId: stored.id,
+      phone,
+      text: body,
+      messageId: evolutionMessageId,
+      receivedAt: sentAt ?? new Date(),
+    });
+    if (routed) return { saved: true, replied: false };
+  }
+
   // Stub auto-reply for inbound text only (AI comes later).
-  if (
-    !fromMe &&
-    body &&
-    (messageType === "conversation" ||
-      messageType === "extendedTextMessage" ||
-      messageType === "text")
-  ) {
+  if (!fromMe && body && isText && messageType !== "buttonsResponseMessage" && messageType !== "listResponseMessage") {
     try {
       await sendStubReply(instance, phone, stored.id);
       return { saved: true, replied: true };
