@@ -13,8 +13,10 @@
     "@crackastore/auth": "workspace:*",
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",
+    "@crackastore/gateway": "workspace:*",
     "@crackastore/shared": "workspace:*",
     "next": "16.4.6",
+    "pg-boss": "12.40.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"

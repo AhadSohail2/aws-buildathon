@@ -58,8 +58,4 @@ export function productsHref(query: ProductsQuery, patch: Partial<ProductsQuery>
 
 export const hasProductFilters = (q: ProductsQuery) => Boolean(q.q || q.collection);
 
-/** Stock state used for colours and labels across the admin. */
-export function stockState(p: { stock: number; lowStockAt: number }): "out" | "low" | "ok" {
-  if (p.stock <= 0) return "out";
-  return p.stock <= p.lowStockAt ? "low" : "ok";
-}
+export { stockState } from "@crackastore/store";

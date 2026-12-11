@@ -1,0 +1,12 @@
+---
+description: Commit after suitable todos; never set AI as git author
+alwaysApply: true
+---
+
+# Commit workflow
+
+- After finishing each suitable todo (a coherent, reviewable unit of work), create a git commit for that work.
+- Prefer small, focused commits tied to completed todos over one large commit at the end.
+- Never set or override the git author to yourself, an AI identity, or any non-user identity.
+- Do not change `user.name` / `user.email`, and do not pass `--author` unless the user explicitly asks.
+- Commits must use the user's existing local git identity as-is.

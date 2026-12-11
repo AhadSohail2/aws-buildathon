@@ -9,8 +9,8 @@ sign-in**.
 
 ```
 apps/web            Karobar platform (Next.js): landing page, merchant admin (/admin), storefronts, sign-in   :3000
-apps/worker         Platform background jobs (pg-boss): courier status sync, daily summary email
-apps/whatsapp       WhatsApp gateway (Next.js): connect WhatsApp via Evolution, chats, webhook               :3001
+apps/worker         Background jobs (pg-boss): courier sync, daily summary, WhatsApp admin agent
+apps/whatsapp       WhatsApp gateway (Next.js): Evolution connect, chats, webhook → enqueue agent turns      :3001
 apps/supply-chain   Supply Chain (Next.js): suppliers, WhatsApp RFQs, purchase orders, MCP server          :3002
 (apps/social)       Social Sync: to be added (port 3003, SOCIAL_APP_URL is already reserved)
 
@@ -19,7 +19,10 @@ packages/auth       ONE sign-in for every app: Better Auth config, session + act
 packages/env        Loads the ONE shared .env (repo root) into every app, script and test
 packages/ui         Design tokens, Tailwind theme, shared components
 packages/couriers   Courier adapter contract, status maps, sandbox transport
-packages/shared     Small shared types and helpers
+packages/store      Session-free order/COD/stock ops shared by the admin UI and the WhatsApp agent tools
+packages/gateway    Evolution client + sendTextMessage (WhatsApp app and worker)
+packages/mcp        In-process MCP tools, YES confirmation gate, runAdminTurn (Vercel AI SDK)
+packages/shared     Small shared types and helpers (incl. whatsapp-agent queue name)
 
 services/evolution  Evolution API (WhatsApp) Docker stack, with its OWN separate Postgres/Redis
 ```
@@ -29,6 +32,7 @@ services/evolution  Evolution API (WhatsApp) Docker stack, with its OWN separate
 - [Deploying each app separately](#deploying-each-app-separately)
 - [Adding a new app (e.g. Social Sync)](#adding-a-new-app-eg-social-sync)
 - [Platform: how to test, what's built, operations](#how-to-test)
+- [WhatsApp admin agent](#whatsapp-admin-agent)
 - [WhatsApp gateway reference](#evolution-api-endpoints-v237)
 
 For a folder-by-folder guide to the platform code, see [STRUCTURE.md](STRUCTURE.md).
@@ -124,13 +128,15 @@ a minimal Docker build context for one app.
 | Variable | web | worker | whatsapp | supply-chain |
 | --- | :-: | :-: | :-: | :-: |
 | `DATABASE_URL`, `DATABASE_POOL_MAX` | ✓ | ✓ | ✓ | ✓ |
-| `MIGRATE_DATABASE_URL` | | ✓ (job queue) | | |
+| `MIGRATE_DATABASE_URL` | | ✓ (job queue) | ✓ (enqueue agent) | |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN` | ✓ | | ✓ | ✓ |
 | `WHATSAPP_APP_URL`, `SUPPLY_CHAIN_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS` | ✓ | | ✓ | ✓ |
 | `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | | |
-| `COURIER_KEY_SECRET` | ✓ | ✓ | | |
+| `COURIER_KEY_SECRET` | ✓ | ✓ (agent pack/book) | | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
-| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | | | ✓ | |
+| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | | ✓ (agent replies) | ✓ | |
+| `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | | | ✓ | |
+| `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | | |
 | `INTERNAL_API_SECRET` (app-to-app) | ✓ | | ✓ | ✓ |
 | `SUPPLY_WHATSAPP_MODE`, `CRON_SECRET`, `WHATSAPP_GATEWAY_URL`, `STORE_URL` | | | | ✓ |
 
@@ -181,7 +187,8 @@ A pass ends with every task successful. What they cover:
 | --- | --- |
 | `packages/db` | Row-level security: cross-tenant reads, forged ids, inserts, updates, deletes all blocked; courier key encryption |
 | `packages/couriers` | Each courier adapter: full parcel journey, failed delivery → return, input validation, status mapping |
-| `apps/worker` | Courier sync moves an order from booked to delivered, keeps history, is idempotent |
+| `packages/mcp` | Tool schemas never expose tenant/store ids; YES confirmation matcher; non-YES clears pending; writes return `confirmation_required` without packing/booking/sending; turn skips `already_replied` |
+| `apps/worker` | Courier sync moves an order from booked to delivered, keeps history, is idempotent; WhatsApp agent job skips non-admin and does not resend on `already_replied` |
 | `apps/web` | Ledger totals equal the settlement rows; repository-level tenant isolation; host routing; CSV import (48 rows); product validation; rich text and link safety; editor block validation; Urdu messages; phone numbers |
 | `packages/ui` | Every component, money formatting, store theme validation |
 
@@ -301,6 +308,7 @@ All 12 Figma screens, the four screens that weren't designed yet, and the brief'
 - Store search, and a second theme (the plan calls for two)
 - Promo codes: the cart field exists but no code is ever valid
 - Per-variant inventory and prices: stock is per product, colours and sizes are options
+- Customer WhatsApp ordering agent (admin agent is live; customers still get a static polite reply)
 - WhatsApp/SMS order updates to customers (the tracking page links to WhatsApp only)
 - Buttons with no action yet: Export for accountant, Download proof pack, Call rider (needs the courier's masked line), New order (opens the orders list), the sidebar store button (switching works from the Store select below the menu)
 - Settings → Payments and Team (placeholders), customer detail page
@@ -357,12 +365,44 @@ Sample data in the seed mirrors the made-up Figma content and is for development
 - `GET /api/health`: 200 when Postgres is reachable (for uptime checks)
 - Server errors: one JSON line per error on stderr; set `ERROR_WEBHOOK_URL` to also POST them (cookies and auth headers are never sent)
 - Backups: `scripts/backup.sh` (pg_dump, keeps 14); `scripts/restore-test.sh <file>` restores into a scratch database and compares row counts
-- Worker: `pnpm --filter @crackastore/worker start` (one process; pg-boss uses the `pgboss` schema)
+- Worker: `pnpm --filter @crackastore/worker start` (one process; pg-boss uses the `pgboss` schema; also runs the WhatsApp admin agent)
 - `DATABASE_POOL_MAX` sets connections per process (default 5; build workers use 2)
 
 # WhatsApp gateway (apps/whatsapp)
 
-Connect a store's WhatsApp: open the WhatsApp app (http://localhost:3001 locally) → **WhatsApp** → enter the admin phone → **Create instance** → scan the QR. Evolution must be running (see [services/evolution/README.md](services/evolution/README.md)). Messages from the admin phone are tagged `admin`, everyone else `customer`; inbound text gets a stub reply (`Message received`) until the AI agent lands.
+Connect a store's WhatsApp: open the WhatsApp app (http://localhost:3001 locally) → **WhatsApp** → enter the admin phone → **Create instance** → scan the QR. Evolution must be running (see [services/evolution/README.md](services/evolution/README.md)). Messages from the admin phone are tagged `admin`, everyone else `customer`.
+
+## WhatsApp admin agent
+
+Admin WhatsApp is the control channel for the store. There is **no customer ordering agent** and **no public MCP HTTP port** in this pass — tools run in-process inside the worker.
+
+**Routing**
+
+1. Evolution POSTs `MESSAGES_UPSERT` to the WhatsApp app.
+2. The webhook persists the message under `withTenant` and tags `admin` vs `customer` from `adminPhone`.
+3. **Customer** inbound text → fixed polite reply via `sendTextMessage` (no model).
+4. **Admin** inbound text → enqueue pg-boss job `whatsapp-agent` (`{ tenantId, sessionId, messageId }`) and return 200. The WhatsApp app needs `MIGRATE_DATABASE_URL` only for enqueue.
+
+**Worker**
+
+- Consumes `whatsapp-agent` with `groupConcurrency: 1` keyed by `sessionId` (one active turn per chat).
+- Reloads the message inside `withTenant`, then `runAdminTurn` (`@crackastore/mcp`).
+- Replies and tool sends go through `@crackastore/gateway` `sendTextMessage` (needs `EVOLUTION_API_*` on the worker).
+- LLM: `AI_API_KEY`, optional `AI_PROVIDER` (`openai` \| `anthropic`) and `AI_MODEL`. No live LLM calls in CI tests.
+
+**Tools and YES**
+
+- Reads (dashboard, orders, COD, disputes, customer, stock) run immediately; money is shown in PKR.
+- Writes (`confirm_and_pack`, `book_parcels`, `send_whatsapp`) only store a pending action and ask the admin to reply **YES** (also `haan` / `han` / `ji` / `jee` / `confirm`). The model cannot pass `confirmed: true`.
+- A non-YES message clears pending so a later YES cannot hit a stale action. Pending expires after 10 minutes.
+- `confirm_and_pack` packs only (no auto-book). Booking is a separate confirmed tool.
+
+**Audit / idempotency**
+
+- `AgentToolCall`, `AgentPendingAction`, `AgentTurn` (RLS) record tool I/O and turn status.
+- `AgentTurn.inboundMessageId` is unique; retries that are already `replied` skip sending again (`retryLimit` 2).
+
+Local check: Evolution + `pnpm dev:whatsapp` + `pnpm --filter @crackastore/worker start`, set `AI_API_KEY`, message the linked admin phone.
 
 ## Evolution API endpoints (v2.3.7)
 

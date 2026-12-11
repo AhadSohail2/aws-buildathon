@@ -16,6 +16,7 @@
     "@crackastore/couriers": "workspace:*",
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",
+    "@crackastore/store": "workspace:*",
     "@crackastore/ui": "workspace:*",
     "better-auth": "1.7.29",
     "bwip-js": "^4.11.4",

@@ -5,14 +5,19 @@ import {
   WhatsAppConnectionStatus,
   type WhatsAppInstance,
 } from "@crackastore/db";
-import { createEvolutionClient } from "@/lib/evolution/client";
-import { getEvolutionConfig } from "@/lib/evolution/config";
-import { EvolutionApiError } from "@/lib/evolution/types";
-import { normalizePhone } from "@/lib/whatsapp/phone";
+import {
+  createEvolutionClient,
+  EvolutionApiError,
+  getEvolutionConfig,
+  getStoreInstance,
+  normalizePhone,
+} from "@crackastore/gateway";
 import {
   instanceNameForStore,
   mapEvolutionStateToStatus,
 } from "@/lib/whatsapp/status";
+
+export { getStoreInstance };
 
 // Every query runs inside withTenant(): the shared database's row-level
 // security limits it to this store. Evolution HTTP calls stay outside the
@@ -23,12 +28,6 @@ function stripDataUrl(base64: string | null | undefined): string | null {
   const marker = "base64,";
   const index = base64.indexOf(marker);
   return index >= 0 ? base64.slice(index + marker.length) : base64;
-}
-
-export async function getStoreInstance(tenantId: string) {
-  return withTenant(tenantId, (tx) =>
-    tx.whatsAppInstance.findUnique({ where: { tenantId } }),
-  );
 }
 
 export async function createOrGetInstance(input: {

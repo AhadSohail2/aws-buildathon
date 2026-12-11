@@ -1,3 +1,12 @@
+/** pg-boss queue for WhatsApp admin agent turns (producer: whatsapp app, consumer: worker). */
+export const WHATSAPP_AGENT_QUEUE = "whatsapp-agent";
+
+export type WhatsAppAgentJob = {
+  tenantId: string;
+  sessionId: string;
+  messageId: string;
+};
+
 export type OrderSource = "whatsapp" | "website";
 
 export type OrderStatus =

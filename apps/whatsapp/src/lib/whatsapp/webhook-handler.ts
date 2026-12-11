@@ -8,13 +8,14 @@ import {
   withTenant,
   type WhatsAppInstance,
 } from "@crackastore/db";
-import { createEvolutionClient } from "@/lib/evolution/client";
+import { phoneFromRemoteJid, phonesMatch, sendTextMessage } from "@crackastore/gateway";
 import { routeInbound } from "@/lib/gateway/gateway";
-import { phoneFromRemoteJid, phonesMatch } from "@/lib/whatsapp/phone";
+import { enqueueAdminAgentTurn } from "@/lib/whatsapp/agent-queue";
 import { mapEvolutionStateToStatus } from "@/lib/whatsapp/status";
 import { whatsappLog } from "@/lib/whatsapp/logger";
 
-const STUB_REPLY = "Message received";
+const CUSTOMER_REPLY =
+  "Shukriya. Yeh WhatsApp dukaan ke admin ke liye hai. Order ke liye dukaan ke page par message karein.";
 
 export type EvolutionWebhookPayload = {
   event?: string;
@@ -282,7 +283,7 @@ async function persistInboundOrOutbound(
       if (existing) return null;
     }
 
-    await tx.message.create({
+    const message = await tx.message.create({
       data: {
         sessionId: session.id,
         tenantId,
@@ -295,7 +296,7 @@ async function persistInboundOrOutbound(
         sentAt: sentAt ?? new Date(),
       },
     });
-    return session;
+    return { sessionId: session.id, messageId: message.id };
   });
 
   if (!stored) {
@@ -311,6 +312,7 @@ async function persistInboundOrOutbound(
     messageType,
     evolutionMessageId,
     fromMe,
+    messageId: stored.messageId,
   });
 
   const isText =
@@ -321,11 +323,12 @@ async function persistInboundOrOutbound(
     messageType === "listResponseMessage";
 
   // A reply on a chat another app last wrote to (a supplier answering a
-  // quote request, the owner answering an approval) goes to that app.
+  // quote request, the owner answering an approval) goes to that app, before
+  // the admin agent or the customer auto-reply see it.
   if (!fromMe && body && isText) {
     const routed = await routeInbound({
-      tenantId,
-      sessionId: stored.id,
+      tenantId: instance.tenantId,
+      sessionId: stored.sessionId,
       phone,
       text: body,
       messageId: evolutionMessageId,
@@ -334,13 +337,54 @@ async function persistInboundOrOutbound(
     if (routed) return { saved: true, replied: false };
   }
 
-  // Stub auto-reply for inbound text only (AI comes later).
-  if (!fromMe && body && isText && messageType !== "buttonsResponseMessage" && messageType !== "listResponseMessage") {
+  // Inbound text: customers get a short polite reply. Admin messages are
+  // enqueued for the worker AI agent (per-session serialized via pg-boss).
+  if (
+    !fromMe &&
+    body &&
+    (messageType === "conversation" ||
+      messageType === "extendedTextMessage" ||
+      messageType === "text")
+  ) {
+    if (participantRole === ChatParticipantRole.admin) {
+      try {
+        const jobId = await enqueueAdminAgentTurn({
+          tenantId: instance.tenantId,
+          sessionId: stored.sessionId,
+          messageId: stored.messageId,
+        });
+        whatsappLog.info("webhook.admin_message_enqueued", {
+          instanceName: instance.instanceName,
+          phone,
+          sessionId: stored.sessionId,
+          messageId: stored.messageId,
+          jobId,
+        });
+      } catch (error) {
+        whatsappLog.error("webhook.admin_enqueue_failed", {
+          instanceName: instance.instanceName,
+          phone,
+          sessionId: stored.sessionId,
+          messageId: stored.messageId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+      return { saved: true, replied: false };
+    }
+
     try {
-      await sendStubReply(instance, phone, stored.id);
+      await sendTextMessage({
+        tenantId: instance.tenantId,
+        to: phone,
+        text: CUSTOMER_REPLY,
+      });
+      whatsappLog.info("webhook.customer_reply_sent", {
+        instanceName: instance.instanceName,
+        phone,
+      });
       return { saved: true, replied: true };
     } catch (error) {
-      whatsappLog.error("webhook.stub_reply_failed", {
+      whatsappLog.error("webhook.customer_reply_failed", {
         instanceName: instance.instanceName,
         phone,
         error: error instanceof Error ? error.message : String(error),
@@ -350,74 +394,6 @@ async function persistInboundOrOutbound(
   }
 
   return { saved: true, replied: false };
-}
-
-async function sendStubReply(
-  instance: WhatsAppInstance,
-  phone: string,
-  sessionId: string,
-) {
-  const client = createEvolutionClient();
-  const result = await client.sendText(instance.instanceName, {
-    number: phone,
-    text: STUB_REPLY,
-  });
-
-  const evolutionMessageId = result.key?.id ?? null;
-  const remoteJid = result.key?.remoteJid ?? `${phone}@s.whatsapp.net`;
-  const tenantId = instance.tenantId;
-
-  await withTenant(tenantId, async (tx) => {
-    await tx.chatSession.update({
-      where: { id: sessionId },
-      data: { lastMessageAt: new Date() },
-    });
-
-    if (evolutionMessageId) {
-      await tx.message.upsert({
-        where: {
-          tenantId_evolutionMessageId: {
-            tenantId,
-            evolutionMessageId,
-          },
-        },
-        create: {
-          sessionId,
-          tenantId,
-          direction: MessageDirection.outbound,
-          messageType: "text",
-          body: STUB_REPLY,
-          evolutionMessageId,
-          fromMe: true,
-          rawPayload: result.raw as object,
-          sentAt: new Date(),
-        },
-        update: {
-          body: STUB_REPLY,
-        },
-      });
-    } else {
-      await tx.message.create({
-        data: {
-          sessionId,
-          tenantId,
-          direction: MessageDirection.outbound,
-          messageType: "text",
-          body: STUB_REPLY,
-          fromMe: true,
-          rawPayload: result.raw as object,
-          sentAt: new Date(),
-        },
-      });
-    }
-  });
-
-  whatsappLog.info("webhook.stub_reply_sent", {
-    instanceName: instance.instanceName,
-    phone,
-    remoteJid,
-    evolutionMessageId,
-  });
 }
 
 function normalizeEvent(event: string | undefined): string {
