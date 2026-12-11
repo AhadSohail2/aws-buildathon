@@ -5,6 +5,9 @@ export {
   OrderSource,
   OrderStatus,
   PaymentMethod,
+  WhatsAppConnectionStatus,
+  ChatParticipantRole,
+  MessageDirection,
 } from "./generated/prisma";
 export type {
   User,
@@ -15,4 +18,7 @@ export type {
   Order,
   OrderItem,
   Supplier,
+  WhatsAppInstance,
+  ChatSession,
+  Message,
 } from "./generated/prisma";

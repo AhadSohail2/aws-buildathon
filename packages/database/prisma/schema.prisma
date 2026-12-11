@@ -26,30 +26,50 @@ enum PaymentMethod {
   prepaid
 }
 
+enum WhatsAppConnectionStatus {
+  created
+  qr
+  connecting
+  open
+  close
+}
+
+enum ChatParticipantRole {
+  admin
+  customer
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
   name         String?
   passwordHash String?
-  stores       Store[]
+  /// One platform (Store) per user
+  store        Store?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
 
 model Store {
-  id        String     @id @default(cuid())
-  name      String
-  slug      String     @unique
-  ownerId   String
-  owner     User       @relation(fields: [ownerId], references: [id])
-  products  Product[]
-  customers Customer[]
-  orders    Order[]
-  suppliers Supplier[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-
-  @@index([ownerId])
+  id                String            @id @default(cuid())
+  name              String
+  slug              String            @unique
+  ownerId           String            @unique
+  owner             User              @relation(fields: [ownerId], references: [id])
+  products          Product[]
+  customers         Customer[]
+  orders            Order[]
+  suppliers         Supplier[]
+  whatsappInstance  WhatsAppInstance?
+  chatSessions      ChatSession[]
+  messages          Message[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model Product {
@@ -90,17 +110,18 @@ model ProductVariant {
 }
 
 model Customer {
-  id        String   @id @default(cuid())
-  storeId   String
-  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  name      String
-  phone     String
-  email     String?
-  address   String?
-  city      String?
-  orders    Order[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String        @id @default(cuid())
+  storeId      String
+  store        Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  email        String?
+  address      String?
+  city         String?
+  orders       Order[]
+  chatSessions ChatSession[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@unique([storeId, phone])
   @@index([storeId])
@@ -161,4 +182,68 @@ model Supplier {
   updatedAt DateTime         @updatedAt
 
   @@index([storeId])
+}
+
+/// One Evolution WhatsApp instance per Store
+model WhatsAppInstance {
+  id                  String                   @id @default(cuid())
+  storeId             String                   @unique
+  store               Store                    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  instanceName        String                   @unique
+  evolutionInstanceId String?
+  status              WhatsAppConnectionStatus @default(created)
+  /// WhatsApp number after QR login (digits, country code)
+  connectedPhone      String?
+  /// Only this remote number is treated as admin (tool-calling later)
+  adminPhone          String
+  qrCodeBase64        String?
+  lastConnectedAt     DateTime?
+  sessions            ChatSession[]
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  @@index([status])
+}
+
+model ChatSession {
+  id              String              @id @default(cuid())
+  storeId         String
+  store           Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  instanceId      String
+  instance        WhatsAppInstance    @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  remoteJid       String
+  phone           String
+  participantRole ChatParticipantRole
+  displayName     String?
+  customerId      String?
+  customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  lastMessageAt   DateTime?
+  messages        Message[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@unique([instanceId, remoteJid])
+  @@index([storeId, lastMessageAt])
+  @@index([storeId, participantRole])
+  @@index([customerId])
+}
+
+model Message {
+  id                 String           @id @default(cuid())
+  sessionId          String
+  session            ChatSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  storeId            String
+  store              Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  direction          MessageDirection
+  messageType        String           @default("text")
+  body               String?
+  evolutionMessageId String?
+  fromMe             Boolean          @default(false)
+  rawPayload         Json?
+  sentAt             DateTime?
+  createdAt          DateTime         @default(now())
+
+  @@unique([storeId, evolutionMessageId])
+  @@index([sessionId, createdAt])
+  @@index([storeId, createdAt])
 }
