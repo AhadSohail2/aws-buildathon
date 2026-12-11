@@ -1,22 +1,26 @@
 {
-  "name": "wapas",
+  "name": "crackastore",
   "private": true,
-  "packageManager": "npm@11.12.1",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@crackastore/web --filter=@crackastore/worker",
+    "dev:whatsapp": "turbo run dev --filter=@crackastore/whatsapp",
+    "dev:supply-chain": "turbo run dev --filter=@crackastore/supply-chain",
     "build": "turbo run build",
     "lint": "turbo run lint",
-    "db:generate": "turbo run db:generate",
-    "db:migrate": "npm run db:migrate -w @wapas/database",
-    "db:push": "npm run db:push -w @wapas/database",
-    "db:studio": "npm run db:studio -w @wapas/database"
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run typecheck lint test",
+    "db:up": "docker compose up -d",
+    "db:generate": "pnpm --filter @crackastore/db generate",
+    "db:migrate": "pnpm --filter @crackastore/db exec prisma migrate deploy",
+    "db:migrate:dev": "pnpm --filter @crackastore/db exec prisma migrate dev",
+    "db:studio": "pnpm --filter @crackastore/db exec prisma studio",
+    "db:setup": "pnpm db:up && node -e \"setTimeout(()=>{},4000)\" && pnpm db:migrate && pnpm --filter @crackastore/db setup-dev-role && pnpm --filter @crackastore/db seed"
   },
   "devDependencies": {
-    "turbo": "^2.5.4",
-    "typescript": "^5.8.3"
+    "turbo": "^2",
+    "typescript": "^5"
   }
 }

@@ -1,0 +1,71 @@
+/*
+ * CrackAStore platform design tokens — the single source of truth.
+ * Source: Figma "00 Brand foundations" (node 9:148) + Build Brief.
+ *
+ * Components may only reference these (via the Tailwind theme in theme.css).
+ * Merchant storefront colours are NOT here: they are tenant data, injected as
+ * --store-* variables on storefront pages only (see storeThemeStyle()).
+ */
+:root {
+  /* Colour */
+  --ink: #14201b;
+  --ink-2: #1e2f28;
+  --paper: #f5f0e6;
+  --card: #fffcf5;
+  --line: #e4dccb;
+  --mute: #6f7a72;
+
+  --gold: #f4a62a;
+  --gold-soft: #fbe7be;
+  --gold-wash: #fdf3dc;
+
+  --green: #1e6b4e;
+  --green-soft: #d9ebdd;
+
+  --blue: #2f5d8a;
+  --blue-soft: #dce6f0;
+
+  --red: #c9482b;
+  --red-soft: #f6d9ce;
+  --red-wash: #fbeae3;
+
+  --sand: #e9e1cf;
+
+  /* Not in the brief's table: the WhatsApp button colour seen in screens 05/06.
+     Darkened from the brand green so white text passes WCAG AA (4.5:1). */
+  --whatsapp: #16824a;
+
+  /* Shape */
+  --shape-badge: 6px;
+  --shape-segment: 8px;
+  --shape-input: 12px;
+  --shape-row: 13px;
+  --shape-card: 22px;
+  --shape-frame: 40px;
+  --shape-pill: 999px;
+
+  /* Depth */
+  --depth-card: 0 1px 3px rgba(20, 32, 27, 0.07);
+  --depth-mockup: 0 18px 48px rgba(20, 32, 27, 0.16);
+  /* Menus, dropdowns and dialogs floating over the page. */
+  --depth-pop: 0 12px 32px -6px rgba(20, 32, 27, 0.18), 0 2px 6px rgba(20, 32, 27, 0.08);
+
+  /* Focus ring colour; dark surfaces swap it to gold via [data-surface="dark"]. */
+  --focus-ring: var(--ink);
+
+  /* Input background: card on the paper app background, paper inside cards. */
+  --field-bg: var(--card);
+}
+
+[data-surface="card"] {
+  --field-bg: var(--paper);
+}
+
+/* Paper panels inside cards (mapping rows) switch inputs back to card. */
+[data-surface="paper"] {
+  --field-bg: var(--card);
+}
+
+[data-surface="dark"] {
+  --focus-ring: var(--gold);
+}

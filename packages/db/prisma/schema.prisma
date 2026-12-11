@@ -1,0 +1,656 @@
+// CrackAStore data model.
+//
+// Tenancy: every business table has a tenantId and row-level security keyed
+// on current_setting('app.tenant_id') (see the rls migration). The app
+// connects as the non-owner role `crackastore_app`, so RLS always applies.
+// Money is integer paisa. Weights are integer grams.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ------------------------------------------------------------------ enums
+
+enum MemberRole {
+  owner
+  staff
+}
+
+enum DomainKind {
+  platform
+  custom
+}
+
+enum DomainStatus {
+  live
+  pending_dns
+}
+
+enum ProductStatus {
+  draft
+  active
+}
+
+/// Colours a merchant can give an order label (match the UI pill tones).
+enum LabelColor {
+  neutral
+  gold
+  green
+  red
+  blue
+  ink
+}
+
+enum Courier {
+  postex
+  tcs
+  leopards
+  trax
+}
+
+enum ParcelStatus {
+  pending
+  cancelled
+  booked
+  picked_up
+  in_transit
+  out_for_delivery
+  delivered
+  attempt_failed
+  returned
+}
+
+enum EventStatus {
+  done
+  current
+  upcoming
+}
+
+enum SettlementStatus {
+  scheduled
+  mismatch
+  paid
+}
+
+enum ScanResult {
+  verified
+  wrong_courier
+  returned
+}
+
+// ------------------------------------------------------- auth (Better Auth)
+
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Membership[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ------------------------------------------------- tenants (no RLS: lookup)
+
+model Tenant {
+  id                 String       @id @default(cuid())
+  slug               String       @unique
+  name               String
+  brand              String
+  /// StoreTheme: { primary, background, accent, secondary, onPrimary } (hex)
+  theme              Json
+  /// StoreDesign (fonts, corners, logo, social…) the live storefront uses.
+  design             Json?
+  /// Unpublished editor changes: { theme, design }. Null when nothing is pending.
+  draftLook          Json?
+  planName           String       @default("Starter plan")
+  ordersLimit        Int          @default(300)
+  nextOrderNumber    Int          @default(1001)
+  /// Flat delivery fee and free-delivery threshold, in paisa.
+  deliveryFee        Int          @default(20000)
+  freeDeliveryOver   Int          @default(1000000)
+  whatsapp           String?
+  currency           String       @default("PKR")
+  /// Storefront language: "en" or "ur" (right-to-left).
+  language           String       @default("en")
+  /// Orders below this subtotal are refused (paisa, 0 = no minimum).
+  minOrder           Int          @default(0)
+  /// Largest cash-on-delivery total accepted (paisa).
+  codLimit           Int          @default(5000000)
+  notifyNewOrder     Boolean      @default(true)
+  notifyDailySummary Boolean      @default(false)
+  /// Onboarding flags that are not derivable from other tables.
+  themeEdits         Int          @default(0)
+  testOrderPlaced    Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  memberships        Membership[]
+  domains            Domain[]
+  orderLabels        OrderLabel[]
+  whatsappInstance   WhatsAppInstance?
+
+  @@map("tenants")
+}
+
+model Membership {
+  id        String     @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      MemberRole @default(owner)
+  createdAt DateTime   @default(now())
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Domain {
+  id         String       @id @default(cuid())
+  tenantId   String
+  host       String       @unique
+  kind       DomainKind
+  status     DomainStatus @default(pending_dns)
+  checkedAt  DateTime?
+  verifiedAt DateTime?
+  createdAt  DateTime     @default(now())
+  tenant     Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("domains")
+}
+
+// ------------------------------------------------------ tenant data (RLS)
+
+model Product {
+  id             String           @id @default(cuid())
+  tenantId       String
+  slug           String
+  name           String
+  sku            String
+  status         ProductStatus    @default(draft)
+  variantCount   Int              @default(1)
+  stock          Int              @default(0)
+  lowStockAt     Int              @default(10)
+  price          Int
+  compareAtPrice Int?
+  /// What the product costs the merchant (paisa), for margin.
+  costPrice      Int?
+  description    String           @default("")
+  /// ProductImage[] { key, width, height, alt }
+  images         Json             @default("[]")
+  weightGrams    Int              @default(500)
+  tags           String[]         @default([])
+  /// Barcode on the packaging (EAN/UPC), for scanning at handover.
+  barcode        String?
+  /// Search engine title and description; fall back to name/description.
+  seoTitle       String?
+  seoDescription String?
+  sold30d        Int              @default(0)
+  collection     String           @default("")
+  /// ProductArt { base, stripe } placeholder until images are uploaded.
+  art            Json
+  /// ProductOption[] { name, hex, art }
+  colors         Json             @default("[]")
+  sizes          String[]         @default([])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  inventory      InventoryEvent[]
+
+  @@unique([tenantId, slug])
+  @@unique([tenantId, sku])
+  @@index([tenantId, status])
+  @@map("products")
+}
+
+/// Why a product's stock changed.
+enum InventoryReason {
+  received
+  correction
+  damaged
+  returned
+  sold
+  cancelled
+  imported
+}
+
+/// Every stock change, so "where did my stock go?" has an answer.
+model InventoryEvent {
+  id          String          @id @default(cuid())
+  tenantId    String
+  productId   String
+  delta       Int
+  stockAfter  Int
+  reason      InventoryReason
+  note        String?
+  /// Who made the change (merchant name) or null for the system.
+  actor       String?
+  orderNumber Int?
+  createdAt   DateTime        @default(now())
+  product     Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, productId, createdAt])
+  @@map("inventory_events")
+}
+
+model Order {
+  id               String           @id @default(cuid())
+  tenantId         String
+  number           Int
+  placedAt         DateTime         @default(now())
+  customerName     String
+  customerPhone    String
+  customerCity     String
+  customerAddress  String
+  cityInput        String
+  cityMatch        String?
+  deliveryFee      Int
+  courier          Courier?
+  status           ParcelStatus     @default(pending)
+  trackingNo       String?
+  weightGrams      Int              @default(500)
+  packed           Boolean          @default(false)
+  riderName        String?
+  riderPhoneMasked String?
+  eta              DateTime?
+  /// Private note from the store team; never shown to the customer.
+  internalNote     String?
+  lines            OrderLine[]
+  events           ShipmentEvent[]
+  labels           OrderLabelLink[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([tenantId, customerPhone])
+  @@map("orders")
+}
+
+/// Merchant-defined tags for orders ("VIP", "Gift wrap", "Call first").
+model OrderLabel {
+  id        String           @id @default(cuid())
+  tenantId  String
+  name      String
+  color     LabelColor       @default(neutral)
+  createdAt DateTime         @default(now())
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orders    OrderLabelLink[]
+
+  @@unique([tenantId, name])
+  @@map("order_labels")
+}
+
+model OrderLabelLink {
+  tenantId String
+  orderId  String
+  labelId  String
+  order    Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  label    OrderLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([orderId, labelId])
+  @@index([tenantId, labelId])
+  @@map("order_label_links")
+}
+
+/// What the store knows about a customer beyond their orders (keyed by phone).
+model CustomerProfile {
+  id          String    @id @default(cuid())
+  tenantId    String
+  /// "+92 3XX XXXXXXX", as stored on orders.
+  phone       String
+  note        String?
+  /// Blocked customers can't place COD orders (fake orders, repeat refusals).
+  blocked     Boolean   @default(false)
+  blockReason String?
+  blockedBy   String?
+  blockedAt   DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([tenantId, phone])
+  @@map("customer_profiles")
+}
+
+/// Invitation to join a store's team. Only a hash of the emailed token is kept.
+model Invite {
+  id         String     @id @default(cuid())
+  tenantId   String
+  email      String
+  role       MemberRole @default(staff)
+  tokenHash  String     @unique
+  invitedBy  String
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([tenantId, email])
+  @@map("invites")
+}
+
+/// Where couriers pay out the store's COD (COD limits live on Tenant).
+model PaymentSettings {
+  id           String   @id @default(cuid())
+  tenantId     String   @unique
+  bankName     String?
+  accountTitle String?
+  iban         String?
+  updatedAt    DateTime @updatedAt
+
+  @@map("payment_settings")
+}
+
+model OrderLine {
+  id        String  @id @default(cuid())
+  tenantId  String
+  orderId   String
+  productId String?
+  name      String
+  variant   String
+  sku       String
+  qty       Int
+  unitPrice Int
+  art       Json
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, orderId])
+  @@map("order_lines")
+}
+
+model ShipmentEvent {
+  id       String      @id @default(cuid())
+  tenantId String
+  orderId  String
+  position Int
+  title    String
+  at       DateTime?
+  expected DateTime?
+  note     String?
+  status   EventStatus
+  order    Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, orderId])
+  @@map("shipment_events")
+}
+
+model CourierAccount {
+  id            String    @id @default(cuid())
+  tenantId      String
+  courier       Courier
+  connected     Boolean   @default(false)
+  /// AES-256-GCM ciphertext (iv.tag.data, base64). Never sent to the browser.
+  keyCiphertext String?
+  keyLast4      String?
+  secondValue   String?
+  autoBook      Boolean   @default(false)
+  lastSyncedAt  DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([tenantId, courier])
+  @@map("courier_accounts")
+}
+
+model CityMapping {
+  id       String  @id @default(cuid())
+  tenantId String
+  input    String
+  mappedTo String?
+  auto     Boolean @default(false)
+
+  @@unique([tenantId, input])
+  @@map("city_mappings")
+}
+
+model SettlementBatch {
+  id        String           @id @default(cuid())
+  tenantId  String
+  courier   Courier
+  batch     String
+  /// COD for every parcel in the batch.
+  expected  Int
+  /// Cash the courier reports as collected from customers.
+  collected Int              @default(0)
+  /// Paid out to the merchant.
+  remitted  Int
+  parcels   Int              @default(0)
+  status    SettlementStatus
+  paysOn    String?
+  weekOf    DateTime
+  /// When the merchant recorded the payout, with the bank reference.
+  paidAt    DateTime?
+  reference String?
+  note      String?
+  disputes  Dispute[]
+
+  @@unique([tenantId, batch])
+  @@map("settlement_batches")
+}
+
+model Dispute {
+  id         String          @id @default(cuid())
+  tenantId   String
+  batchId    String
+  openedAt   DateTime?
+  /// The courier paid the shortfall (or it was written off).
+  resolvedAt DateTime?
+  batch      SettlementBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  parcels    DisputeParcel[]
+
+  @@index([tenantId])
+  @@map("disputes")
+}
+
+model DisputeParcel {
+  id          String   @id @default(cuid())
+  tenantId    String
+  disputeId   String
+  orderNumber Int
+  deliveredAt DateTime
+  amount      Int
+  dispute     Dispute  @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, disputeId])
+  @@map("dispute_parcels")
+}
+
+model ScanEvent {
+  id              String     @id @default(cuid())
+  tenantId        String
+  at              DateTime   @default(now())
+  orderNumber     Int
+  result          ScanResult
+  courier         Courier
+  expectedCourier Courier?
+
+  @@index([tenantId, at])
+  @@map("scan_events")
+}
+
+model StorePage {
+  id              String    @id @default(cuid())
+  tenantId        String
+  slug            String
+  title           String
+  /// Block[] draft — JSON sections rendered by fixed React components.
+  blocks          Json
+  /// Block[] the live storefront renders; set on publish.
+  publishedBlocks Json?
+  savedAt         DateTime  @default(now())
+  publishedAt     DateTime?
+  /// "home" (block editor) or "content" (title + rich text).
+  kind            String    @default("home")
+  /// Hidden pages 404 on the storefront.
+  visible         Boolean   @default(true)
+  /// Where the page is linked: none | header | footer
+  menu            String    @default("none")
+  seoDescription  String    @default("")
+
+  @@unique([tenantId, slug])
+  @@map("store_pages")
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  tenantId  String
+  updatedAt DateTime   @updatedAt
+  lines     CartLine[]
+
+  @@index([tenantId])
+  @@map("carts")
+}
+
+model CartLine {
+  id        String @id @default(cuid())
+  tenantId  String
+  cartId    String
+  productId String
+  variant   String
+  qty       Int
+  cart      Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId, variant])
+  @@map("cart_lines")
+}
+
+// ------------------------------------------------ WhatsApp (Evolution API)
+//
+// Owned by apps/whatsapp. One Evolution instance per store; chats and
+// messages are tenant data under RLS like everything else. Webhooks arrive
+// knowing only the instance name, so the migration adds a lookup function
+// (whatsapp_instance_tenant) that the app role may call to find the store.
+
+enum WhatsAppConnectionStatus {
+  created
+  qr
+  connecting
+  open
+  close
+}
+
+enum ChatParticipantRole {
+  admin
+  customer
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+/// One Evolution WhatsApp instance per store.
+model WhatsAppInstance {
+  id                  String                   @id @default(cuid())
+  tenantId            String                   @unique
+  instanceName        String                   @unique
+  evolutionInstanceId String?
+  status              WhatsAppConnectionStatus @default(created)
+  /// WhatsApp number after QR login (digits, country code)
+  connectedPhone      String?
+  /// Only this remote number is treated as admin (tool-calling later)
+  adminPhone          String
+  qrCodeBase64        String?
+  lastConnectedAt     DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  tenant              Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions            ChatSession[]
+
+  @@index([status])
+  @@map("whatsapp_instances")
+}
+
+/// A WhatsApp conversation with one number. Customers are matched to orders
+/// and customer_profiles by phone.
+model ChatSession {
+  id              String              @id @default(cuid())
+  tenantId        String
+  instanceId      String
+  remoteJid       String
+  phone           String
+  participantRole ChatParticipantRole
+  displayName     String?
+  lastMessageAt   DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  instance        WhatsAppInstance    @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  messages        Message[]
+
+  @@unique([instanceId, remoteJid])
+  @@index([tenantId, lastMessageAt])
+  @@index([tenantId, participantRole])
+  @@map("whatsapp_chat_sessions")
+}
+
+model Message {
+  id                 String           @id @default(cuid())
+  tenantId           String
+  sessionId          String
+  direction          MessageDirection
+  messageType        String           @default("text")
+  body               String?
+  evolutionMessageId String?
+  fromMe             Boolean          @default(false)
+  rawPayload         Json?
+  sentAt             DateTime?
+  createdAt          DateTime         @default(now())
+  session            ChatSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, evolutionMessageId])
+  @@index([sessionId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("whatsapp_messages")
+}

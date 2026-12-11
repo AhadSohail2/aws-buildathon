@@ -1,0 +1,22 @@
+# Local development database. Port 5433 avoids clashing with a host Postgres.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: crackastore-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: crackastore
+      POSTGRES_PASSWORD: crackastore
+      POSTGRES_DB: crackastore
+    ports:
+      - "5433:5432"
+    volumes:
+      - crackastore-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crackastore"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  crackastore-db:

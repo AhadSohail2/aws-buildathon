@@ -1,0 +1,41 @@
+{
+  "name": "@crackastore/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./crypto": "./src/crypto.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "prisma generate",
+    "setup-dev-role": "tsx scripts/setup-dev-role.ts",
+    "lint": "eslint src test prisma scripts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@crackastore/env": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@vercel/functions": "^3.12.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@crackastore/couriers": "workspace:*",
+    "@eslint/js": "^9",
+    "@types/node": "^20",
+    "@types/pg": "^8",
+    "better-auth": "1.7.29",
+    "eslint": "^9",
+    "prisma": "7.10.1",
+    "tsx": "^4",
+    "typescript": "^5",
+    "typescript-eslint": "^8",
+    "vitest": "^3"
+  }
+}

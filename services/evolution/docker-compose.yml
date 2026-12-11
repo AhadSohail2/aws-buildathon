@@ -40,7 +40,7 @@ services:
       CACHE_REDIS_SAVE_INSTANCES: "false"
       CACHE_LOCAL_ENABLED: "false"
 
-      # Per-instance webhooks are set by the dashboard when creating instances.
+      # Per-instance webhooks are set by apps/whatsapp when creating instances.
       # Keep global webhook off.
       WEBHOOK_GLOBAL_ENABLED: "false"
       WEBHOOK_GLOBAL_URL: ""

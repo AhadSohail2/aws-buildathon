@@ -1,0 +1,39 @@
+{
+  "name": "@crackastore/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One sign-in for every app: Better Auth config, session and active-store helpers, cross-app redirects.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./email": "./src/email.ts",
+    "./urls": "./src/urls.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@crackastore/db": "workspace:*",
+    "better-auth": "1.7.29",
+    "resend": "6.41.0",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "eslint": "^9",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "typescript": "^5",
+    "typescript-eslint": "^8",
+    "vitest": "^3"
+  }
+}

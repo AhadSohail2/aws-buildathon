@@ -1,0 +1,169 @@
+/*
+ * Import after `@import "tailwindcss";` in the app's global stylesheet.
+ * Maps tokens.css into Tailwind utilities and resets Tailwind's default palette,
+ * radii and shadows so only CrackAStore tokens can be used.
+ */
+@import "./tokens.css";
+
+/* Let Tailwind see the classes used inside this package. */
+@source "../";
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-mute: var(--mute);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-wash: var(--gold-wash);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-red-wash: var(--red-wash);
+  --color-sand: var(--sand);
+  --color-whatsapp: var(--whatsapp);
+  --color-focus: var(--focus-ring);
+  --color-field: var(--field-bg);
+
+  /* Storefront (tenant) colours — only defined inside a storefront theme scope. */
+  --color-store-primary: var(--store-primary);
+  --color-store-bg: var(--store-bg);
+  --color-store-accent: var(--store-accent);
+  --color-store-secondary: var(--store-secondary);
+  --color-store-on-primary: var(--store-on-primary);
+
+  --radius-badge: var(--shape-badge);
+  --radius-segment: var(--shape-segment);
+  --radius-input: var(--shape-input);
+  --radius-row: var(--shape-row);
+  --radius-card: var(--shape-card);
+  --radius-frame: var(--shape-frame);
+  --radius-pill: var(--shape-pill);
+
+  --shadow-card: var(--depth-card);
+  --shadow-mockup: var(--depth-mockup);
+  --shadow-pop: var(--depth-pop);
+
+  /* Fonts: the app sets --font-fraunces etc. via next/font. */
+  /* Nastaliq is only loaded on Urdu stores; elsewhere the variable is unset and skipped. */
+  --font-display: var(--font-fraunces), var(--font-noto-nastaliq, Georgia), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-dm-sans), var(--font-noto-nastaliq, system-ui), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-urdu: var(--font-noto-nastaliq), var(--font-dm-sans), serif;
+}
+
+@theme {
+  /* Type scale. Interface body is 13–15px. */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-md: 15px;
+  --text-md--line-height: 22px;
+  --text-lg: 17px;
+  --text-lg--line-height: 24px;
+  /* Display (Fraunces) */
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-heading: 28px;
+  --text-heading--line-height: 34px;
+  --text-stat: 40px;
+  --text-stat--line-height: 44px;
+  --text-hero: 44px;
+  --text-hero--line-height: 50px;
+  --text-jumbo: 64px;
+  --text-jumbo--line-height: 1;
+
+  --tracking-display: -0.015em;
+  --tracking-display-lg: -0.02em;
+  --tracking-label: 0.08em;
+
+  /* Motion. Always pair with motion-safe: so reduced-motion users get a still page. */
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 8s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-scan: scan 2.6s ease-in-out infinite;
+  --animate-blink: blink 1.6s ease-in-out infinite;
+  --animate-grow: grow 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes scan {
+    0%,
+    100% {
+      top: 18%;
+    }
+    50% {
+      top: 78%;
+    }
+  }
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Urdu: Nastaliq first, generous line height for its tall ascenders. */
+  :lang(ur) {
+    font-family: var(--font-noto-nastaliq), var(--font-dm-sans), serif;
+    line-height: 1.9;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}

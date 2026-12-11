@@ -1,0 +1,30 @@
+{
+  "name": "@crackastore/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "sync-once": "tsx src/sync-once.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@crackastore/couriers": "workspace:*",
+    "@crackastore/db": "workspace:*",
+    "@crackastore/env": "workspace:*",
+    "pg-boss": "12.40.0",
+    "resend": "6.41.0",
+    "tsx": "^4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@types/node": "^20",
+    "eslint": "^9",
+    "typescript": "^5",
+    "typescript-eslint": "^8",
+    "vitest": "^3"
+  }
+}

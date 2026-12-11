@@ -1,0 +1,20 @@
+{
+  "name": "@crackastore/env",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Loads the monorepo's shared .env into process.env (plain JS so configs, scripts and tests can import it).",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./load": {
+      "types": "./load.d.ts",
+      "default": "./load.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@crackastore/ui/styles.css";
+
+/*
+ * Storefront look (lib/storefront/design.ts): the wrapper carries
+ * data-store-look plus data-buttons / data-inputs and the --store-* variables.
+ * Unlayered, so these win over the section's utility classes.
+ */
+[data-store-look] :is(h1, h2, h3).font-display {
+  font-weight: var(--store-heading-weight, 600);
+}
+[data-store-look] :is(h1, h2).font-display {
+  text-transform: var(--store-heading-case, none);
+}
+
+/* Outline buttons: the main buttons keep their colour as a border. */
+[data-store-look][data-buttons="outline"] .store-btn-solid {
+  background-color: transparent;
+  color: var(--store-primary);
+  box-shadow: inset 0 0 0 2px var(--store-primary);
+}
+[data-store-look][data-buttons="outline"] .store-btn-solid:hover:not(:disabled) {
+  background-color: var(--store-primary);
+  color: var(--store-on-primary);
+  filter: none;
+}
+[data-store-look][data-buttons="outline"] .store-btn-solid-dark {
+  background-color: transparent;
+  color: var(--store-on-primary);
+  box-shadow: inset 0 0 0 2px var(--store-on-primary);
+}
+[data-store-look][data-buttons="outline"] .store-btn-solid-dark:hover:not(:disabled) {
+  background-color: var(--store-on-primary);
+  color: var(--store-primary);
+  opacity: 1;
+}
+
+/* Text inputs, selects and search boxes. */
+[data-store-look] :is([data-field], .store-input) {
+  border-radius: var(--shape-input);
+}
+[data-store-look][data-inputs="filled"] :is([data-field], .store-input):not(.border-red) {
+  background-color: color-mix(in srgb, currentColor 7%, transparent);
+  border-color: transparent;
+}
+[data-store-look][data-inputs="filled"] :is([data-field], .store-input):focus-within {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+[data-store-look][data-inputs="underline"] :is([data-field], .store-input) {
+  background-color: transparent;
+  border-width: 0 0 1.5px;
+  border-radius: 0;
+}
+[data-store-look][data-inputs="underline"] [data-field] {
+  padding-inline: 0.125rem;
+}

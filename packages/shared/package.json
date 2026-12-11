@@ -1,6 +1,6 @@
 {
-  "name": "@wapas/shared",
-  "version": "0.0.0",
+  "name": "@crackastore/shared",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,10 +10,9 @@
     }
   },
   "scripts": {
-    "lint": "tsc --noEmit",
-    "build": "tsc --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "typescript": "^5"
   }
 }

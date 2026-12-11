@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "tenants" ADD COLUMN     "deliveryFee" INTEGER NOT NULL DEFAULT 20000,
+ADD COLUMN     "freeDeliveryOver" INTEGER NOT NULL DEFAULT 1000000,
+ADD COLUMN     "whatsapp" TEXT;

@@ -1,23 +1,45 @@
 # dependencies
 node_modules
+.pnp
+.pnp.*
 
-# env
+# env: one shared .env at the repo root (see .env.example); per-app overrides in apps/*/.env.local
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+services/evolution/.env
 
 # build
-.next
-dist
+.next/
+out/
+build/
+dist/
 .turbo
-out
-build
+*.tsbuildinfo
+next-env.d.ts
+.vercel
 
-# prisma
-packages/database/src/generated
+# testing
+coverage
+
+# prisma client (generated on install)
+packages/db/src/generated
+
+# web app: local media uploads, development mailbox, e2e artifacts
+apps/web/.uploads
+apps/web/.dev-mail
+apps/web/e2e/failure.png
+apps/web/e2e/.auth-state.json
+
+# database backups
+backups/
 
 # misc
 .DS_Store
+*.pem
 *.log
-*.tsbuildinfo
 .neon
+
+# old standalone copies (moved into apps/ and packages/; delete once you've checked the move)
+/karobar/
+/supply-chain/

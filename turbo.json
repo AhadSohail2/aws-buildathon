@@ -1,19 +1,39 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "globalDependencies": [".env", ".env.local"],
+  "globalEnv": [
+    "DATABASE_URL",
+    "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
+    "AUTH_COOKIE_DOMAIN",
+    "WHATSAPP_APP_URL",
+    "SUPPLY_CHAIN_APP_URL",
+    "SOCIAL_APP_URL",
+    "APP_HOST",
+    "ROOT_DOMAIN"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "db:generate"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": [
+        "COURIER_KEY_SECRET",
+        "RESEND_API_KEY",
+        "EMAIL_FROM",
+        "UPLOAD_DIR",
+        "EVOLUTION_API_URL",
+        "EVOLUTION_API_KEY",
+        "EVOLUTION_WEBHOOK_URL",
+        "EVOLUTION_WEBHOOK_SECRET"
+      ]
     },
     "dev": {
       "cache": false,
       "persistent": true
     },
-    "lint": {
-      "dependsOn": ["^build"]
-    },
-    "db:generate": {
-      "cache": false
-    }
+    "lint": {},
+    "typecheck": {},
+    "test": {}
   }
 }
