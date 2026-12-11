@@ -14,7 +14,12 @@
     "SUPPLY_CHAIN_APP_URL",
     "SOCIAL_APP_URL",
     "APP_HOST",
-    "ROOT_DOMAIN"
+    "ROOT_DOMAIN",
+    "VERCEL_API_TOKEN",
+    "VERCEL_PROJECT_ID",
+    "VERCEL_TEAM_ID",
+    "HOSTINGER_API_TOKEN",
+    "STORE_CNAME_TARGET"
   ],
   "tasks": {
     "build": {

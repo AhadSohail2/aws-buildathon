@@ -134,6 +134,7 @@ a minimal Docker build context for one app.
 | `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | | |
 | `COURIER_KEY_SECRET` | ✓ | ✓ (agent pack/book) | | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
+| `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `HOSTINGER_API_TOKEN`, `STORE_CNAME_TARGET` | ✓ (store subdomains) | | | |
 | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | ✓ (WhatsApp page) | ✓ (agent replies) | ✓ | |
 | `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | ✓ (WhatsApp page) | | ✓ | |
 | `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | | ✓ (supplier chats) |
@@ -330,8 +331,23 @@ The platform runs on **crackastore.com** (set by `ROOT_DOMAIN`, defined once in 
 | `stores.crackastore.com` | CNAME target merchants point their own domain at |
 | `<store>.localhost:3000` | A store in local development |
 
-DNS needed in production: an A/AAAA (or CNAME) record for `crackastore.com` and `app.crackastore.com`, a wildcard
-`*.crackastore.com` for store subdomains, and `stores.crackastore.com` pointing at the app for custom domains.
+DNS needed in production: an A/AAAA (or CNAME) record for `crackastore.com` and `app.crackastore.com`, and
+`stores.crackastore.com` pointing at the app for custom domains.
+
+**Store subdomains are set up automatically.** With `VERCEL_*` and `HOSTINGER_API_TOKEN` set, creating a store
+(`apps/web/lib/domains`):
+
+1. adds `<slug>.crackastore.com` to the Vercel project (`POST /v10/projects/{id}/domains`; Vercel issues TLS),
+2. adds `<slug> CNAME <Vercel's recommended target>` in the `crackastore.com` zone at Hostinger
+   (`POST /api/dns/v1/zones/{domain}/records`).
+
+The address stays "Setting up" until both succeed. Store creation never fails because of them: the error is saved on
+the domain row and the owner sees it under Settings → Couriers and domain with **Try again** (each step is safe to
+repeat). Without those variables (local development) addresses are live at once.
+
+**One address, one store.** `tenants.slug` and `domains.host` are unique and must be lowercase (database
+constraints), so two people racing for the same address get exactly one store; the other sees "That address is
+taken". A host already on another Vercel project is refused, not shared.
 
 ## How it fits together
 

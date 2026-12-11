@@ -14,6 +14,7 @@ import { updateTag } from "next/cache";
 import { STORES_CNAME_TARGET } from "../config";
 import { COURIER_CITIES } from "../data/couriers";
 import { getAdminContext } from "../data/tenant";
+import { provisionPlatformDomain } from "../domains/provision";
 import { tags } from "../storefront/data";
 
 const COURIERS: CourierId[] = ["postex", "tcs", "leopards", "trax"];
@@ -169,6 +170,17 @@ export async function verifyDomain(host: string): Promise<{ status: "live" | "pe
   });
   if (live) updateTag(tags.host(host));
   return { status: live ? "live" : "pending_dns", found };
+}
+
+/** Owner retries the automatic setup (Vercel + DNS) of the store's free address. */
+export async function retryDomainSetup(host: string): Promise<{ ok: boolean; error?: string }> {
+  const { tenant, role } = await getAdminContext();
+  if (role !== "owner") return { ok: false, error: "Only store owners can set up the address." };
+  const domain = await prisma().domain.findFirst({ where: { host, tenantId: tenant.id, kind: "platform" }, select: { id: true } });
+  if (!domain) return { ok: false, error: "Domain not found" };
+  const result = await provisionPlatformDomain(domain.id);
+  if (result.ok) updateTag(tags.host(host));
+  return result;
 }
 
 // ----------------------------------------------------------------- money

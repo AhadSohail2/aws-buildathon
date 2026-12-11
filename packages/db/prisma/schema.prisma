@@ -218,6 +218,10 @@ model Domain {
   status     DomainStatus @default(pending_dns)
   checkedAt  DateTime?
   verifiedAt DateTime?
+  /// When Vercel and DNS were set up for a platform subdomain (null: not yet).
+  provisionedAt  DateTime?
+  /// Last setup failure, shown to the owner with a retry button.
+  provisionError String?
   createdAt  DateTime     @default(now())
   tenant     Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 

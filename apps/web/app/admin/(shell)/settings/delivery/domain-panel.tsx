@@ -4,7 +4,7 @@ import { Button, IconButton, Pill } from "@crackastore/ui";
 import { Check, Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { verifyDomain } from "@/lib/admin/actions";
+import { retryDomainSetup, verifyDomain } from "@/lib/admin/actions";
 import type { DomainView } from "@/lib/data/types";
 
 type Row = DomainView & { checkedLabel?: string };
@@ -18,10 +18,45 @@ export function DomainPanel({ domains }: { domains: Row[] }) {
             <span className="truncate font-mono text-sm">{d.host}</span>
             <Pill tone="green">Live</Pill>
           </div>
+        ) : d.kind === "platform" ? (
+          <PlatformSetup key={d.host} domain={d} />
         ) : (
           <PendingDomain key={d.host} domain={d} />
         ),
       )}
+    </div>
+  );
+}
+
+/** The free address is being connected (Vercel + DNS); owners can retry a failure. */
+function PlatformSetup({ domain }: { domain: Row }) {
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [error, setError] = useState(domain.setupError ?? null);
+  const retry = () =>
+    startTransition(async () => {
+      const r = await retryDomainSetup(domain.host);
+      if (r.ok) router.refresh();
+      else setError(r.error ?? "Setup failed");
+    });
+
+  return (
+    <div className="rounded-row border border-gold bg-gold-wash p-4">
+      <div className="flex items-center justify-between gap-3">
+        <span className="truncate font-mono text-md font-medium">{domain.host}</span>
+        <Pill tone="gold">Setting up</Pill>
+      </div>
+      <p className="mt-2 text-sm text-mute">
+        We connect your free address for you (hosting and DNS). It usually works within a few minutes.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className={error ? "text-xs text-red" : "text-xs text-mute"} role={error ? "alert" : undefined} aria-live="polite">
+          {busy ? "Setting up…" : error ? `Last try failed: ${error}` : "Waiting for setup"}
+        </p>
+        <Button size="sm" disabled={busy} onClick={retry}>
+          Try again
+        </Button>
+      </div>
     </div>
   );
 }
