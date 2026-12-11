@@ -31,10 +31,10 @@ Like he can control he business through mere whatsapp (we will implement the evo
 - WhatsApp bot will control the system through tool calling later. Design data models with this in mind.
 
 ## Current Phase
-Phase 0: Foundation only.
+Foundation + WhatsApp / Evolution API (no AI yet).
 - Monorepo setup
 - Next.js dashboard app
-- Neon + Prisma
-- Core schema
+- Neon + Prisma (including WhatsAppInstance, ChatSession, Message)
 - Fake auth (simple hardcoded or session-based login)
-- No real WhatsApp, no MCP, no store deployment yet.
+- Evolution API Docker stack (`services/evolution`), webhook, send/receive, dashboard WhatsApp page
+- Still no AI agent / MCP tool calling, no storefront deployment yet.
