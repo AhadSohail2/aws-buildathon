@@ -1,4 +1,5 @@
 import {
+  AGENT_STATUS_TARGETS,
   canMove,
   checkStock,
   getOrderByNumber,
@@ -290,11 +291,21 @@ export async function runUpdateOrderStatus(
     const order = await getOrderByNumber(ctx.storeId, args.orderNumber);
     if (!order) return { ok: false, error: "Order not found" };
     const from = stageOf(order);
-    const to = args.to as AgentStatusTarget;
-    if (!canMove(from, to)) {
+    const to = String(args.to);
+    if (!(AGENT_STATUS_TARGETS as readonly string[]).includes(to)) {
       return {
         ok: false,
-        error: `Can’t go from “${from}” to “${to}”. Use cancel_order to cancel, or the website for courier stages.`,
+        error:
+          to === "cancelled"
+            ? "Use cancel_order with a reason to cancel. update_order_status only supports packed, booked, or to_confirm."
+            : "Courier stages stay on the website. update_order_status only supports packed, booked, or to_confirm.",
+      };
+    }
+    const target = to as AgentStatusTarget;
+    if (!canMove(from, target)) {
+      return {
+        ok: false,
+        error: `Can’t go from “${from}” to “${target}”. Use cancel_order to cancel, or the website for courier stages.`,
       };
     }
 
@@ -304,12 +315,12 @@ export async function runUpdateOrderStatus(
       to_confirm: "move back to “To confirm”",
     };
     const summary =
-      `Order #${order.number}: ${labels[to]} (now ${from}). Reply YES to confirm.`;
+      `Order #${order.number}: ${labels[target]} (now ${from}). Reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
       "update_order_status",
-      { orderNumber: args.orderNumber, to },
+      { orderNumber: args.orderNumber, to: target },
       summary,
     );
   });

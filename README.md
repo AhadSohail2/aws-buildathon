@@ -390,10 +390,43 @@ Admin WhatsApp is the control channel for the store. There is **no customer orde
 
 **Tools and YES**
 
-- Reads (dashboard, orders, COD, disputes, customer, stock) run immediately; money is shown in PKR.
-- Writes (`confirm_and_pack`, `book_parcels`, `send_whatsapp`) only store a pending action and ask the admin to reply **YES** (also `haan` / `han` / `ji` / `jee` / `confirm`). The model cannot pass `confirmed: true`.
+- Reads run immediately; money is shown in PKR. Writes only store a pending action and ask the admin to reply **YES** (also `haan` / `han` / `ji` / `jee` / `confirm`). The model cannot pass `confirmed: true`.
 - A non-YES message clears pending so a later YES cannot hit a stale action. Pending expires after 10 minutes.
 - `confirm_and_pack` packs only (no auto-book). Booking is a separate confirmed tool.
+- `archive_product` sets status to **draft** (soft hide); there is no hard delete from WhatsApp.
+- Agent status moves are merchant-only: `to_confirm` ↔ `packed`, `packed` → `booked`, plus `cancel_order`. Courier stages (`picked_up`, `in_transit`, `delivered`, `returned`, …) stay on the admin website / courier sync.
+
+Reads:
+
+| Tool | Purpose |
+|------|---------|
+| `get_dashboard` | Today's store summary |
+| `list_orders` | Filter by stage, phone, number, or query |
+| `get_order` | One order by number |
+| `get_orders_by_phone` | Recent orders for a customer phone |
+| `get_cod_summary` | COD settlement summary |
+| `list_disputes` | Unresolved COD disputes |
+| `get_customer` | Customer by phone |
+| `check_stock` | Search products and stock |
+| `list_low_stock` | Low-stock products |
+
+Confirmation-gated writes:
+
+| Tool | Purpose |
+|------|---------|
+| `confirm_and_pack` | Pack a to-confirm order |
+| `book_parcels` | Book packed parcels with the courier |
+| `send_whatsapp` | Message a customer |
+| `add_product` | Create a product (no images) |
+| `update_product` | Update by SKU |
+| `archive_product` | Hide product (draft) |
+| `update_stock` | Adjust stock by SKU |
+| `create_order` | Create a COD order (name, city, address required) |
+| `update_order_status` | `packed` / `booked` / back to `to_confirm` |
+| `update_order_details` | Edit pending order customer fields |
+| `cancel_order` | Cancel with reason (YES cancels; NO keeps it) |
+
+Later lead agent may reuse (still admin-only today): `check_stock`, `create_order`, `get_orders_by_phone`, `update_order_details`. Catalog source: `packages/mcp/src/tools/catalog.ts`.
 
 **Audit / idempotency**
 
