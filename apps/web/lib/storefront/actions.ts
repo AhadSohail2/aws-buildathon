@@ -1,17 +1,16 @@
 "use server";
 
-import { changeStock } from "../catalog/inventory";
 import { prisma, withTenant } from "@crackastore/db";
+import { CreateOrderError, createOrderInTx, deliveryFor, matchCity } from "@crackastore/store";
 import { formatMoney } from "@crackastore/ui";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
-import { COURIER_CITIES, matchCity } from "../data/couriers";
-import { toJson } from "../data/json";
+import { COURIER_CITIES } from "../data/couriers";
 import { emailLayout, sendEmail } from "../email";
 import { translator } from "../i18n/messages";
 import { rateLimit } from "../rate-limit";
-import { cartCookie, deliveryFor, loadCartLines, readCartId } from "./cart";
+import { cartCookie, loadCartLines, readCartId } from "./cart";
 import { getStore, tags } from "./data";
 
 async function storeFor(host: string) {
@@ -103,64 +102,37 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
   try {
     created = await withTenant(tenant.id, async (tx) => {
       const rows = await loadCartLines(tx, cartId);
-      if (rows.length === 0) throw new CheckoutError("Your bag is empty.");
-      // The store blocked this number (fake orders, repeated refusals).
-      if (await tx.customerProfile.findFirst({ where: { phone, blocked: true }, select: { id: true } })) {
-        throw new CheckoutError("We can’t take cash on delivery orders from this number. Please contact the store.");
-      }
-      for (const { product, line } of rows) {
-        if (product.stock < line.qty) throw new CheckoutError(`Only ${product.stock} ${product.name} left.`);
-      }
+      if (rows.length === 0) throw new CreateOrderError("Your bag is empty.");
       const subtotal = rows.reduce((s, r) => s + r.line.qty * r.product.price, 0);
-      const deliveryFee = deliveryFor(subtotal, tenant);
-      if (subtotal < tenant.settings.minOrder) {
-        throw new CheckoutError(`The minimum order is ${formatMoney(tenant.settings.minOrder)}.`);
-      }
-      if (subtotal + deliveryFee > tenant.settings.codLimit) {
-        throw new CheckoutError(`Cash on delivery is available up to ${formatMoney(tenant.settings.codLimit)}. Please remove an item or contact the store.`);
-      }
-
-      // tenants has no RLS; the update is scoped by id and returns the reserved number.
-      const { nextOrderNumber } = await tx.tenant.update({
-        where: { id: tenant.id },
-        // The first order also completes "Place a test order" in onboarding.
-        data: { nextOrderNumber: { increment: 1 }, testOrderPlaced: true },
-        select: { nextOrderNumber: true },
+      const deliveryFee = deliveryFor(subtotal, tenant.delivery);
+      const order = await createOrderInTx(tx, tenant.id, {
+        customerName: name,
+        customerPhone: phone,
+        customerAddress: address,
+        cityInput,
+        cityMatch,
+        storeName: tenant.name,
+        source: "storefront",
+        deliveryFee,
+        minOrder: tenant.settings.minOrder,
+        codLimit: tenant.settings.codLimit,
+        // Storefront keeps the historical 700g/unit weight (not product.weightGrams).
+        lines: rows.map(({ product, line, art }) => ({
+          productId: product.id,
+          name: product.name,
+          variant: line.variant,
+          sku: product.sku,
+          qty: line.qty,
+          unitPrice: product.price,
+          art,
+          weightGrams: line.qty * 700,
+        })),
       });
-      const number = nextOrderNumber - 1;
-      const now = new Date();
-
-      const order = await tx.order.create({
-        data: {
-          tenantId: tenant.id, number, placedAt: now, customerName: name, customerPhone: phone, customerCity: cityMatch ?? cityInput,
-          customerAddress: address, cityInput, cityMatch, deliveryFee,
-          weightGrams: rows.reduce((s, r) => s + r.line.qty * 700, 0),
-          lines: {
-            create: rows.map(({ product, line, art }) => ({
-              tenantId: tenant.id, productId: product.id, name: product.name, variant: line.variant, sku: product.sku,
-              qty: line.qty, unitPrice: product.price, art: toJson(art),
-            })),
-          },
-          events: {
-            create: [
-              { tenantId: tenant.id, position: 0, title: "Order placed", at: now, status: "done" },
-              { tenantId: tenant.id, position: 1, title: `Packed at ${tenant.name}`, status: "current" },
-              { tenantId: tenant.id, position: 2, title: "Handed to courier", status: "upcoming" },
-              { tenantId: tenant.id, position: 3, title: "Out for delivery", status: "upcoming" },
-              { tenantId: tenant.id, position: 4, title: "Delivered · pay rider", status: "upcoming" },
-            ],
-          },
-        },
-      });
-      for (const { product, line } of rows) {
-        await changeStock(tx, { tenantId: tenant.id, productId: product.id, delta: -line.qty, reason: "sold", orderNumber: number });
-        await tx.product.update({ where: { id: product.id }, data: { sold30d: { increment: line.qty } } });
-      }
       await tx.cart.delete({ where: { id: cartId } });
-      return { id: order.id, number, total: subtotal + deliveryFee };
+      return { id: order.id, number: order.number, total: order.total };
     });
   } catch (e) {
-    if (e instanceof CheckoutError) return { errors: { form: e.message } };
+    if (e instanceof CreateOrderError) return { errors: { form: e.message } };
     throw e;
   }
 
@@ -171,8 +143,6 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
   }
   redirect(`/orders/${created.id}`);
 }
-
-class CheckoutError extends Error {}
 
 async function notifyOwners(tenantId: string, storeName: string, number: number, total: number, customer: string, city: string) {
   const owners = await prisma().membership.findMany({ where: { tenantId, role: "owner" }, include: { user: { select: { email: true } } } });

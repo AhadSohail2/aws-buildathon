@@ -1,10 +1,9 @@
 "use server";
 
 import { withTenant, type Tx } from "@crackastore/db";
-import { decryptSecret } from "@crackastore/db/crypto";
-import { COURIER_NAMES, createAdapter, CourierError, type CourierId } from "@crackastore/couriers";
+import { COURIER_NAMES, type CourierId } from "@crackastore/couriers";
+import { cancelOrderInTx, unpackOrder } from "@crackastore/store";
 import { updateTag } from "next/cache";
-import { changeStock } from "../catalog/inventory";
 import { getAdminContext } from "../data/tenant";
 import { LABEL_COLORS, type LabelColor, type OrderLabel } from "../data/types";
 import { tags } from "../storefront/data";
@@ -39,41 +38,6 @@ const stageOfRow = (o: { status: string; packed: boolean }): OrderStage =>
 const cleanNumbers = (numbers: number[]) => [...new Set(numbers.filter((n) => Number.isInteger(n) && n > 0))].slice(0, MAX_BULK);
 
 // ------------------------------------------------------------ status
-
-/**
- * Cancel an order: before booking it's local; once booked (not yet picked up)
- * the booking is cancelled with the courier first. Stock goes back either way.
- */
-async function cancelInTx(tx: Tx, number: number): Promise<{ ok: true } | { ok: false; error: string }> {
-  const o = await tx.order.findFirst({ where: { number }, include: { lines: true } });
-  if (!o) return { ok: false, error: "Order not found" };
-  if (o.status !== "pending" && o.status !== "booked") {
-    return { ok: false, error: "The courier has the parcel. Ask them to return it, then mark it returned." };
-  }
-  let note: string | null = null;
-  if (o.status === "booked" && o.courier && o.trackingNo) {
-    const acc = await tx.courierAccount.findFirst({ where: { courier: o.courier, connected: true } });
-    if (!acc?.keyCiphertext) return { ok: false, error: `Reconnect ${COURIER_NAMES[o.courier]} to cancel this booking.` };
-    try {
-      await createAdapter(o.courier).cancel(o.trackingNo, { apiKey: decryptSecret(acc.keyCiphertext), account: acc.secondValue ?? undefined });
-      note = `booking ${o.trackingNo} cancelled with ${COURIER_NAMES[o.courier]}`;
-    } catch (e) {
-      return { ok: false, error: e instanceof CourierError ? e.message : `${COURIER_NAMES[o.courier]} did not respond. Try again.` };
-    }
-  }
-  for (const l of o.lines) {
-    if (!l.productId) continue;
-    await changeStock(tx, { tenantId: o.tenantId, productId: l.productId, delta: l.qty, reason: "cancelled", orderNumber: o.number });
-    await tx.product.updateMany({ where: { id: l.productId, sold30d: { gte: l.qty } }, data: { sold30d: { decrement: l.qty } } });
-  }
-  await tx.order.update({ where: { id: o.id }, data: { status: "cancelled", packed: false, eta: null } });
-  await tx.shipmentEvent.deleteMany({ where: { orderId: o.id, status: { in: ["current", "upcoming"] } } });
-  const position = await tx.shipmentEvent.count({ where: { orderId: o.id } });
-  await tx.shipmentEvent.create({
-    data: { tenantId: o.tenantId, orderId: o.id, position, title: "Cancelled by the store", at: new Date(), note, status: "done" },
-  });
-  return { ok: true };
-}
 
 /** Manual courier-side update, for when sync is off or the courier is late reporting. */
 async function setParcelStageInTx(tx: Tx, tenantId: string, orderId: string, courier: CourierId | null, to: Exclude<ParcelStage, "booked">) {
@@ -115,18 +79,16 @@ export async function changeOrderStatus(number: number, to: OrderStage): Promise
       : { ok: false, error: r.failed[0]?.error ?? "Could not book" };
   }
   if (to === "cancelled") {
-    const r = await tenantTx((tx) => cancelInTx(tx, number));
+    const r = await tenantTx((tx) => cancelOrderInTx(tx, number));
     if (!r.ok) return r;
     const { tenant } = await getAdminContext();
     updateTag(tags.products(tenant.id));
     return { ok: true, message: "Cancelled. Stock is back on the shelf." };
   }
   if (to === "to_confirm") {
-    await tenantTx(async (tx) => {
-      const o = await tx.order.findFirstOrThrow({ where: { number } });
-      await tx.order.update({ where: { id: o.id }, data: { packed: false } });
-      await tx.shipmentEvent.updateMany({ where: { orderId: o.id, title: { startsWith: "Packed" } }, data: { status: "current", at: null } });
-    });
+    const { tenant } = await getAdminContext();
+    const r = await unpackOrder(tenant.id, number);
+    if (!r.ok) return r;
     return { ok: true, message: "Moved back to “To confirm”." };
   }
 
@@ -174,7 +136,7 @@ export async function bulkOrderAction(numbers: number[], op: BulkOp): Promise<Bu
       await confirmOrder(n);
       result.done.push(n);
     } else {
-      const r = await tenantTx((tx) => cancelInTx(tx, n));
+      const r = await tenantTx((tx) => cancelOrderInTx(tx, n));
       if (r.ok) result.done.push(n);
       else result.skipped.push({ number: n, reason: r.error });
     }

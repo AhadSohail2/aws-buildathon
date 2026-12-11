@@ -22,28 +22,34 @@ export {
   type RunAdminTurnResult,
 } from "./run-turn";
 export {
-  TOOL_SCHEMAS,
-  type ToolName,
-  getDashboardSchema,
-  listOrdersSchema,
-  getOrderSchema,
-  getCodSummarySchema,
-  listDisputesSchema,
-  getCustomerSchema,
-  checkStockSchema,
-  listLowStockSchema,
-  confirmAndPackSchema,
-  bookParcelsSchema,
-  sendWhatsappSchema,
-} from "./tools/schemas";
+  ADMIN_TOOL_CATALOG,
+  WRITE_TOOL_NAMES,
+  LEAD_REUSABLE_TOOLS,
+  type ToolAudience,
+  type ToolCatalogEntry,
+} from "./tools/catalog";
+export { TOOL_SCHEMAS, type ToolName } from "./tools/schemas";
 export {
   runGetDashboard,
   runListOrders,
   runGetOrder,
+  runGetOrdersByPhone,
   runGetCodSummary,
   runListDisputes,
   runGetCustomer,
   runCheckStock,
   runListLowStock,
 } from "./tools/reads";
-export { runConfirmAndPack, runBookParcels, runSendWhatsapp } from "./tools/writes";
+export {
+  runConfirmAndPack,
+  runBookParcels,
+  runSendWhatsapp,
+  runAddProduct,
+  runUpdateProduct,
+  runArchiveProduct,
+  runUpdateStock,
+  runCreateOrder,
+  runUpdateOrderStatus,
+  runUpdateOrderDetails,
+  runCancelOrder,
+} from "./tools/writes";
