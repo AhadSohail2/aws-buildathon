@@ -1,13 +1,17 @@
 "use server";
 
 import { withTenant, type Tx } from "@crackastore/db";
+import {
+  adjustCatalogStock,
+  planFor,
+  productLimitError,
+  setCatalogProductStatus,
+} from "@crackastore/store";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminContext } from "../data/tenant";
 import type { InventoryReason } from "../data/types";
-import { planFor, productLimitError } from "../plans";
 import { tags } from "../storefront/data";
-import { changeStock } from "./inventory";
 
 /**
  * Catalog changes from the products list and product page. The store comes
@@ -73,12 +77,10 @@ export async function bulkProductCollection(ids: string[], collection: string): 
 }
 
 export async function setProductStatus(id: string, status: "active" | "draft"): Promise<CatalogResult> {
-  if (status !== "active" && status !== "draft") return { ok: false, error: "Unknown status" };
-  return inStore(async (tx) => {
-    const r = await tx.product.updateMany({ where: { id: String(id) }, data: { status } });
-    if (!r.count) return { ok: false as const, error: "Product not found" };
-    return { ok: true as const, message: status === "active" ? "Live on your store." : "Hidden from your store (draft)." };
-  });
+  const { tenant } = await getAdminContext();
+  const result = await setCatalogProductStatus(tenant.id, String(id), status);
+  if (result.ok) updateTag(tags.products(tenant.id));
+  return result;
 }
 
 /** Copy a product as a draft with no stock, then open it for editing. */
@@ -109,25 +111,20 @@ export async function duplicateProduct(id: string): Promise<void> {
   redirect(`/admin/products/${newId}?duplicated=1`);
 }
 
-const REASONS: InventoryReason[] = ["received", "correction", "damaged", "returned"];
-
 /** Manual stock change from the product page or list, with a reason for the history. */
 export async function adjustStock(
   id: string,
   input: { mode: "add" | "remove" | "set"; qty: number; reason: InventoryReason; note?: string },
 ): Promise<CatalogResult & { stock?: number }> {
-  const qty = Number(input.qty);
-  if (!Number.isInteger(qty) || qty < 0 || qty > 1_000_000) return { ok: false, error: "Enter a whole number." };
-  if (input.mode !== "set" && qty === 0) return { ok: false, error: "Enter how many." };
-  if (!REASONS.includes(input.reason)) return { ok: false, error: "Pick a reason." };
-  return inStore(async (tx, ctx) => {
-    const p = await tx.product.findFirst({ where: { id: String(id) }, select: { stock: true } });
-    if (!p) return { ok: false as const, error: "Product not found" };
-    if (input.mode === "remove" && qty > p.stock) return { ok: false as const, error: `Only ${p.stock} in stock.` };
-    const stock = await changeStock(tx, {
-      tenantId: ctx.tenant.id, productId: String(id), reason: input.reason, note: input.note, actor: ctx.user.name,
-      ...(input.mode === "set" ? { set: qty } : { delta: input.mode === "add" ? qty : -qty }),
-    });
-    return { ok: true as const, message: `Stock is now ${stock}.`, stock: stock ?? undefined };
+  const ctx = await getAdminContext();
+  const result = await adjustCatalogStock(ctx.tenant.id, {
+    productId: String(id),
+    mode: input.mode,
+    qty: input.qty,
+    reason: input.reason,
+    note: input.note,
+    actor: ctx.user.name,
   });
+  if (result.ok) updateTag(tags.products(ctx.tenant.id));
+  return result;
 }

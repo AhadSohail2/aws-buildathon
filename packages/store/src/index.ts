@@ -4,6 +4,22 @@ export { fromJson, toJson } from "./json";
 export { AUTO_COURIER_BY_CITY, COURIER_CITIES, matchCity, suggestCity } from "./courier-routing";
 export { changeStock } from "./inventory";
 export { PLANS, planFor, productLimitError, type Plan } from "./plans";
+export {
+  MANUAL_STOCK_REASONS,
+  createCatalogProduct,
+  updateCatalogProduct,
+  archiveCatalogProduct,
+  setCatalogProductStatus,
+  adjustCatalogStock,
+  slugifyProductName,
+  deriveSkuFromName,
+  type ManualStockReason,
+  type CatalogWriteResult,
+  type ArchiveCatalogResult,
+  type AdjustStockResult,
+  type CreateCatalogResult,
+  type UpdateCatalogResult,
+} from "./catalog";
 export { stockState } from "./stock";
 export { stageOf, VIEW_STAGES } from "./orders/stages";
 export { stageWhere, viewWhere, rangeStart, searchWhere, orderWhere } from "./orders/filter";
