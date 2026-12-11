@@ -331,7 +331,7 @@ export function createPrismaRepository(tenant: Tenant): Repository {
     getCourierRules: async () => ({ ...AUTO_COURIER_BY_CITY }),
     listDomains: () => run(async (tx) =>
       (await tx.domain.findMany({ where: { tenantId: tenant.id }, orderBy: [{ kind: "asc" }, { host: "asc" }] })).map((d) => ({
-        host: d.host, kind: d.kind, status: d.status, checkedAt: iso(d.checkedAt),
+        host: d.host, kind: d.kind, status: d.status, checkedAt: iso(d.checkedAt), setupError: d.provisionError ?? undefined,
         record: d.kind === "custom" ? { type: "CNAME" as const, name: "@", value: STORES_CNAME_TARGET } : undefined,
       })),
     ),
