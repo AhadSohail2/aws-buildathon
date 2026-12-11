@@ -56,6 +56,14 @@ export const sendWhatsappSchema = z.object({
   text: z.string().min(1).max(1000),
 });
 
+export const addProductSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  /** Selling price in rupees, for example 2490. */
+  price: z.number().positive().max(20_000_000),
+  stock: z.number().int().min(0).max(1_000_000),
+  description: z.string().trim().max(2000).optional(),
+});
+
 /** All tool input schemas — used in tests to assert no tenant/store id fields. */
 export const TOOL_SCHEMAS = {
   get_dashboard: getDashboardSchema,
@@ -69,6 +77,7 @@ export const TOOL_SCHEMAS = {
   confirm_and_pack: confirmAndPackSchema,
   book_parcels: bookParcelsSchema,
   send_whatsapp: sendWhatsappSchema,
+  add_product: addProductSchema,
 } as const;
 
 export type ToolName = keyof typeof TOOL_SCHEMAS;

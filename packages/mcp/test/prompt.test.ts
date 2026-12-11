@@ -12,5 +12,10 @@ describe("buildAdminSystemPrompt", () => {
     expect(prompt).toMatch(/PKR/);
     expect(prompt).toMatch(/send_whatsapp/);
     expect(prompt).toMatch(/tools/i);
+    expect(prompt).toMatch(/entire reply is English/i);
+    expect(prompt).toMatch(/Name: Cotton kurta/);
+    expect(prompt).toMatch(/Price: 2490/);
+    expect(prompt).toMatch(/Never ask for a SKU/i);
+    expect(prompt).toMatch(/adding a product/i);
   });
 });
