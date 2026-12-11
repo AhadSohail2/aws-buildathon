@@ -75,7 +75,7 @@ Open [http://localhost:3000](http://localhost:3000) and sign in with the credent
 
 ## Current phase status
 
-**Phase 0 – Foundation (in progress / complete for scaffold)**
+**Phase 0 – Foundation**
 
 Included:
 
