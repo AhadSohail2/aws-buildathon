@@ -60,6 +60,20 @@ export async function upsertCname(cfg: HostingerConfig, zone: string, name: stri
   if (!replaced.ok) throw new Error(`Hostinger could not set the DNS record: ${await errorText(replaced)}`);
 }
 
+/**
+ * Add a TXT value at `name` (e.g. "_vercel"). Append-only, never overwrite:
+ * every store's Vercel challenge lives at the same name with its own value,
+ * so replacing would erase other stores' verification.
+ * Returns false when Hostinger refuses with 422 (most likely the same value
+ * is already there from an earlier try); Vercel's verify step then decides.
+ */
+export async function addTxtRecord(cfg: HostingerConfig, zone: string, name: string, value: string): Promise<boolean> {
+  const res = await call(cfg, "POST", `/api/dns/v1/zones/${encodeURIComponent(zone)}/records`, { name, type: "TXT", content: value, ttl: TTL });
+  if (res.ok) return true;
+  if (res.status === 422) return false;
+  throw new Error(`Hostinger could not add the TXT record: ${await errorText(res)}`);
+}
+
 /** Delete the CNAME for `name` (missing counts as deleted). */
 export async function deleteCname(cfg: HostingerConfig, zone: string, name: string): Promise<void> {
   const res = await call(cfg, "DELETE", `/api/dns/v1/zones/${encodeURIComponent(zone)}`, { filters: [{ name, type: "CNAME" }] });
