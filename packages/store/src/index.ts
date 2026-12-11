@@ -35,6 +35,7 @@ export {
   getConfirmationForOrder,
   confirmationMessageAlreadyHandled,
   findOpenConfirmationForPhone,
+  extractOrderNumberHint,
   listConfirmationsDueForReminder,
   listConfirmationsDueForNoReply,
   listConfirmationsPendingSend,

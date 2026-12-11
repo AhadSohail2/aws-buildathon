@@ -3,6 +3,7 @@ import {
   NO_REPLY_AFTER_MS,
   OPEN_CONFIRMATION_STATUSES,
   REMIND_AFTER_MS,
+  extractOrderNumberHint,
   silenceDeadlines,
 } from "../src/orders/confirmation";
 import { normalisePkMobile, phonesEqual, toWhatsAppDigits } from "../src/phone";
@@ -35,5 +36,14 @@ describe("phone matching for confirmations", () => {
     expect(toWhatsAppDigits("+92 300 1234567")).toBe("923001234567");
     expect(phonesEqual("+92 300 1234567", "923001234567")).toBe(true);
     expect(phonesEqual("0300-1234567", "923001234567")).toBe(true);
+  });
+});
+
+describe("extractOrderNumberHint", () => {
+  it("reads order numbers from common customer phrasings", () => {
+    expect(extractOrderNumberHint("order #1001 confirm")).toBe(1001);
+    expect(extractOrderNumberHint("Order 4820 please")).toBe(4820);
+    expect(extractOrderNumberHint("#4819")).toBe(4819);
+    expect(extractOrderNumberHint("haan")).toBeNull();
   });
 });

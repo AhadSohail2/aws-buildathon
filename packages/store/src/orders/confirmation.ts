@@ -631,13 +631,23 @@ export async function confirmationMessageAlreadyHandled(
   });
 }
 
+/** Pull a likely order number from customer text ("#1001", "order 1001"). */
+export function extractOrderNumberHint(text: string): number | null {
+  const match = text.match(/(?:order\s*#?\s*|#)(\d{3,7})\b/i) ?? text.match(/\b(\d{4,7})\b/);
+  if (!match?.[1]) return null;
+  const n = Number(match[1]);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /**
- * Open confirmation for this phone. Prefer the one we last messaged about.
+ * Open confirmation for this phone. Prefer an order number mentioned in the
+ * message when it matches; otherwise the one we last messaged about.
  * `phone` may be store format or WhatsApp digits.
  */
 export async function findOpenConfirmationForPhone(
   tenantId: string,
   phone: string,
+  opts?: { preferOrderNumber?: number | null },
 ): Promise<
   | (OrderConfirmation & {
       order: { id: string; number: number; customerName: string; customerPhone: string };
@@ -664,8 +674,12 @@ export async function findOpenConfirmationForPhone(
         },
       },
       orderBy: [{ firstMessageSentAt: "desc" }, { createdAt: "desc" }],
-      take: 5,
+      take: 10,
     });
+    if (opts?.preferOrderNumber != null) {
+      const hinted = rows.find((r) => r.order.number === opts.preferOrderNumber);
+      if (hinted) return hinted;
+    }
     return rows[0] ?? null;
   });
 }
