@@ -3,7 +3,7 @@
 import { Button, IconButton, Pill } from "@crackastore/ui";
 import { Check, Copy } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { retryDomainSetup, verifyDomain } from "@/lib/admin/actions";
 import type { DomainView } from "@/lib/data/types";
 
@@ -28,33 +28,55 @@ export function DomainPanel({ domains }: { domains: Row[] }) {
   );
 }
 
-/** The free address is being connected (Vercel + DNS); owners can retry a failure. */
+const WAITING = "Waiting: ";
+const RECHECK_MS = 30_000;
+
+/**
+ * The free address is being connected (Vercel + DNS + Vercel's TXT check).
+ * While it only waits for Vercel to see the DNS record, this checks again on
+ * its own; owners can also retry by hand.
+ */
 function PlatformSetup({ domain }: { domain: Row }) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
-  const [error, setError] = useState(domain.setupError ?? null);
-  const retry = () =>
-    startTransition(async () => {
-      const r = await retryDomainSetup(domain.host);
-      if (r.ok) router.refresh();
-      else setError(r.error ?? "Setup failed");
-    });
+  const [note, setNote] = useState(domain.setupError ?? null);
+  const [waiting, setWaiting] = useState(Boolean(domain.setupWaiting));
+  const retry = useCallback(
+    () =>
+      startTransition(async () => {
+        const r = await retryDomainSetup(domain.host);
+        if (r.ok) return router.refresh();
+        setWaiting(Boolean(r.waiting));
+        setNote(r.error ?? "Setup failed");
+      }),
+    [domain.host, router],
+  );
+
+  // One check at a time: the next starts 30 s after the last one finished.
+  useEffect(() => {
+    if (!waiting || busy) return;
+    const id = setTimeout(retry, RECHECK_MS);
+    return () => clearTimeout(id);
+  }, [waiting, busy, retry]);
+
+  const shown = note?.startsWith(WAITING) ? note.slice(WAITING.length) : note;
+  const failed = Boolean(note) && !waiting;
 
   return (
     <div className="rounded-row border border-gold bg-gold-wash p-4">
       <div className="flex items-center justify-between gap-3">
         <span className="truncate font-mono text-md font-medium">{domain.host}</span>
-        <Pill tone="gold">Setting up</Pill>
+        <Pill tone="gold">{waiting ? "Verifying" : "Setting up"}</Pill>
       </div>
       <p className="mt-2 text-sm text-mute">
-        We connect your free address for you (hosting and DNS). It usually works within a few minutes.
+        We connect your free address for you (hosting, DNS and Vercel&rsquo;s ownership check). It usually works within a few minutes.
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className={error ? "text-xs text-red" : "text-xs text-mute"} role={error ? "alert" : undefined} aria-live="polite">
-          {busy ? "Setting up…" : error ? `Last try failed: ${error}` : "Waiting for setup"}
+        <p className={failed ? "text-xs text-red" : "text-xs text-mute"} role={failed ? "alert" : undefined} aria-live="polite">
+          {busy ? "Checking…" : failed ? `Last try failed: ${shown}` : shown ? `${shown} We check again every 30 seconds.` : "Waiting for setup"}
         </p>
         <Button size="sm" disabled={busy} onClick={retry}>
-          Try again
+          {waiting ? "Check now" : "Try again"}
         </Button>
       </div>
     </div>

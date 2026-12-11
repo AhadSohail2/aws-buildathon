@@ -173,7 +173,7 @@ export async function verifyDomain(host: string): Promise<{ status: "live" | "pe
 }
 
 /** Owner retries the automatic setup (Vercel + DNS) of the store's free address. */
-export async function retryDomainSetup(host: string): Promise<{ ok: boolean; error?: string }> {
+export async function retryDomainSetup(host: string): Promise<{ ok: boolean; waiting?: boolean; error?: string }> {
   const { tenant, role } = await getAdminContext();
   if (role !== "owner") return { ok: false, error: "Only store owners can set up the address." };
   const domain = await prisma().domain.findFirst({ where: { host, tenantId: tenant.id, kind: "platform" }, select: { id: true } });

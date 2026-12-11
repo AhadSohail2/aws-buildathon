@@ -1,3 +1,4 @@
+import { isWaitingNote } from "../domains/status";
 import "server-only";
 
 import {
@@ -331,7 +332,7 @@ export function createPrismaRepository(tenant: Tenant): Repository {
     getCourierRules: async () => ({ ...AUTO_COURIER_BY_CITY }),
     listDomains: () => run(async (tx) =>
       (await tx.domain.findMany({ where: { tenantId: tenant.id }, orderBy: [{ kind: "asc" }, { host: "asc" }] })).map((d) => ({
-        host: d.host, kind: d.kind, status: d.status, checkedAt: iso(d.checkedAt), setupError: d.provisionError ?? undefined,
+        host: d.host, kind: d.kind, status: d.status, checkedAt: iso(d.checkedAt), setupError: d.provisionError ?? undefined, setupWaiting: isWaitingNote(d.provisionError),
         record: d.kind === "custom" ? { type: "CNAME" as const, name: "@", value: STORES_CNAME_TARGET } : undefined,
       })),
     ),

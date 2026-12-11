@@ -278,8 +278,10 @@ export interface DomainView {
   status: "live" | "pending_dns";
   record?: { type: "CNAME"; name: string; value: string };
   checkedAt?: string;
-  /** Platform address only: why automatic setup (Vercel / DNS) last failed. */
+  /** Platform address only: the last setup note (an error, or what it is waiting for). */
   setupError?: string;
+  /** True when the note means "waiting for Vercel's DNS check", not a failure. */
+  setupWaiting?: boolean;
 }
 
 export interface ScanEvent {

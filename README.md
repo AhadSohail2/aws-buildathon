@@ -135,6 +135,7 @@ a minimal Docker build context for one app.
 | `COURIER_KEY_SECRET` | ✓ | ✓ (agent pack/book) | | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
 | `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `HOSTINGER_API_TOKEN`, `STORE_CNAME_TARGET` | ✓ (store subdomains) | | | |
+| `CRON_SECRET` | ✓ (`/api/cron/domains`) | | | ✓ |
 | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | ✓ (WhatsApp page) | ✓ (agent replies) | ✓ | |
 | `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | ✓ (WhatsApp page) | | ✓ | |
 | `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | | ✓ (supplier chats) |
@@ -339,9 +340,15 @@ DNS needed in production: an A/AAAA (or CNAME) record for `crackastore.com` and 
 
 1. adds `<slug>.crackastore.com` to the Vercel project (`POST /v10/projects/{id}/domains`; Vercel issues TLS),
 2. adds `<slug> CNAME <Vercel's recommended target>` in the `crackastore.com` zone at Hostinger
-   (`POST /api/dns/v1/zones/{domain}/records`).
+   (`POST /api/dns/v1/zones/{domain}/records`),
+3. if Vercel answers `verified: false`, adds its TXT challenge at `_vercel.crackastore.com` and calls
+   `POST /v9/projects/{id}/domains/{host}/verify`. TXT values are only ever **appended**: every store has its own
+   value at that same name, so overwriting would un-verify other stores. While Vercel can't see the record yet
+   (`missing_txt_record`) the address shows "Verifying" and is checked again: every 30 s while Settings is open,
+   and by `GET /api/cron/domains` (send `Authorization: Bearer <CRON_SECRET>`; schedule it every few minutes,
+   e.g. Vercel Cron on Pro or any external scheduler).
 
-The address stays "Setting up" until both succeed. Store creation never fails because of them: the error is saved on
+The address stays "Setting up" until every step succeeds. Store creation never fails because of them: the error is saved on
 the domain row and the owner sees it under Settings → Couriers and domain with **Try again** (each step is safe to
 repeat). Without those variables (local development) addresses are live at once.
 
