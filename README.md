@@ -130,9 +130,33 @@ Evolution and the dashboard are **independent** deployables:
 
 More detail: [services/evolution/README.md](services/evolution/README.md).
 
+## Evolution API endpoints (v2.3.7)
+
+Base URL: `EVOLUTION_API_URL` (local: `http://localhost:8080`).
+
+Auth on every call (except health): header `apikey: <EVOLUTION_API_KEY>`.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/` | Health / welcome (no API key required) |
+| `POST` | `/instance/create` | Create Baileys instance (+ optional webhook / QR) |
+| `GET` | `/instance/connect/{instance}` | Start connect and return QR (`base64`) |
+| `GET` | `/instance/connectionState/{instance}` | Connection state: `open` / `connecting` / `close` |
+| `POST` | `/webhook/set/{instance}` | Set per-instance webhook URL, events, and headers |
+| `POST` | `/message/sendText/{instance}` | Send text (`{ "number", "text" }`) |
+| `POST` | `/chat/findMessages/{instance}` | Fetch chat history from Evolution |
+
+### Webhook (Evolution → dashboard)
+
+Evolution **POSTs** to our app (`WEBHOOK_URL`), not an Evolution path:
+
+- URL: `POST /api/webhooks/evolution`
+- Header: `x-wapas-webhook-secret: <WEBHOOK_SECRET>`
+- Events we subscribe to: `QRCODE_UPDATED`, `CONNECTION_UPDATE`, `MESSAGES_UPSERT`
+
 ## WhatsApp API surface (dashboard)
 
-Authenticated (session cookie), except the webhook:
+These are **our** Next.js routes. They call Evolution for you. Authenticated with the session cookie, except the webhook.
 
 | Method | Path | Purpose |
 |--------|------|---------|
