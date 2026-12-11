@@ -17,6 +17,7 @@ export type NavItemKey =
   | "dispatch"
   | "tracking"
   | "customers"
+  | "whatsapp"
   | "settings";
 
 /** Format paisa (PKR × 100) as a PKR currency string. */

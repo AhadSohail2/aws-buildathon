@@ -13,5 +13,6 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "dispatch", label: "Dispatch", href: "/dispatch" },
   { key: "tracking", label: "Tracking", href: "/tracking" },
   { key: "customers", label: "Customers", href: "/customers" },
+  { key: "whatsapp", label: "WhatsApp", href: "/whatsapp" },
   { key: "settings", label: "Settings", href: "/settings" },
 ];
