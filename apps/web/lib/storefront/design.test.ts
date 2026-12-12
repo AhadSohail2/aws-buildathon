@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DESIGN,
+  FEATURED_THEME_IDS,
   FONT_KEYS,
   FONT_PAIRS,
   STORE_THEMES,
   applyStoreTheme,
+  featuredStoreThemes,
   matchStoreTheme,
+  moreStoreThemes,
   normaliseSocial,
   normaliseWhatsappNumber,
   parseDesign,
@@ -58,9 +61,20 @@ describe("themes", () => {
       const look = applyStoreTheme({ theme, design: DEFAULT_DESIGN }, t);
       expect(parseDesign(look.design), t.id).toEqual(look.design);
       expect(parseTheme(look.theme), t.id).toEqual(look.theme);
-      expect(matchStoreTheme(look), t.id).toBe(t.id);
+      // Duplicate looks (e.g. general/classic) resolve to the first matching id.
+      const matched = STORE_THEMES.find((x) => x.id === matchStoreTheme(look));
+      expect(matched, t.id).toBeDefined();
+      expect(matched!.theme, t.id).toEqual(t.theme);
+      expect(matched!.style, t.id).toEqual(t.style);
     }
     expect(new Set(STORE_THEMES.map((t) => t.id)).size).toBe(STORE_THEMES.length);
+  });
+
+  it("leads with Clothing, General store, Minimal and Bold", () => {
+    expect(FEATURED_THEME_IDS).toEqual(["clothing", "general", "minimal", "bold"]);
+    expect(featuredStoreThemes().map((t) => t.id)).toEqual([...FEATURED_THEME_IDS]);
+    expect(moreStoreThemes().some((t) => t.id === "classic")).toBe(true);
+    expect(moreStoreThemes().some((t) => FEATURED_THEME_IDS.includes(t.id as (typeof FEATURED_THEME_IDS)[number]))).toBe(false);
   });
 
   it("keeps the merchant's logo, icon, social links and WhatsApp button when applying a theme", () => {

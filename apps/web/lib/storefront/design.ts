@@ -365,8 +365,34 @@ const base: ThemeStyle = {
   inputStyle: "outline", inputCorners: "round", cardAspect: "square",
 };
 
-/** Complete looks a merchant applies in one click, then fine-tunes. */
+/** The four looks the theme panel leads with. */
+export const FEATURED_THEME_IDS = ["clothing", "general", "minimal", "bold"] as const;
+
+/** Complete looks a merchant applies in one click, then fine-tunes. Featured ids come first. */
 export const STORE_THEMES: StoreThemePreset[] = [
+  {
+    id: "clothing", name: "Clothing", description: "Soft rose, tall product photos and elegant serif headings for apparel.",
+    theme: THEME_PRESETS[3]!.theme,
+    style: { ...base, headingFont: "playfair", bodyFont: "jost", corners: "soft", buttons: "rounded", inputCorners: "soft", cardAspect: "portrait" },
+  },
+  {
+    id: "general", name: "General store", description: "Warm and crafted. A clear default for everyday shops.",
+    theme: THEME_PRESETS[0]!.theme, style: base,
+  },
+  {
+    id: "minimal", name: "Minimal", description: "Clean monochrome grotesk with outline buttons.",
+    theme: THEME_PRESETS[5]!.theme,
+    style: {
+      ...base, headingFont: "space-grotesk", bodyFont: "inter", headingWeight: "bold",
+      corners: "sharp", buttons: "square", buttonStyle: "outline", inputStyle: "filled", inputCorners: "sharp", cardAspect: "landscape",
+    },
+  },
+  {
+    id: "bold", name: "Bold", description: "Big indigo headlines, uppercase buttons, made to stand out.",
+    theme: THEME_PRESETS[4]!.theme,
+    style: { ...base, headingFont: "syne", bodyFont: "manrope", headingWeight: "bold", headingSize: "lg", corners: "soft", buttons: "rounded", buttonCase: "upper", inputCorners: "soft" },
+  },
+  // Kept so stores that already matched these names still light up in the panel.
   {
     id: "classic", name: "Classic", description: "Warm and crafted. The CrackAStore default.",
     theme: THEME_PRESETS[0]!.theme, style: base,
@@ -416,16 +442,18 @@ export const STORE_THEMES: StoreThemePreset[] = [
     },
   },
   {
-    id: "bold", name: "Bold", description: "Big indigo headlines, uppercase buttons, made to stand out.",
-    theme: THEME_PRESETS[4]!.theme,
-    style: { ...base, headingFont: "syne", bodyFont: "manrope", headingWeight: "bold", headingSize: "lg", corners: "soft", buttons: "rounded", buttonCase: "upper", inputCorners: "soft" },
-  },
-  {
     id: "calm", name: "Calm", description: "Sage and sand, light serif headings, lots of air.",
     theme: THEME_PRESETS[8]!.theme,
     style: { ...base, headingFont: "lora", bodyFont: "manrope", headingWeight: "regular", corners: "soft", buttons: "pill", inputCorners: "pill" },
   },
 ];
+
+const FEATURED_THEME_ID_SET = new Set<string>(FEATURED_THEME_IDS);
+
+export const featuredStoreThemes = (): StoreThemePreset[] =>
+  FEATURED_THEME_IDS.map((id) => STORE_THEMES.find((t) => t.id === id)!);
+
+export const moreStoreThemes = (): StoreThemePreset[] => STORE_THEMES.filter((t) => !FEATURED_THEME_ID_SET.has(t.id));
 
 /** Apply a theme, keeping the merchant's logo, icon, social links, badge and WhatsApp button. */
 export function applyStoreTheme(look: StoreLook, preset: StoreThemePreset): StoreLook {

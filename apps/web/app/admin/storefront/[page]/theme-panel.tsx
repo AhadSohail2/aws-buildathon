@@ -9,11 +9,12 @@ import {
   FONT_KEYS,
   FONT_PAIRS,
   STORE_FONTS,
-  STORE_THEMES,
   THEME_PRESETS,
   applyStoreTheme,
+  featuredStoreThemes,
   fontFamily,
   matchStoreTheme,
+  moreStoreThemes,
   normaliseSocial,
   normaliseWhatsappNumber,
   storeLookAttrs,
@@ -99,15 +100,16 @@ export function ThemePanel({ look, onChange }: { look: StoreLook; onChange: (loo
     <div className="flex flex-col">
       <Group title="Themes" open>
         <p className="text-xs text-mute">
-          A complete look: colours, fonts, buttons and inputs. Your logo, icon and social links stay. Fine-tune anything below.
+          A complete look: colours, fonts, buttons and inputs. Your logo, icon, social links and WhatsApp button stay. Fine-tune anything below.
         </p>
-        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Themes">
-          {STORE_THEMES.map((t) => (
+        <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Recommended themes">
+          {featuredStoreThemes().map((t) => (
             <ThemeCard
               key={t.id}
               preset={t}
               look={look}
               active={current === t.id}
+              showDescription
               onApply={() => {
                 onChange(applyStoreTheme(look, t));
                 setApplied(t.name);
@@ -115,6 +117,22 @@ export function ThemePanel({ look, onChange }: { look: StoreLook; onChange: (loo
             />
           ))}
         </div>
+        <Group title="More looks">
+          <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="More themes">
+            {moreStoreThemes().map((t) => (
+              <ThemeCard
+                key={t.id}
+                preset={t}
+                look={look}
+                active={current === t.id}
+                onApply={() => {
+                  onChange(applyStoreTheme(look, t));
+                  setApplied(t.name);
+                }}
+              />
+            ))}
+          </div>
+        </Group>
         <p role="status" className="min-h-4 text-xs text-mute">
           {applied ? `${applied} applied. Undo (Ctrl+Z) brings your previous look back.` : ""}
         </p>
@@ -315,7 +333,19 @@ function Sample({ look, children }: { look: StoreLook; children: ReactNode }) {
 }
 
 /** A theme as a miniature storefront: header, headline, button and two product tiles. */
-function ThemeCard({ preset, look, active, onApply }: { preset: StoreThemePreset; look: StoreLook; active: boolean; onApply: () => void }) {
+function ThemeCard({
+  preset,
+  look,
+  active,
+  onApply,
+  showDescription = false,
+}: {
+  preset: StoreThemePreset;
+  look: StoreLook;
+  active: boolean;
+  onApply: () => void;
+  showDescription?: boolean;
+}) {
   const next = applyStoreTheme(look, preset);
   const tile = { square: "aspect-square", portrait: "aspect-[4/5]", landscape: "aspect-[4/3]" }[next.design.cardAspect];
   const heading = { fontWeight: "var(--store-heading-weight)", textTransform: "var(--store-heading-case)" } as const;
@@ -357,12 +387,15 @@ function ThemeCard({ preset, look, active, onApply }: { preset: StoreThemePreset
           </span>
         </span>
       </span>
-      <span className="flex items-center gap-1 border-t border-line px-2.5 py-2 text-xs font-semibold">
-        {active ? <Check aria-hidden className="size-3.5" /> : null}
-        {preset.name}
-        <span className="ms-auto text-2xs font-medium text-mute opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-          {active ? "Applied" : "Apply"}
+      <span className="flex flex-col gap-0.5 border-t border-line px-2.5 py-2">
+        <span className="flex items-center gap-1 text-xs font-semibold">
+          {active ? <Check aria-hidden className="size-3.5 shrink-0" /> : null}
+          <span className="min-w-0 truncate">{preset.name}</span>
+          <span className="ms-auto text-2xs font-medium text-mute opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+            {active ? "Applied" : "Apply"}
+          </span>
         </span>
+        {showDescription ? <span className="line-clamp-2 text-2xs font-medium text-mute">{preset.description}</span> : null}
       </span>
     </button>
   );
