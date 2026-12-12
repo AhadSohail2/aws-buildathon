@@ -44,8 +44,8 @@ export function Reveal({
       data-visible={visible}
       style={{ transitionDelay: `${delay}ms` }}
       className={cx(
-        "motion-safe:transition-all motion-safe:duration-700 motion-safe:ease-out",
-        "motion-safe:data-[visible=false]:translate-y-6 motion-safe:data-[visible=false]:opacity-0",
+        "motion-safe:transition-[opacity,transform] motion-safe:duration-700 motion-safe:[transition-timing-function:cubic-bezier(0.22,1,0.36,1)]",
+        "motion-safe:data-[visible=false]:translate-y-3 motion-safe:data-[visible=false]:opacity-0",
         className,
       )}
     >
