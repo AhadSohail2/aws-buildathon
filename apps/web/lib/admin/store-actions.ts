@@ -11,7 +11,7 @@ import { toJson } from "../data/json";
 import { CLASSIC_THEME, starterHomePage } from "../storefront/templates";
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
-const RESERVED = new Set(["app", "www", "admin", "api", "stores", "mail", "help", "status", "kaarobar", "crackastore", "static", "cdn"]);
+const RESERVED = new Set(["app", "www", "admin", "api", "stores", "mail", "help", "status", "kaarobar", "crackastore", "static", "cdn", "whatsapp", "social", "evolution", "_vercel"]);
 
 export interface CreateStoreState {
   errors?: Partial<Record<"name" | "slug" | "form", string>>;
