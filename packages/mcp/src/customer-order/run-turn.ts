@@ -1,0 +1,352 @@
+import { AgentTurnStatus, withTenant } from "@crackastore/db";
+import {
+  fromJson,
+  getCustomer,
+  normalisePkMobile,
+  notifyNewOrderOwners,
+  placeCodOrder,
+  searchShopProducts,
+  type ShopProduct,
+  type ShopProductColor,
+} from "@crackastore/store";
+import { generateText, type LanguageModel } from "ai";
+import { createAdminModel } from "../model";
+import { loadOrCreateDraft, saveDraft } from "./draft-store";
+import { extractCustomerSlots } from "./extract";
+import { resolveOrderLanguage } from "./language";
+import { markDraftPlaced, reduceCustomerOrder } from "./reducer";
+import { renderReplyBrief } from "./templates";
+import type { CatalogFacts, DraftState, ReplyBrief } from "./types";
+import { emptyDraft } from "./types";
+
+function toShopProduct(p: {
+  id: string;
+  name: string;
+  sku: string;
+  price: number;
+  stock: number;
+  description: string;
+  colors: unknown;
+  sizes: string[];
+}): ShopProduct {
+  const colors = (fromJson<ShopProductColor[]>(p.colors) ?? [])
+    .filter((c) => c?.name)
+    .map((c) => ({ name: c.name, hex: c.hex }));
+  const description = p.description.replace(/\s+/g, " ").trim();
+  return {
+    id: p.id,
+    name: p.name,
+    sku: p.sku,
+    price: p.price,
+    stock: p.stock,
+    description:
+      description.length <= 120 ? description : `${description.slice(0, 119).trimEnd()}…`,
+    colors,
+    sizes: p.sizes ?? [],
+  };
+}
+
+const productSelect = {
+  id: true,
+  name: true,
+  sku: true,
+  price: true,
+  stock: true,
+  description: true,
+  colors: true,
+  sizes: true,
+} as const;
+
+export type RunCustomerOrderTurnInput = {
+  storeId: string;
+  sessionId: string;
+  inboundMessageId: string;
+  customerPhone: string;
+  messageText: string;
+  /** Non-text inbound (image/voice) — ask them to type. */
+  nonText?: boolean;
+  replyToCustomer: (text: string) => Promise<void>;
+  /** Injected in tests. */
+  model?: LanguageModel;
+};
+
+export type RunCustomerOrderTurnResult =
+  | { status: "skipped"; reason: string }
+  | { status: "replied"; text: string }
+  | { status: "failed"; error: string };
+
+/**
+ * One customer WhatsApp turn: structured draft + templates (+ optional LLM polish).
+ */
+export async function runCustomerOrderTurn(
+  input: RunCustomerOrderTurnInput,
+): Promise<RunCustomerOrderTurnResult> {
+  const existing = await withTenant(input.storeId, (tx) =>
+    tx.agentTurn.findUnique({ where: { inboundMessageId: input.inboundMessageId } }),
+  );
+  if (existing?.status === AgentTurnStatus.replied) {
+    return { status: "skipped", reason: "already_replied" };
+  }
+
+  await upsertTurn(input, AgentTurnStatus.running);
+
+  try {
+    const store = await withTenant(input.storeId, (tx) =>
+      tx.tenant.findUnique({
+        where: { id: input.storeId },
+        select: {
+          name: true,
+          deliveryFee: true,
+          freeDeliveryOver: true,
+          minOrder: true,
+          codLimit: true,
+        },
+      }),
+    );
+    if (!store) {
+      await upsertTurn(input, AgentTurnStatus.failed, "store_not_found");
+      return { status: "failed", error: "store_not_found" };
+    }
+
+    const phone = normalisePkMobile(input.customerPhone) ?? input.customerPhone;
+    let { draft, rowId, staleReset } = await loadOrCreateDraft(input.storeId, input.sessionId);
+
+    if (input.nonText || !input.messageText.trim()) {
+      const language = draft.language ?? "roman_ur";
+      const text = renderReplyBrief(
+        input.nonText ? { kind: "type_text" } : { kind: "greeting", storeName: store.name },
+        language,
+      );
+      await input.replyToCustomer(text);
+      await upsertTurn(input, AgentTurnStatus.replied);
+      return { status: "replied", text };
+    }
+
+    draft = {
+      ...draft,
+      language: resolveOrderLanguage(input.messageText, draft.language),
+    };
+
+    const extraction = await extractCustomerSlots({
+      message: input.messageText,
+      pendingSlot: draft.pendingSlot,
+      storeName: store.name,
+      model: input.model,
+    });
+
+    const customer = await getCustomer(input.storeId, phone);
+    const previousOrder =
+      customer && customer.orders > 0 && customer.addresses[0]
+        ? {
+            name: customer.name,
+            city: customer.addresses[0].city || customer.city,
+            address: customer.addresses[0].address,
+          }
+        : null;
+
+    const needsSearch =
+      Boolean(extraction.productQuery) ||
+      draft.pendingSlot === "product" ||
+      extraction.intent === "product";
+
+    const search = needsSearch
+      ? await searchShopProducts(
+          input.storeId,
+          extraction.productQuery ?? input.messageText.trim(),
+          5,
+        )
+      : null;
+
+    const pendingProduct = draft.pendingProductId
+      ? await loadProduct(input.storeId, draft.pendingProductId)
+      : null;
+
+    const lineProducts = await loadLineProducts(input.storeId, draft);
+
+    const facts: CatalogFacts = {
+      storeName: store.name,
+      blocked: Boolean(customer?.blocked),
+      previousOrder,
+      pendingProduct,
+      lineProducts,
+      search,
+      delivery: { fee: store.deliveryFee, freeOver: store.freeDeliveryOver },
+      minOrder: store.minOrder,
+      codLimit: store.codLimit,
+    };
+
+    let result = reduceCustomerOrder({
+      draft,
+      extraction,
+      facts,
+      phone,
+      messageText: input.messageText,
+    });
+
+    if (staleReset && result.brief.kind !== "blocked" && result.brief.kind !== "cancelled") {
+      // Prefer an explicit stale notice on the first message after expiry.
+      if (result.brief.kind === "greeting" || result.brief.kind === "ask_product") {
+        result = { ...result, brief: { kind: "stale_reset" } };
+      }
+    }
+
+    if (result.shouldPlace) {
+      // Idempotent: already placed.
+      if (result.draft.orderId && result.draft.orderNumber != null) {
+        result = {
+          draft: result.draft,
+          brief: { kind: "placed", orderNumber: result.draft.orderNumber },
+          shouldPlace: false,
+        };
+      } else {
+        const placed = await placeCodOrder(input.storeId, {
+          phone,
+          name: result.draft.customerName!,
+          address: result.draft.address!,
+          city: result.draft.cityMatch ?? result.draft.cityInput!,
+          lines: result.draft.lines,
+          source: "whatsapp",
+          confirmationStatus: "confirmed",
+        });
+
+        if (!placed.ok) {
+          result = {
+            draft: { ...result.draft, phase: "collecting", pendingSlot: "product" },
+            brief: { kind: "error", message: placed.error },
+            shouldPlace: false,
+          };
+        } else {
+          // Persist orderId in the same logical step before thank-you.
+          const placedDraft = markDraftPlaced(result.draft, placed.order.id, placed.order.number);
+          await saveDraft(input.storeId, rowId, placedDraft);
+          void notifyNewOrderOwners({
+            tenantId: input.storeId,
+            storeName: store.name,
+            orderNumber: placed.order.number,
+            totalPaisa: placed.order.total,
+            customerName: placedDraft.customerName ?? "",
+            city: placedDraft.cityMatch ?? placedDraft.cityInput ?? "",
+          });
+          result = {
+            draft: placedDraft,
+            brief: { kind: "placed", orderNumber: placed.order.number },
+            shouldPlace: false,
+          };
+        }
+      }
+    } else {
+      await saveDraft(input.storeId, rowId, result.draft);
+    }
+
+    const language = result.draft.language ?? "roman_ur";
+    let text = renderReplyBrief(result.brief, language);
+    text = await maybePolish(text, language, result.brief, input.model);
+
+    await input.replyToCustomer(text);
+    await upsertTurn(input, AgentTurnStatus.replied);
+    return { status: "replied", text };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(
+      JSON.stringify({
+        scope: "customer-order-turn",
+        storeId: input.storeId,
+        event: "turn_failed",
+        error: message,
+      }),
+    );
+    try {
+      await input.replyToCustomer(
+        "I cannot currently help with that. If you need help with anything else, just tell me. Or if you would like to speak with the owner, reply and we will escalate.",
+      );
+      await upsertTurn(input, AgentTurnStatus.failed, message);
+    } catch (replyError) {
+      const replyMsg = replyError instanceof Error ? replyError.message : String(replyError);
+      await upsertTurn(input, AgentTurnStatus.failed, `${message}; reply: ${replyMsg}`);
+    }
+    return { status: "failed", error: message };
+  }
+}
+
+async function loadProduct(tenantId: string, productId: string): Promise<ShopProduct | null> {
+  return withTenant(tenantId, async (tx) => {
+    const p = await tx.product.findFirst({
+      where: { id: productId, status: "active" },
+      select: productSelect,
+    });
+    return p ? toShopProduct(p) : null;
+  });
+}
+
+async function loadLineProducts(
+  tenantId: string,
+  draft: DraftState,
+): Promise<Record<string, ShopProduct>> {
+  const ids = [...new Set(draft.lines.map((l) => l.productId))];
+  if (!ids.length) return {};
+  return withTenant(tenantId, async (tx) => {
+    const rows = await tx.product.findMany({
+      where: { id: { in: ids } },
+      select: productSelect,
+    });
+    const out: Record<string, ShopProduct> = {};
+    for (const row of rows) out[row.id] = toShopProduct(row);
+    return out;
+  });
+}
+
+async function maybePolish(
+  text: string,
+  language: string,
+  brief: ReplyBrief,
+  model?: LanguageModel,
+): Promise<string> {
+  if (!process.env.AI_API_KEY?.trim() && !model) return text;
+  // Keep structured summaries / errors exact.
+  if (brief.kind === "summary" || brief.kind === "placed" || brief.kind === "error") {
+    return text;
+  }
+  try {
+    const result = await generateText({
+      model: model ?? createAdminModel(),
+      temperature: 0.3,
+      prompt: [
+        "Rewrite this WhatsApp shop reply so it sounds natural.",
+        `Language code: ${language} (en, ur, or roman_ur).`,
+        "Keep every fact, price, and question. Do not add products or fields.",
+        "No markdown. Keep it under 500 characters.",
+        "",
+        text,
+      ].join("\n"),
+    });
+    const polished = (result.text ?? "").trim();
+    return polished || text;
+  } catch {
+    return text;
+  }
+}
+
+async function upsertTurn(
+  input: RunCustomerOrderTurnInput,
+  status: (typeof AgentTurnStatus)[keyof typeof AgentTurnStatus],
+  error?: string,
+): Promise<void> {
+  await withTenant(input.storeId, (tx) =>
+    tx.agentTurn.upsert({
+      where: { inboundMessageId: input.inboundMessageId },
+      create: {
+        tenantId: input.storeId,
+        sessionId: input.sessionId,
+        inboundMessageId: input.inboundMessageId,
+        status,
+        error: error?.slice(0, 2000),
+      },
+      update: {
+        status,
+        error: error?.slice(0, 2000) ?? null,
+      },
+    }),
+  );
+}
+
+export { emptyDraft };

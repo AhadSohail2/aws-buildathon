@@ -11,10 +11,14 @@ export function replyLanguage(text: string): "en" | "ur" {
   return "en";
 }
 
-/** Shown when the model call fails, in the language of the inbound message. */
-export function fallbackReply(text: string): string {
-  if (replyLanguage(text) === "ur") {
-    return "Maaf kijiye, abhi yeh mukammal nahi ho saka. Thori der baad dobara likh dein.";
-  }
-  return "Sorry, I could not complete that just now. Please try again in a moment.";
+/**
+ * Shown when the model call fails or the assistant cannot help.
+ * Prefer polite English so the default tone stays clear.
+ */
+export function fallbackReply(_text?: string): string {
+  return [
+    "I cannot currently help with that.",
+    "If you need help with anything else, just tell me.",
+    "Or if you would like to speak with the owner, reply and we will escalate.",
+  ].join(" ");
 }

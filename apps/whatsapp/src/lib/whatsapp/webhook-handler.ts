@@ -8,19 +8,17 @@ import {
   withTenant,
   type WhatsAppInstance,
 } from "@crackastore/db";
-import { phoneFromRemoteJid, phonesMatch, sendTextMessage } from "@crackastore/gateway";
+import { phoneFromRemoteJid, phonesMatch } from "@crackastore/gateway";
 import { enqueueOrderConfirmationReply } from "@crackastore/shared";
 import {
   extractOrderNumberHint,
   findOpenConfirmationForPhone,
 } from "@crackastore/store";
 import { routeInbound } from "@/lib/gateway/gateway";
-import { enqueueAdminAgentTurn } from "@/lib/whatsapp/agent-queue";
+import { enqueueWhatsAppAgentTurn } from "@/lib/whatsapp/agent-queue";
+import { decideInboundAgentEnqueue } from "@/lib/whatsapp/inbound-agent";
 import { mapEvolutionStateToStatus } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
-
-const CUSTOMER_REPLY =
-  "Shukriya. Yeh WhatsApp dukaan ke admin ke liye hai. Order ke liye dukaan ke page par message karein.";
 
 export type EvolutionWebhookPayload = {
   event?: string;
@@ -376,60 +374,50 @@ async function persistInboundOrOutbound(
     if (routed) return { saved: true, replied: false };
   }
 
-  // Inbound text: customers get a short polite reply. Admin messages are
-  // enqueued for the worker AI agent (per-session serialized via pg-boss).
-  if (
-    !fromMe &&
-    body &&
-    (messageType === "conversation" ||
-      messageType === "extendedTextMessage" ||
-      messageType === "text")
-  ) {
-    if (participantRole === ChatParticipantRole.admin) {
-      try {
-        const jobId = await enqueueAdminAgentTurn({
-          tenantId: instance.tenantId,
-          sessionId: stored.sessionId,
-          messageId: stored.messageId,
-        });
-        whatsappLog.info("webhook.admin_message_enqueued", {
+  // Inbound admin text → admin agent. Customer text/media → order receiver.
+  // Both share the whatsapp-agent queue (per-session serialized via pg-boss).
+  const decision = decideInboundAgentEnqueue({
+    fromMe,
+    participantRole,
+    messageType,
+    hasBody: Boolean(body),
+  });
+
+  if (decision.enqueue) {
+    try {
+      const jobId = await enqueueWhatsAppAgentTurn({
+        tenantId: instance.tenantId,
+        sessionId: stored.sessionId,
+        messageId: stored.messageId,
+      });
+      whatsappLog.info(
+        decision.role === "admin"
+          ? "webhook.admin_message_enqueued"
+          : "webhook.customer_message_enqueued",
+        {
           instanceName: instance.instanceName,
           phone,
           sessionId: stored.sessionId,
           messageId: stored.messageId,
+          messageType,
           jobId,
-        });
-      } catch (error) {
-        whatsappLog.error("webhook.admin_enqueue_failed", {
+        },
+      );
+    } catch (error) {
+      whatsappLog.error(
+        decision.role === "admin"
+          ? "webhook.admin_enqueue_failed"
+          : "webhook.customer_enqueue_failed",
+        {
           instanceName: instance.instanceName,
           phone,
           sessionId: stored.sessionId,
           messageId: stored.messageId,
           error: error instanceof Error ? error.message : String(error),
-        });
-      }
-      return { saved: true, replied: false };
+        },
+      );
     }
-
-    try {
-      await sendTextMessage({
-        tenantId: instance.tenantId,
-        to: phone,
-        text: CUSTOMER_REPLY,
-      });
-      whatsappLog.info("webhook.customer_reply_sent", {
-        instanceName: instance.instanceName,
-        phone,
-      });
-      return { saved: true, replied: true };
-    } catch (error) {
-      whatsappLog.error("webhook.customer_reply_failed", {
-        instanceName: instance.instanceName,
-        phone,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return { saved: true, replied: false };
-    }
+    return { saved: true, replied: false };
   }
 
   return { saved: true, replied: false };

@@ -70,7 +70,7 @@ export async function runConfirmAndPack(
 
     const summary =
       `Pack order #${order.number} for ${order.customer.name}, ${formatRs(orderTotal(order))} COD` +
-      ` in ${order.cityMatch ?? order.customer.city}. Reply YES to confirm.`;
+      ` in ${order.cityMatch ?? order.customer.city}. Please reply YES to confirm.`;
 
     return proposeWrite(ctx, "confirm_and_pack", { orderNumber: args.orderNumber }, summary);
   });
@@ -106,7 +106,7 @@ export async function runBookParcels(
     const summary =
       `Book ${eligible.length} parcel(s): ${labels.join("; ")}.` +
       (notReady.length ? ` Skipping not-ready: ${notReady.map((n) => `#${n}`).join(", ")}.` : "") +
-      ` Reply YES to confirm.`;
+      ` Please reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
@@ -125,7 +125,7 @@ export async function runSendWhatsapp(
   return auditedToolCall(ctx, "send_whatsapp", args, async () => {
     const summary =
       `Send WhatsApp to ${args.to}: "${args.text.slice(0, 80)}${args.text.length > 80 ? "…" : ""}".` +
-      ` Reply YES to confirm.`;
+      ` Please reply YES to confirm.`;
 
     return proposeWrite(ctx, "send_whatsapp", { to: args.to, text: args.text }, summary);
   });
@@ -149,7 +149,7 @@ export async function runUpdateProduct(
     const bits = Object.entries(patch)
       .map(([k, v]) => `${k}=${k === "pricePaisa" ? formatRs(Number(v)) : String(v)}`)
       .join(", ");
-    const summary = `Update product ${args.sku.toUpperCase()}: ${bits}. Reply YES to confirm.`;
+    const summary = `Update product ${args.sku.toUpperCase()}: ${bits}. Please reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
@@ -180,7 +180,7 @@ export async function runArchiveProduct(
 
     const summary =
       `Hide product ${product.sku} from the store (draft). Stock is kept.` +
-      ` Reply YES to confirm.`;
+      ` Please reply YES to confirm.`;
     return proposeWrite(ctx, "archive_product", { sku: product.sku }, summary);
   });
 }
@@ -195,7 +195,7 @@ export async function runUpdateStock(
     }
     const summary =
       `Stock ${args.mode} ${args.qty} for ${args.sku.toUpperCase()} (reason: ${args.reason}).` +
-      ` Reply YES to confirm.`;
+      ` Please reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
@@ -234,7 +234,7 @@ export async function runCreateOrder(
       `Create ${source} COD order for ${args.name} (${args.phone}) in ${args.city}: ${itemsLabel}.` +
       ` Address: ${args.address}.` +
       (args.notes ? ` Note: ${args.notes}.` : "") +
-      ` Reply YES to confirm.`;
+      ` Please reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
@@ -285,7 +285,7 @@ export async function runUpdateOrderStatus(
       to_confirm: "move back to “To confirm”",
     };
     const summary =
-      `Order #${order.number}: ${labels[target]} (now ${from}). Reply YES to confirm.`;
+      `Order #${order.number}: ${labels[target]} (now ${from}). Please reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
@@ -321,7 +321,7 @@ export async function runUpdateOrderDetails(
     }
 
     const bits = Object.entries(patch).map(([k, v]) => `${k}→${v}`).join(", ");
-    const summary = `Update order #${args.orderNumber}: ${bits}. Reply YES to confirm.`;
+    const summary = `Update order #${args.orderNumber}: ${bits}. Please reply YES to confirm.`;
 
     return proposeWrite(
       ctx,
@@ -358,7 +358,7 @@ export async function runCancelOrder(
     const summary =
       `Cancel order #${order.number} for ${order.customer.name} (${formatRs(orderTotal(order))} COD).` +
       ` Reason: ${reason}. Stock goes back on the shelf.${bookedNote}` +
-      ` Reply YES to cancel the order (NO keeps it).`;
+      ` Please reply YES to cancel the order (NO keeps it).`;
 
     return proposeWrite(
       ctx,
@@ -380,7 +380,7 @@ export async function runAddProduct(
     const summary =
       `Add "${name}" at ${priceLabel}, stock ${args.stock}.` +
       (description ? ` ${description}` : "") +
-      ` A SKU will be assigned automatically. Reply YES to confirm.`;
+      ` A SKU will be assigned automatically. Please reply YES to confirm.`;
 
     await upsertPendingAction(ctx, {
       toolName: "add_product",

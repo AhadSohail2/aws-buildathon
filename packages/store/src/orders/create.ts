@@ -1,4 +1,9 @@
-import { withTenant, type OrderSource, type Tx } from "@crackastore/db";
+import {
+  withTenant,
+  type OrderConfirmationStatus,
+  type OrderSource,
+  type Tx,
+} from "@crackastore/db";
 import { matchCity } from "../cities";
 import { deliveryFor } from "../delivery";
 import { changeStock } from "../inventory";
@@ -6,10 +11,25 @@ import { fromJson, toJson } from "../json";
 import { normalisePkMobile } from "../phone";
 import type { ProductArt } from "../types";
 
+export type CreateOrderErrorCode =
+  | "blocked"
+  | "out_of_stock"
+  | "min_order"
+  | "cod_limit"
+  | "bad_city"
+  | "bad_address"
+  | "bad_phone"
+  | "bad_name"
+  | "unavailable"
+  | "empty";
+
 export class CreateOrderError extends Error {
-  constructor(message: string) {
+  readonly code: CreateOrderErrorCode;
+
+  constructor(message: string, code: CreateOrderErrorCode = "unavailable") {
     super(message);
     this.name = "CreateOrderError";
+    this.code = code;
   }
 }
 
@@ -34,6 +54,8 @@ export type CreateOrderInTxInput = {
   storeName: string;
   lines: CreateOrderLineInput[];
   source: OrderSource;
+  /** Defaults to none. WhatsApp shopper orders pass confirmed so they skip re-confirm. */
+  confirmationStatus?: OrderConfirmationStatus;
   internalNote?: string | null;
   deliveryFee: number;
   minOrder: number;
@@ -61,7 +83,7 @@ export async function createOrderInTx(
   tenantId: string,
   input: CreateOrderInTxInput,
 ): Promise<CreateOrderResult> {
-  if (!input.lines.length) throw new CreateOrderError("Add at least one item.");
+  if (!input.lines.length) throw new CreateOrderError("Add at least one item.", "empty");
 
   if (
     await tx.customerProfile.findFirst({
@@ -71,6 +93,7 @@ export async function createOrderInTx(
   ) {
     throw new CreateOrderError(
       "We can’t take cash on delivery orders from this number. Please contact the store.",
+      "blocked",
     );
   }
 
@@ -80,20 +103,21 @@ export async function createOrderInTx(
       select: { stock: true, name: true, status: true },
     });
     if (!product || product.status !== "active") {
-      throw new CreateOrderError(`${line.name} is no longer available.`);
+      throw new CreateOrderError(`${line.name} is no longer available.`, "unavailable");
     }
     if (product.stock < line.qty) {
-      throw new CreateOrderError(`Only ${product.stock} ${product.name} left.`);
+      throw new CreateOrderError(`Only ${product.stock} ${product.name} left.`, "out_of_stock");
     }
   }
 
   const subtotal = input.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
   if (subtotal < input.minOrder) {
-    throw new CreateOrderError(`The minimum order is ${formatRs(input.minOrder)}.`);
+    throw new CreateOrderError(`The minimum order is ${formatRs(input.minOrder)}.`, "min_order");
   }
   if (subtotal + input.deliveryFee > input.codLimit) {
     throw new CreateOrderError(
       `Cash on delivery is available up to ${formatRs(input.codLimit)}. Please remove an item or contact the store.`,
+      "cod_limit",
     );
   }
 
@@ -122,6 +146,7 @@ export async function createOrderInTx(
       cityMatch: input.cityMatch,
       deliveryFee: input.deliveryFee,
       source: input.source,
+      confirmationStatus: input.confirmationStatus ?? "none",
       weightGrams,
       internalNote: input.internalNote?.trim().slice(0, 1000) || null,
       lines: {

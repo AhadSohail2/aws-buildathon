@@ -359,6 +359,7 @@ model Order {
   events             ShipmentEvent[]
   labels             OrderLabelLink[]
   confirmation       OrderConfirmation?
+  customerOrderDraft CustomerOrderDraft?
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
@@ -667,6 +668,7 @@ model ChatSession {
   pendingAction   AgentPendingAction?
   turns           AgentTurn[]
   confirmations   OrderConfirmation[]
+  customerOrderDraft CustomerOrderDraft?
 
   @@unique([instanceId, remoteJid])
   @@index([tenantId, lastMessageAt])
@@ -1150,4 +1152,58 @@ model AgentTurn {
   @@index([tenantId, createdAt])
   @@index([sessionId, createdAt])
   @@map("agent_turns")
+}
+
+// ------------------------------------------------ Customer WhatsApp order draft
+//
+// Structured slot state for the shopper order flow (one draft per chat).
+// Prefer this over free-form agent memory so retries stay consistent.
+
+enum CustomerOrderDraftPhase {
+  collecting
+  awaiting_confirm
+  placed
+  cancelled
+}
+
+/// Which field the bot is waiting for next.
+enum CustomerOrderPendingSlot {
+  product
+  variant
+  qty
+  more_items
+  reuse_details
+  name
+  city
+  address
+  confirm
+}
+
+/// In-progress WhatsApp customer order. One row per chat session.
+model CustomerOrderDraft {
+  id                String                    @id @default(cuid())
+  tenantId          String
+  sessionId         String                    @unique
+  phase             CustomerOrderDraftPhase   @default(collecting)
+  /// Same language codes as confirmation threads (en / ur / roman_ur).
+  language          ConfirmationLanguage?
+  /// Draft lines: { productId, variant, qty }[]. Prices are read live at place time.
+  lines             Json                      @default("[]")
+  /// Product chosen while variant or qty is still open.
+  pendingProductId  String?
+  customerName      String?
+  cityInput         String?
+  cityMatch         String?
+  address           String?
+  pendingSlot       CustomerOrderPendingSlot  @default(product)
+  /// Set in the same transaction as Order create so retries do not double-place.
+  orderId           String?                   @unique
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  session           ChatSession               @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  order             Order?                    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, updatedAt])
+  @@index([tenantId, phase])
+  @@map("customer_order_drafts")
 }
