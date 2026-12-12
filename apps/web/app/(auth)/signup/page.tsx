@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { SignupForm } from "../auth-form";
+import { KeepNextLink } from "../keep-next-link";
 import { RedirectIfSignedIn } from "../signed-in-redirect";
 
 export const metadata: Metadata = { title: "Open a store" };
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
-  const next = (await searchParams).next;
-  const loginHref =
-    typeof next === "string" && next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+export default function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   return (
     <>
       <Suspense>
@@ -22,9 +19,9 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       </Suspense>
       <p className="mt-6 text-sm text-mute">
         Already have an account?{" "}
-        <Link href={loginHref} className="font-semibold text-green hover:underline">
+        <KeepNextLink to="/login" searchParams={searchParams}>
           Sign in
-        </Link>
+        </KeepNextLink>
       </p>
     </>
   );

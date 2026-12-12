@@ -1,16 +1,13 @@
 import { trustedAppOrigins } from "@crackastore/auth";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm, LoginNotice } from "../auth-form";
+import { KeepNextLink } from "../keep-next-link";
 import { RedirectIfSignedIn } from "../signed-in-redirect";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
-  const next = (await searchParams).next;
-  const signupHref =
-    typeof next === "string" && next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
+export default function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   return (
     <>
       <Suspense>
@@ -24,9 +21,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </Suspense>
       <p className="mt-6 text-sm text-mute">
         New to CrackAStore?{" "}
-        <Link href={signupHref} className="font-semibold text-green hover:underline">
+        <KeepNextLink to="/signup" searchParams={searchParams}>
           Open a store
-        </Link>
+        </KeepNextLink>
       </p>
     </>
   );
