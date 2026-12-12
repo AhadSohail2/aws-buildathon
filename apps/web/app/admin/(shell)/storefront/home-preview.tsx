@@ -7,7 +7,7 @@ import { forPage, readBlocks } from "@/lib/storefront/validate";
 
 /**
  * Live miniature of the draft homepage for the storefront overview.
- * Crops to the top (announcement, header, hero) so the card reads at a glance.
+ * Keeps one full product row (no lone leftover card).
  */
 export function HomePreview({
   blocks,
@@ -26,7 +26,9 @@ export function HomePreview({
   whatsapp: string | null;
   delivery: { fee: number; freeOver: number };
 }) {
-  const page = forPage("home", readBlocks(blocks));
+  const page = forPage("home", readBlocks(blocks)).map((b) =>
+    b.type === "featured" ? { ...b, limit: Math.min(b.limit, 3), columns: "3" as const } : b,
+  );
   return (
     <div
       aria-hidden

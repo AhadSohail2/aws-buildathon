@@ -1,8 +1,7 @@
-import { Card, CardDescription, CardTitle, Meter, Money, NavTabs, PageHeader, Pill, cx } from "@crackastore/ui";
+import { Card, CardDescription, CardTitle, Meter, Money, PageHeader, Pill, cx } from "@crackastore/ui";
 import type { Metadata } from "next";
 import { getAdminContext } from "@/lib/data/tenant";
 import { PLANS, planFor } from "@/lib/plans";
-import { SETTINGS_TABS } from "../tabs";
 
 export const metadata: Metadata = { title: "Billing" };
 
@@ -22,7 +21,6 @@ export default async function BillingPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Settings · Billing" title="Plan and usage" />
-      <NavTabs label="Settings sections" tabs={SETTINGS_TABS} current="/admin/settings/billing" />
 
       <Card className="flex flex-col gap-5">
         <div className="flex flex-wrap items-start justify-between gap-3">

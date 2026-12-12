@@ -48,7 +48,7 @@ export default async function GetStartedPage() {
       description: `${state.themeName} · edited ${state.themeEdits} times`,
     },
     {
-      id: "domain", title: "Connect your domain", href: "/admin/settings/delivery", done: state.domainConnected,
+      id: "domain", title: "Connect your domain", href: "/admin/settings/store", done: state.domainConnected,
       description: `Use your own domain instead of ${tenant.host}`,
     },
     {

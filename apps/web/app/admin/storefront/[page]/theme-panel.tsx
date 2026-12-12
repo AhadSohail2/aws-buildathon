@@ -5,6 +5,7 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { SOCIAL_LABELS } from "@/components/storefront/social-icons";
 import { storeButtonClass } from "@/components/storefront/store-button";
+import { StripeArt } from "@/components/stripe-art";
 import {
   FONT_KEYS,
   FONT_PAIRS,
@@ -382,8 +383,12 @@ function ThemeCard({
             <span className={storeButtonClass("solid", false, "mt-3")}>Shop now</span>
           </span>
           <span className="grid grid-cols-2 gap-2 px-4 pt-4">
-            <span className={cx("block rounded-card bg-store-secondary", tile)} />
-            <span className={cx("block rounded-card bg-store-accent", tile)} />
+            <span className={cx("relative block overflow-hidden rounded-card", tile)}>
+              <StripeArt art={{ base: next.theme.secondary, stripe: next.theme.accent }} kind="kameez" className="absolute inset-0 size-full" />
+            </span>
+            <span className={cx("relative block overflow-hidden rounded-card", tile)}>
+              <StripeArt art={{ base: next.theme.primary, stripe: next.theme.accent }} kind="kurta" className="absolute inset-0 size-full" />
+            </span>
           </span>
         </span>
       </span>

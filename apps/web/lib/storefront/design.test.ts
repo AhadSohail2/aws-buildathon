@@ -70,10 +70,11 @@ describe("themes", () => {
     expect(new Set(STORE_THEMES.map((t) => t.id)).size).toBe(STORE_THEMES.length);
   });
 
-  it("leads with Clothing, General store, Minimal and Bold", () => {
-    expect(FEATURED_THEME_IDS).toEqual(["clothing", "general", "minimal", "bold"]);
+  it("leads with Linen, Blush, Seafoam and Olive", () => {
+    expect(FEATURED_THEME_IDS).toEqual(["linen", "blush", "seafoam", "olive"]);
     expect(featuredStoreThemes().map((t) => t.id)).toEqual([...FEATURED_THEME_IDS]);
     expect(moreStoreThemes().some((t) => t.id === "classic")).toBe(true);
+    expect(moreStoreThemes().some((t) => t.id === "bold")).toBe(true);
     expect(moreStoreThemes().some((t) => FEATURED_THEME_IDS.includes(t.id as (typeof FEATURED_THEME_IDS)[number]))).toBe(false);
   });
 

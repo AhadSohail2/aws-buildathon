@@ -334,6 +334,10 @@ export function storeLookAttrs(design: StoreDesign): Record<string, string> {
 
 /** Colour palettes offered in the editor's Theme panel. */
 export const THEME_PRESETS: Array<{ name: string; theme: StoreTheme }> = [
+  { name: "Linen", theme: { primary: "#5E6A72", background: "#F8F7F4", accent: "#C9B39A", secondary: "#8A968C", onPrimary: "#FFFFFF" } },
+  { name: "Blush", theme: { primary: "#B0707C", background: "#FBF7F7", accent: "#E5C9B8", secondary: "#6E5A5E", onPrimary: "#FFFFFF" } },
+  { name: "Seafoam", theme: { primary: "#3F7A72", background: "#F5F8F6", accent: "#D2C2A4", secondary: "#2A4E49", onPrimary: "#FFFFFF" } },
+  { name: "Olive", theme: { primary: "#6B7A56", background: "#F7F6F0", accent: "#CDB892", secondary: "#3E4636", onPrimary: "#FFFFFF" } },
   { name: "Classic", theme: { primary: "#9C3D2A", background: "#F7EFE2", accent: "#E2A93B", secondary: "#2D6A6A", onPrimary: "#FFFCF5" } },
   { name: "Emerald", theme: { primary: "#1E6B4E", background: "#F4F1E8", accent: "#D9B44A", secondary: "#14201B", onPrimary: "#FFFCF5" } },
   { name: "Midnight", theme: { primary: "#1F2A44", background: "#F5F3EF", accent: "#C8A165", secondary: "#6B4E3D", onPrimary: "#FFFFFF" } },
@@ -365,23 +369,50 @@ const base: ThemeStyle = {
   inputStyle: "outline", inputCorners: "round", cardAspect: "square",
 };
 
-/** The four looks the theme panel leads with. */
-export const FEATURED_THEME_IDS = ["clothing", "general", "minimal", "bold"] as const;
+const palette = (name: string): StoreTheme => {
+  const found = THEME_PRESETS.find((p) => p.name === name)?.theme;
+  if (!found) throw new Error(`Missing theme palette: ${name}`);
+  return found;
+};
+
+/** The four light clothing looks the theme panel leads with. */
+export const FEATURED_THEME_IDS = ["linen", "blush", "seafoam", "olive"] as const;
 
 /** Complete looks a merchant applies in one click, then fine-tunes. Featured ids come first. */
 export const STORE_THEMES: StoreThemePreset[] = [
   {
+    id: "linen", name: "Linen", description: "Soft stone and sand. Airy type for everyday kurtas and cotton.",
+    theme: palette("Linen"),
+    style: { ...base, headingFont: "outfit", bodyFont: "work-sans", headingWeight: "regular", corners: "soft", buttons: "pill", inputCorners: "pill", cardAspect: "portrait" },
+  },
+  {
+    id: "blush", name: "Blush", description: "Dusty rose and peach. Tall photos, soft edges for lawn and formals.",
+    theme: palette("Blush"),
+    style: { ...base, headingFont: "playfair", bodyFont: "jost", corners: "soft", buttons: "rounded", inputCorners: "soft", cardAspect: "portrait" },
+  },
+  {
+    id: "seafoam", name: "Seafoam", description: "Muted teal on cool paper. Light serif headings for summer wear.",
+    theme: palette("Seafoam"),
+    style: { ...base, headingFont: "lora", bodyFont: "manrope", headingWeight: "regular", corners: "soft", buttons: "pill", inputCorners: "pill" },
+  },
+  {
+    id: "olive", name: "Olive", description: "Sage cloth and warm trim. Calm, lightweight look for khaddar shops.",
+    theme: palette("Olive"),
+    style: { ...base, headingFont: "fraunces", bodyFont: "dm-sans", headingWeight: "regular", corners: "soft", buttons: "rounded", inputCorners: "soft", cardAspect: "portrait" },
+  },
+  // Older featured looks stay available under More.
+  {
     id: "clothing", name: "Clothing", description: "Soft rose, tall product photos and elegant serif headings for apparel.",
-    theme: THEME_PRESETS[3]!.theme,
+    theme: palette("Rose"),
     style: { ...base, headingFont: "playfair", bodyFont: "jost", corners: "soft", buttons: "rounded", inputCorners: "soft", cardAspect: "portrait" },
   },
   {
     id: "general", name: "General store", description: "Warm and crafted. A clear default for everyday shops.",
-    theme: THEME_PRESETS[0]!.theme, style: base,
+    theme: palette("Classic"), style: base,
   },
   {
     id: "minimal", name: "Minimal", description: "Clean monochrome grotesk with outline buttons.",
-    theme: THEME_PRESETS[5]!.theme,
+    theme: palette("Mono"),
     style: {
       ...base, headingFont: "space-grotesk", bodyFont: "inter", headingWeight: "bold",
       corners: "sharp", buttons: "square", buttonStyle: "outline", inputStyle: "filled", inputCorners: "sharp", cardAspect: "landscape",
@@ -389,22 +420,22 @@ export const STORE_THEMES: StoreThemePreset[] = [
   },
   {
     id: "bold", name: "Bold", description: "Big indigo headlines, uppercase buttons, made to stand out.",
-    theme: THEME_PRESETS[4]!.theme,
+    theme: palette("Indigo"),
     style: { ...base, headingFont: "syne", bodyFont: "manrope", headingWeight: "bold", headingSize: "lg", corners: "soft", buttons: "rounded", buttonCase: "upper", inputCorners: "soft" },
   },
   // Kept so stores that already matched these names still light up in the panel.
   {
     id: "classic", name: "Classic", description: "Warm and crafted. The CrackAStore default.",
-    theme: THEME_PRESETS[0]!.theme, style: base,
+    theme: palette("Classic"), style: base,
   },
   {
     id: "boutique", name: "Boutique", description: "Soft rose, elegant serif headings and tall product photos.",
-    theme: THEME_PRESETS[3]!.theme,
+    theme: palette("Rose"),
     style: { ...base, headingFont: "playfair", bodyFont: "jost", corners: "soft", buttons: "rounded", inputCorners: "soft", cardAspect: "portrait" },
   },
   {
     id: "luxe", name: "Luxe", description: "Midnight and gold, refined capitals, sharp edges.",
-    theme: THEME_PRESETS[2]!.theme,
+    theme: palette("Midnight"),
     style: {
       ...base, headingFont: "cormorant", bodyFont: "montserrat", headingWeight: "regular", headingCase: "upper", headingSize: "lg",
       corners: "sharp", buttons: "square", buttonCase: "upper", inputStyle: "underline", inputCorners: "sharp", cardAspect: "portrait",
@@ -412,7 +443,7 @@ export const STORE_THEMES: StoreThemePreset[] = [
   },
   {
     id: "couture", name: "Couture", description: "Black and white fashion house with high-contrast type.",
-    theme: THEME_PRESETS[5]!.theme,
+    theme: palette("Mono"),
     style: {
       ...base, headingFont: "bodoni", bodyFont: "jost", headingWeight: "regular", headingSize: "lg",
       corners: "sharp", buttons: "square", buttonCase: "upper", buttonSize: "lg", inputStyle: "underline", inputCorners: "sharp", cardAspect: "portrait",
@@ -420,22 +451,22 @@ export const STORE_THEMES: StoreThemePreset[] = [
   },
   {
     id: "heritage", name: "Heritage", description: "Maroon and brass with classical capitals, for textiles and crafts.",
-    theme: THEME_PRESETS[6]!.theme,
+    theme: palette("Maroon"),
     style: { ...base, headingFont: "cinzel", bodyFont: "eb-garamond", textSize: "lg", corners: "soft", buttons: "rounded", buttonCase: "upper", inputCorners: "soft" },
   },
   {
     id: "fresh", name: "Fresh", description: "Green, friendly and rounded. Great for food, beauty and wellness.",
-    theme: THEME_PRESETS[1]!.theme,
+    theme: palette("Emerald"),
     style: { ...base, headingFont: "outfit", bodyFont: "work-sans", inputStyle: "filled", inputCorners: "pill" },
   },
   {
     id: "playful", name: "Playful", description: "Bright coral, chunky rounded type and pill buttons.",
-    theme: THEME_PRESETS[7]!.theme,
+    theme: palette("Coral"),
     style: { ...base, headingFont: "nunito", bodyFont: "nunito", headingWeight: "bold", buttonSize: "lg", inputStyle: "filled", inputCorners: "pill" },
   },
   {
     id: "modern", name: "Modern", description: "Clean monochrome grotesk with outline buttons.",
-    theme: THEME_PRESETS[5]!.theme,
+    theme: palette("Mono"),
     style: {
       ...base, headingFont: "space-grotesk", bodyFont: "inter", headingWeight: "bold",
       corners: "sharp", buttons: "square", buttonStyle: "outline", inputStyle: "filled", inputCorners: "sharp", cardAspect: "landscape",
@@ -443,7 +474,7 @@ export const STORE_THEMES: StoreThemePreset[] = [
   },
   {
     id: "calm", name: "Calm", description: "Sage and sand, light serif headings, lots of air.",
-    theme: THEME_PRESETS[8]!.theme,
+    theme: palette("Sage"),
     style: { ...base, headingFont: "lora", bodyFont: "manrope", headingWeight: "regular", corners: "soft", buttons: "pill", inputCorners: "pill" },
   },
 ];
