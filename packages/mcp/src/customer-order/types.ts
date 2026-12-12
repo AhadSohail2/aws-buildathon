@@ -48,7 +48,8 @@ export type ExtractionIntent =
   | "unrelated"
   | "more_yes"
   | "more_no"
-  | "track_status";
+  | "track_status"
+  | "show_image";
 
 /** Latest parcel facts for status / owner-escalation replies. */
 export type OrderStatusFact = {
@@ -144,7 +145,14 @@ export type ReplyBrief =
   | { kind: "no_order_status" }
   | { kind: "offer_owner"; order: OrderStatusFact | null }
   | { kind: "escalated_owner" }
-  | { kind: "owner_declined" };
+  | { kind: "owner_declined" }
+  | {
+      kind: "product_photo";
+      productId: string;
+      productName: string;
+    }
+  | { kind: "product_photo_missing"; productName: string }
+  | { kind: "ask_product_photo"; matches?: string[] };
 
 export type ReduceResult = {
   draft: DraftState;

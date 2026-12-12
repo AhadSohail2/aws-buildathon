@@ -15,6 +15,8 @@ export {
   matchMoreItemsNo,
   isTrackStatusMessage,
   isTalkOwnerMessage,
+  isShowImageMessage,
+  extractShowImageProductQuery,
 } from "./phrases";
 export {
   loadOrCreateDraft,

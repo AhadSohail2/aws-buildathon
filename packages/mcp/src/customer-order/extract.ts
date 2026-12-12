@@ -2,6 +2,8 @@ import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
 import { createAdminModel } from "../model";
 import {
+  extractShowImageProductQuery,
+  isShowImageMessage,
   isTrackStatusMessage,
   matchMoreItemsNo,
   matchMoreItemsYes,
@@ -25,6 +27,7 @@ const modelSchema = z.object({
     "more_yes",
     "more_no",
     "track_status",
+    "show_image",
   ]),
   productQuery: z.string().nullable(),
   qty: z.number().int().min(1).max(99).nullable(),
@@ -70,6 +73,19 @@ export function fallbackExtract(input: {
 
   if (isTrackStatusMessage(text)) {
     return emptyExtraction("track_status", "phrase");
+  }
+
+  if (isShowImageMessage(text)) {
+    return {
+      intent: "show_image",
+      productQuery: extractShowImageProductQuery(text),
+      qty: null,
+      variant: null,
+      name: null,
+      city: null,
+      address: null,
+      source: "phrase",
+    };
   }
 
   if (input.pendingSlot === "confirm" && matchOrderConfirm(text)) {
@@ -289,6 +305,7 @@ export function buildSlotExtractionPrompt(input: {
     "- unrelated: weather, jokes, or anything that is not an order. productQuery null.",
     "- more_yes / more_no: they want another item, or they do not.",
     "- track_status: they ask where their order is, for tracking, delivery timing, or order status. productQuery null.",
+    "- show_image: they explicitly ask for a product photo/picture/tasveer. productQuery is the product name if they named one, otherwise null.",
     "",
     "Examples:",
     '- "hello" → greeting, productQuery null',
@@ -297,12 +314,15 @@ export function buildSlotExtractionPrompt(input: {
     '- "2" while the slot is qty → details, qty 2, productQuery null',
     '- "where is my order" → track_status, productQuery null',
     '- "mera order kahan hai" → track_status, productQuery null',
+    '- "photo bhejo" → show_image, productQuery null',
+    '- "send photo of blue kameez" → show_image, productQuery "blue kameez"',
     '- "what is the weather" → unrelated, productQuery null',
     "",
     "Rules:",
     "- productQuery is only the product phrase, never a greeting and never the whole sentence \"I want to order\".",
     "- If the message does not name or describe a product, do not use intent product.",
-    "- While the slot is qty, variant, name, city, or address, prefer details unless they clearly switch to another product or ask for order status.",
+    "- Use show_image only when they clearly ask for a photo/picture/image/tasveer — not for a normal product order.",
+    "- While the slot is qty, variant, name, city, or address, prefer details unless they clearly switch to another product, ask for a photo, or ask for order status.",
     "- qty is an integer from 1 to 99 only when they clearly state a quantity, otherwise null.",
     "- name, city, and address stay null unless that field was clearly given.",
     "",
@@ -352,11 +372,12 @@ export async function extractCustomerSlots(input: {
     productNames,
   });
 
-  // Fast path: clear confirm/cancel/track phrases never need the model.
+  // Fast path: clear confirm/cancel/track/photo phrases never need the model.
   if (
     fallback.intent === "confirm" ||
     fallback.intent === "cancel" ||
-    fallback.intent === "track_status"
+    fallback.intent === "track_status" ||
+    fallback.intent === "show_image"
   ) {
     return fallback;
   }
@@ -402,6 +423,19 @@ export async function extractCustomerSlots(input: {
 
     if (object.intent === "track_status" || isTrackStatusMessage(input.message)) {
       return emptyExtraction("track_status", "model");
+    }
+
+    if (object.intent === "show_image" || isShowImageMessage(input.message)) {
+      return {
+        intent: "show_image",
+        productQuery: productQuery ?? extractShowImageProductQuery(input.message),
+        qty: null,
+        variant: null,
+        name: null,
+        city: null,
+        address: null,
+        source: "model",
+      };
     }
 
     return {

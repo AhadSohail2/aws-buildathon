@@ -69,6 +69,12 @@ export type RunCustomerOrderTurnInput = {
   replyToCustomer: (text: string) => Promise<void>;
   /** WhatsApp the store owner (admin phone). Optional in tests. */
   notifyOwner?: (text: string) => Promise<void>;
+  /** Send a product photo. Optional in tests. */
+  sendWhatsAppImage?: (input: {
+    imageBase64: string;
+    mimetype?: string;
+    caption?: string;
+  }) => Promise<void>;
   /** Injected in tests. */
   model?: LanguageModel;
 };
@@ -154,7 +160,7 @@ export async function runCustomerOrderTurn(
 
     const productQuery = extraction.productQuery?.trim() ?? "";
     const needsSearch =
-      extraction.intent === "product" &&
+      (extraction.intent === "product" || extraction.intent === "show_image") &&
       productQuery.length > 0 &&
       !isSocialMessage(input.messageText) &&
       !isSocialMessage(productQuery);
@@ -284,7 +290,40 @@ export async function runCustomerOrderTurn(
     }
 
     const language = result.draft.language ?? "en";
-    const text = renderReplyBrief(result.brief, language);
+    let brief = result.brief;
+
+    if (brief.kind === "product_photo") {
+      const image = await loadProductImageBase64(input.storeId, brief.productId);
+      if (image && input.sendWhatsAppImage) {
+        try {
+          await input.sendWhatsAppImage({
+            imageBase64: image.base64,
+            mimetype: image.mimetype,
+            caption: brief.productName,
+          });
+        } catch (imageError) {
+          console.error(
+            JSON.stringify({
+              scope: "customer-order-turn",
+              storeId: input.storeId,
+              event: "product_photo_send_failed",
+              error: imageError instanceof Error ? imageError.message : String(imageError),
+            }),
+          );
+          brief = {
+            kind: "product_photo_missing",
+            productName: brief.productName,
+          };
+        }
+      } else {
+        brief = {
+          kind: "product_photo_missing",
+          productName: brief.productName,
+        };
+      }
+    }
+
+    const text = renderReplyBrief(brief, language);
 
     await input.replyToCustomer(text);
     await upsertTurn(input, AgentTurnStatus.replied);
@@ -320,6 +359,53 @@ async function loadProduct(tenantId: string, productId: string): Promise<ShopPro
     });
     return p ? toShopProduct(p) : null;
   });
+}
+
+type ProductImageMeta = { key: string };
+
+function parseProductImages(raw: unknown): ProductImageMeta[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (item): item is ProductImageMeta =>
+      !!item &&
+      typeof item === "object" &&
+      typeof (item as ProductImageMeta).key === "string" &&
+      (item as ProductImageMeta).key.length > 0,
+  );
+}
+
+function absoluteMediaUrl(key: string, width: 400 | 800 | 1200 = 800): string {
+  const base = (
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
+  return `${base}/media/${key}-${width}.webp`;
+}
+
+/** Load the first product photo as base64 for WhatsApp (private /media via platform). */
+async function loadProductImageBase64(
+  tenantId: string,
+  productId: string,
+): Promise<{ base64: string; mimetype: string } | null> {
+  const key = await withTenant(tenantId, async (tx) => {
+    const row = await tx.product.findFirst({
+      where: { id: productId, status: "active" },
+      select: { images: true },
+    });
+    return parseProductImages(row?.images)[0]?.key ?? null;
+  });
+  if (!key) return null;
+
+  try {
+    const res = await fetch(absoluteMediaUrl(key, 800), { cache: "no-store" });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length) return null;
+    return { base64: buf.toString("base64"), mimetype: "image/webp" };
+  } catch {
+    return null;
+  }
 }
 
 async function loadLatestOrderStatus(

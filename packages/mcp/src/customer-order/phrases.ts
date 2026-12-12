@@ -156,3 +156,40 @@ export function isTalkOwnerMessage(message: string): boolean {
     value,
   );
 }
+
+/**
+ * Customer explicitly asking for a product photo / picture.
+ * Do not treat casual product orders as photo requests.
+ */
+export function isShowImageMessage(message: string): boolean {
+  const value = normalize(message);
+  if (!value || value.length > 140) return false;
+
+  if (
+    /^(?:(?:send|show|share)(?: me)?(?: a| the)? )?(?:photo|picture|pic|image|tasveer)(?: please| pls)?$/.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+
+  return (
+    /\b(?:photo|picture|pic|image|images|tasveer)\b/.test(value) &&
+    /(?:\b(?:send|show|share|bhej|bhejo|dikha|dikhao|dekh|dekhao)\b|\bphoto bhej|\btasveer bhej|\bpicture bhej)/.test(
+      value,
+    )
+  );
+}
+
+/** Product name leftover after stripping photo-request wording, if any. */
+export function extractShowImageProductQuery(message: string): string | null {
+  const cleaned = normalize(message)
+    .replace(
+      /\b(?:please|pls|plz|bhejo|bhej|dikhao|dikha|dekhao|dekh|send|show|share|me|the|a|an|of|for|ka|ki|ke|mujhe|mera|meri)\b/g,
+      " ",
+    )
+    .replace(/\b(?:photo|picture|pic|image|images|tasveer)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length >= 2 ? cleaned : null;
+}

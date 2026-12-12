@@ -1,6 +1,8 @@
 import { deliveryFor, matchCity, suggestCity, type ShopProduct } from "@crackastore/store";
 import { isBrowseMessage, isSocialMessage } from "./extract";
 import {
+  extractShowImageProductQuery,
+  isShowImageMessage,
   isTalkOwnerMessage,
   isTrackStatusMessage,
   matchMoreItemsNo,
@@ -314,6 +316,101 @@ function handleProductSearch(
   };
 }
 
+function handleShowImage(
+  draft: DraftState,
+  facts: CatalogFacts,
+  messageText: string,
+  extraction: SlotExtraction,
+): ReduceResult | null {
+  if (extraction.intent !== "show_image" && !isShowImageMessage(messageText)) {
+    return null;
+  }
+
+  const query =
+    extraction.productQuery?.trim() || extractShowImageProductQuery(messageText) || "";
+
+  if (query && facts.search) {
+    const search = facts.search;
+    const candidates = search.exact
+      ? [search.exact]
+      : search.matches.length > 0
+        ? search.matches
+        : search.suggestions;
+
+    if (candidates.length === 1) {
+      const product = candidates[0]!;
+      return {
+        draft,
+        brief: {
+          kind: "product_photo",
+          productId: product.id,
+          productName: product.name,
+        },
+        shouldPlace: false,
+      };
+    }
+    if (candidates.length > 1) {
+      return {
+        draft,
+        brief: {
+          kind: "ask_product_photo",
+          matches: candidates.slice(0, 5).map((p) => p.name),
+        },
+        shouldPlace: false,
+      };
+    }
+    return {
+      draft,
+      brief: { kind: "ask_product_photo" },
+      shouldPlace: false,
+    };
+  }
+
+  if (facts.pendingProduct) {
+    return {
+      draft,
+      brief: {
+        kind: "product_photo",
+        productId: facts.pendingProduct.id,
+        productName: facts.pendingProduct.name,
+      },
+      shouldPlace: false,
+    };
+  }
+
+  const lineIds = [...new Set(draft.lines.map((line) => line.productId))];
+  if (lineIds.length === 1) {
+    const product = facts.lineProducts[lineIds[0]!];
+    if (product) {
+      return {
+        draft,
+        brief: {
+          kind: "product_photo",
+          productId: product.id,
+          productName: product.name,
+        },
+        shouldPlace: false,
+      };
+    }
+  }
+  if (lineIds.length > 1) {
+    const matches = lineIds
+      .map((id) => facts.lineProducts[id]?.name)
+      .filter((name): name is string => Boolean(name));
+    return {
+      draft,
+      brief: { kind: "ask_product_photo", matches },
+      shouldPlace: false,
+    };
+  }
+
+  return {
+    draft,
+    brief: { kind: "ask_product_photo" },
+    shouldPlace: false,
+  };
+}
+
 function handleTrackOrOwner(
   draft: DraftState,
   facts: CatalogFacts,
@@ -402,6 +499,9 @@ export function reduceCustomerOrder(input: {
   if (facts.blocked) {
     return { draft, brief: { kind: "blocked" }, shouldPlace: false };
   }
+
+  const showImage = handleShowImage(draft, facts, messageText, extraction);
+  if (showImage) return showImage;
 
   // Status / owner path runs before draft reset so post-place tracking works.
   const trackOrOwner = handleTrackOrOwner(draft, facts, messageText, extraction);

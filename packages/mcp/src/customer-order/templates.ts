@@ -645,6 +645,61 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
         ur: joinLines("براہ کرم ٹیکسٹ میسج بھیجیں۔", "", "پھر آرڈر میں مدد کر سکوں گا۔"),
       });
 
+    case "product_photo":
+      return pick(language, {
+        en: joinLines(`Here is the photo for ${brief.productName}.`),
+        roman_ur: joinLines(`${brief.productName} ki photo yeh rahi.`),
+        ur: joinLines(`${brief.productName} کی تصویر یہ رہی۔`),
+      });
+
+    case "product_photo_missing":
+      return pick(language, {
+        en: joinLines(
+          `Sorry, a photo for ${brief.productName} is not available right now.`,
+          "",
+          "You can still order by telling me the quantity you want.",
+        ),
+        roman_ur: joinLines(
+          `Maaf kijiye, ${brief.productName} ki photo abhi available nahi hai.`,
+          "",
+          "Phir bhi quantity bata kar order kar sakte hain.",
+        ),
+        ur: joinLines(
+          `معذرت، ${brief.productName} کی تصویر ابھی دستیاب نہیں۔`,
+          "",
+          "پھر بھی تعداد بتا کر آرڈر کر سکتے ہیں۔",
+        ),
+      });
+
+    case "ask_product_photo": {
+      const list = brief.matches?.length
+        ? brief.matches.map((name) => `• ${name}`).join("\n")
+        : null;
+      return pick(language, {
+        en: joinLines(
+          "Which product's photo should I send?",
+          list ? "" : null,
+          list,
+          "",
+          "Reply with the product name.",
+        ),
+        roman_ur: joinLines(
+          "Kis product ki photo bhejun?",
+          list ? "" : null,
+          list,
+          "",
+          "Product ka naam likh dein.",
+        ),
+        ur: joinLines(
+          "کس پروڈکٹ کی تصویر بھیجوں؟",
+          list ? "" : null,
+          list,
+          "",
+          "پروڈکٹ کا نام لکھ دیں۔",
+        ),
+      });
+    }
+
     case "error":
       return brief.message;
 
