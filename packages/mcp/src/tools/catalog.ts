@@ -20,6 +20,12 @@ export const ADMIN_TOOL_CATALOG: ToolCatalogEntry[] = [
   { name: "get_customer", kind: "read", audience: "admin_only", summary: "Customer by phone" },
   { name: "check_stock", kind: "read", audience: "admin_now_lead_later", summary: "Search products and stock" },
   { name: "list_low_stock", kind: "read", audience: "admin_only", summary: "Low-stock products" },
+  {
+    name: "check_instagram_connection",
+    kind: "read",
+    audience: "admin_only",
+    summary: "Whether Instagram is linked in Social Sync",
+  },
   { name: "confirm_and_pack", kind: "write", audience: "admin_only", summary: "Pack a to-confirm order" },
   { name: "book_parcels", kind: "write", audience: "admin_only", summary: "Book packed parcels with courier" },
   { name: "send_whatsapp", kind: "write", audience: "admin_only", summary: "Message a customer on WhatsApp" },
@@ -31,6 +37,12 @@ export const ADMIN_TOOL_CATALOG: ToolCatalogEntry[] = [
   { name: "update_order_status", kind: "write", audience: "admin_only", summary: "packed / booked / back to confirm" },
   { name: "update_order_details", kind: "write", audience: "admin_now_lead_later", summary: "Edit pending order customer fields" },
   { name: "cancel_order", kind: "write", audience: "admin_only", summary: "Cancel an order with reason" },
+  {
+    name: "generate_instagram_post",
+    kind: "write",
+    audience: "admin_only",
+    summary: "Generate an Instagram draft (optional product name); upload after YES",
+  },
 ];
 
 export const WRITE_TOOL_NAMES = ADMIN_TOOL_CATALOG.filter((t) => t.kind === "write").map((t) => t.name);

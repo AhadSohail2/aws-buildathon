@@ -33,6 +33,7 @@ describe("tool input schemas", () => {
       "update_order_status",
       "update_order_details",
       "cancel_order",
+      "generate_instagram_post",
     ] as const;
     for (const name of writes) {
       expect(confirmKeys(name), name).not.toContain("confirmed");

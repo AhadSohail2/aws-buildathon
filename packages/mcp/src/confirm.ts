@@ -13,13 +13,23 @@ import {
 } from "@crackastore/store";
 import type { StoreAgentContext } from "./context";
 import { auditedToolCall } from "./audit";
+import { publishInstagramPost, rejectInstagramPost } from "./social/client";
+import { resolveStoreOwnerUserId } from "./social/owner";
 
 const asJson = (value: Record<string, unknown>): Prisma.InputJsonValue =>
   value as Prisma.InputJsonValue;
 
 export const PENDING_TTL_MS = 10 * 60 * 1000;
 
-const CONFIRM_PHRASES = new Set(["yes", "haan", "han", "ji", "jee", "confirm"]);
+const CONFIRM_PHRASES = new Set([
+  "yes",
+  "haan",
+  "han",
+  "ji",
+  "jee",
+  "confirm",
+  "approve",
+]);
 const CANCEL_PHRASES = new Set(["no", "nahi", "nahin", "cancel"]);
 
 export type ConfirmationIntent = "confirm" | "cancel" | "other";
@@ -44,7 +54,9 @@ export type PendingToolName =
   | "create_order"
   | "update_order_status"
   | "update_order_details"
-  | "cancel_order";
+  | "cancel_order"
+  /** Committed after generate_instagram_post; not a model-callable tool. */
+  | "publish_instagram_post";
 
 export async function getPendingAction(
   ctx: Pick<StoreAgentContext, "storeId" | "sessionId">,
@@ -127,6 +139,9 @@ export async function handlePendingOnInbound(
   }
 
   if (intent === "cancel") {
+    if (pending.toolName === "publish_instagram_post") {
+      await rejectPendingInstagramPost(ctx, pending.arguments as Record<string, unknown>);
+    }
     await clearPendingAction(ctx);
     return { status: "cancelled", summary: pending.summary };
   }
@@ -236,9 +251,53 @@ async function executePending(
     case "cancel_order": {
       return cancelOrder(ctx.storeId, Number(args.orderNumber), String(args.reason ?? ""));
     }
+    case "publish_instagram_post": {
+      const postId = String(args.postId ?? "");
+      const userId =
+        typeof args.userId === "string" && args.userId.trim()
+          ? args.userId.trim()
+          : await resolveStoreOwnerUserId(ctx.storeId);
+      if (!userId || !postId) {
+        return { ok: false, error: "Missing Instagram post to publish." };
+      }
+      const res = await publishInstagramPost(userId, postId);
+      if (!res.ok || !res.data.ok) {
+        return {
+          ok: false,
+          error: res.data.error || "Instagram upload failed.",
+          post: res.data.post ?? null,
+        };
+      }
+      return {
+        ok: true,
+        platformPostId: res.data.platformPostId,
+        post: res.data.post,
+      };
+    }
     default: {
       const _exhaustive: never = toolName;
       throw new Error(`Unknown pending tool: ${_exhaustive}`);
     }
+  }
+}
+
+async function rejectPendingInstagramPost(
+  ctx: StoreAgentContext,
+  args: Record<string, unknown>,
+): Promise<void> {
+  const postId = String(args.postId ?? "");
+  if (!postId) return;
+  const userId =
+    typeof args.userId === "string" && args.userId.trim()
+      ? args.userId.trim()
+      : await resolveStoreOwnerUserId(ctx.storeId);
+  if (!userId) return;
+  try {
+    await rejectInstagramPost(userId, postId);
+  } catch (e) {
+    console.error(
+      "[confirm] reject Instagram post failed:",
+      (e as Error).message,
+    );
   }
 }

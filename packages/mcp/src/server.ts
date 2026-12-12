@@ -7,9 +7,11 @@ import {
   archiveProductSchema,
   bookParcelsSchema,
   cancelOrderSchema,
+  checkInstagramConnectionSchema,
   checkStockSchema,
   confirmAndPackSchema,
   createOrderSchema,
+  generateInstagramPostSchema,
   getCustomerSchema,
   getDashboardSchema,
   getOrderSchema,
@@ -31,6 +33,10 @@ import {
   runListLowStock,
   runListOrders,
 } from "./tools/reads";
+import {
+  runCheckInstagramConnection,
+  runGenerateInstagramPost,
+} from "./tools/instagram";
 import {
   runAddProduct,
   runArchiveProduct,
@@ -169,6 +175,38 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     async (args) => {
       try {
         return jsonToolResult(await runListLowStock(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "check_instagram_connection",
+    {
+      description:
+        "Check whether this store's Instagram account is linked in Social Sync. Call before generating a post when unsure.",
+      inputSchema: checkInstagramConnectionSchema,
+    },
+    async () => {
+      try {
+        return jsonToolResult(await runCheckInstagramConnection(ctx));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "generate_instagram_post",
+    {
+      description:
+        "Generate an Instagram draft (image + caption). Optional productName (name or SKU). Does not upload until the admin replies YES / approve. If Instagram is not linked, returns a clear error.",
+      inputSchema: generateInstagramPostSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runGenerateInstagramPost(ctx, args));
       } catch (e) {
         return jsonToolError(e);
       }

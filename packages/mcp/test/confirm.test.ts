@@ -3,7 +3,17 @@ import { classifyConfirmation } from "../src/confirm";
 
 describe("classifyConfirmation", () => {
   it("accepts allowlisted YES phrases", () => {
-    for (const msg of ["yes", "YES", "Yes!", "haan", "han.", "ji", "jee", "confirm"]) {
+    for (const msg of [
+      "yes",
+      "YES",
+      "Yes!",
+      "haan",
+      "han.",
+      "ji",
+      "jee",
+      "confirm",
+      "approve",
+    ]) {
       expect(classifyConfirmation(msg), msg).toBe("confirm");
     }
   });

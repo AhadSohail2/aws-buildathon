@@ -32,6 +32,18 @@ vi.mock("@crackastore/store", () => ({
   unpackOrder: (...args: unknown[]) => unpackOrder(...args),
 }));
 
+const publishInstagramPost = vi.fn();
+const rejectInstagramPost = vi.fn();
+
+vi.mock("../src/social/client", () => ({
+  publishInstagramPost: (...args: unknown[]) => publishInstagramPost(...args),
+  rejectInstagramPost: (...args: unknown[]) => rejectInstagramPost(...args),
+}));
+
+vi.mock("../src/social/owner", () => ({
+  resolveStoreOwnerUserId: vi.fn(async () => "user_owner"),
+}));
+
 const { handlePendingOnInbound } = await import("../src/confirm");
 
 const ctx: StoreAgentContext = {
@@ -207,5 +219,43 @@ describe("handlePendingOnInbound", () => {
     const result = await handlePendingOnInbound(ctx, "ji");
     expect(result).toMatchObject({ status: "committed", toolName: "update_order_status" });
     expect(unpackOrder).toHaveBeenCalledWith("store_1", 1042);
+  });
+
+  it("publishes Instagram on approve", async () => {
+    publishInstagramPost.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { ok: true, platformPostId: "ig_1", post: { postId: "post_1", status: "UPLOADED" } },
+    });
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "publish_instagram_post",
+        arguments: { postId: "post_1", userId: "user_owner" },
+        summary: "Publish Instagram post",
+      }),
+    );
+    const result = await handlePendingOnInbound(ctx, "approve");
+    expect(result).toMatchObject({ status: "committed", toolName: "publish_instagram_post" });
+    expect(publishInstagramPost).toHaveBeenCalledWith("user_owner", "post_1");
+    expect(rejectInstagramPost).not.toHaveBeenCalled();
+  });
+
+  it("rejects Instagram draft on nahi without publishing", async () => {
+    rejectInstagramPost.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { ok: true },
+    });
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "publish_instagram_post",
+        arguments: { postId: "post_1", userId: "user_owner" },
+        summary: "Publish Instagram post",
+      }),
+    );
+    const result = await handlePendingOnInbound(ctx, "nahi");
+    expect(result).toEqual({ status: "cancelled", summary: "Publish Instagram post" });
+    expect(rejectInstagramPost).toHaveBeenCalledWith("user_owner", "post_1");
+    expect(publishInstagramPost).not.toHaveBeenCalled();
   });
 });

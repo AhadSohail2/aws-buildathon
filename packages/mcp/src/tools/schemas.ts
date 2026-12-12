@@ -126,6 +126,13 @@ export const cancelOrderSchema = z.object({
   reason: z.string().min(1).max(500).optional(),
 });
 
+export const checkInstagramConnectionSchema = z.object({});
+
+export const generateInstagramPostSchema = z.object({
+  /** Product name or SKU. Omit to generate a general Instagram post. */
+  productName: z.string().min(1).max(200).optional(),
+});
+
 /** All tool input schemas — used in tests to assert no tenant/store id fields. */
 export const TOOL_SCHEMAS = {
   get_dashboard: getDashboardSchema,
@@ -135,6 +142,7 @@ export const TOOL_SCHEMAS = {
   get_customer: getCustomerSchema,
   check_stock: checkStockSchema,
   list_low_stock: listLowStockSchema,
+  check_instagram_connection: checkInstagramConnectionSchema,
   confirm_and_pack: confirmAndPackSchema,
   book_parcels: bookParcelsSchema,
   send_whatsapp: sendWhatsappSchema,
@@ -146,6 +154,7 @@ export const TOOL_SCHEMAS = {
   update_order_status: updateOrderStatusSchema,
   update_order_details: updateOrderDetailsSchema,
   cancel_order: cancelOrderSchema,
+  generate_instagram_post: generateInstagramPostSchema,
 } as const;
 
 export type ToolName = keyof typeof TOOL_SCHEMAS;
