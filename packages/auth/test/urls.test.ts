@@ -4,7 +4,6 @@ import { appUrl, loginUrl, safeReturnTo, trustedAppOrigins } from "../src/urls";
 const env = {
   BETTER_AUTH_URL: "https://app.crackastore.com/",
   WHATSAPP_APP_URL: "https://whatsapp.crackastore.com",
-  SUPPLY_CHAIN_APP_URL: "https://supply.crackastore.com",
   AUTH_TRUSTED_ORIGINS: "https://preview-123.vercel.app, not a url",
 };
 
@@ -14,7 +13,6 @@ describe("trustedAppOrigins", () => {
       "https://app.crackastore.com",
       "https://www.app.crackastore.com",
       "https://whatsapp.crackastore.com",
-      "https://supply.crackastore.com",
       "https://preview-123.vercel.app",
     ]);
   });
@@ -48,7 +46,7 @@ describe("safeReturnTo", () => {
 describe("appUrl / loginUrl", () => {
   it("falls back to local dev ports", () => {
     expect(appUrl("whatsapp", {})).toBe("http://localhost:3001");
-    expect(appUrl("supplyChain", {})).toBe("http://localhost:3002");
+    expect(appUrl("social", {})).toBe("http://localhost:3003");
   });
 
   it("sends signed-out users to the platform with a return address", () => {

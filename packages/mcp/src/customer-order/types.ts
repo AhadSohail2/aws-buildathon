@@ -30,6 +30,10 @@ export type DraftState = {
   orderNumber: number | null;
   /** Asked once whether to reuse a prior delivery profile. */
   reuseAsked: boolean;
+  /** How many times we already showed order status this draft. */
+  statusShownCount: number;
+  /** Waiting for yes/no on talking to the store owner after status insist. */
+  awaitingOwnerOffer: boolean;
 };
 
 export type ExtractionIntent =
@@ -43,7 +47,20 @@ export type ExtractionIntent =
   | "change"
   | "unrelated"
   | "more_yes"
-  | "more_no";
+  | "more_no"
+  | "track_status";
+
+/** Latest parcel facts for status / owner-escalation replies. */
+export type OrderStatusFact = {
+  number: number;
+  status: string;
+  packed: boolean;
+  trackingNo: string | null;
+  customerName: string;
+  city: string;
+  eta: string | null;
+  lines: Array<{ name: string; variant: string; qty: number }>;
+};
 
 export type SlotExtraction = {
   intent: ExtractionIntent;
@@ -70,6 +87,8 @@ export type CatalogFacts = {
   delivery: { fee: number; freeOver: number };
   minOrder: number;
   codLimit: number;
+  /** Most recent order for this phone, when any. */
+  latestOrder: OrderStatusFact | null;
 };
 
 export type ReplyBrief =
@@ -120,13 +139,20 @@ export type ReplyBrief =
   | { kind: "stale_reset" }
   | { kind: "unrelated"; note?: string }
   | { kind: "type_text" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string }
+  | { kind: "order_status"; order: OrderStatusFact }
+  | { kind: "no_order_status" }
+  | { kind: "offer_owner"; order: OrderStatusFact | null }
+  | { kind: "escalated_owner" }
+  | { kind: "owner_declined" };
 
 export type ReduceResult = {
   draft: DraftState;
   brief: ReplyBrief;
   /** When true, runner should call placeCodOrder then set orderId/number. */
   shouldPlace: boolean;
+  /** When true, runner should WhatsApp the store owner with escalate details. */
+  shouldEscalateOwner?: boolean;
 };
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -146,5 +172,7 @@ export function emptyDraft(language: CustomerLanguage | null = null): DraftState
     orderId: null,
     orderNumber: null,
     reuseAsked: false,
+    statusShownCount: 0,
+    awaitingOwnerOffer: false,
   };
 }

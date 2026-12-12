@@ -1,8 +1,0 @@
-@import "tailwindcss";
-@import "@crackastore/ui/styles.css";
-
-/* Supplier messages in Urdu script read right to left. */
-.urdu-text {
-  direction: rtl;
-  unicode-bidi: plaintext;
-}

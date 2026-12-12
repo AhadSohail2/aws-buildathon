@@ -6,6 +6,7 @@ import {
   isBrowseMessage,
   isSocialMessage,
 } from "../src/customer-order/extract";
+import { isTrackStatusMessage } from "../src/customer-order/phrases";
 import { renderReplyBrief } from "../src/customer-order/templates";
 
 describe("resolveOrderLanguage", () => {
@@ -57,6 +58,20 @@ describe("fallbackExtract", () => {
       const extracted = fallbackExtract({ message, pendingSlot: "product" });
       expect(extracted.intent).toBe("browse");
       expect(extracted.productQuery).toBeNull();
+    }
+  });
+
+  it("treats order tracking questions as track_status", () => {
+    for (const message of [
+      "where is my order",
+      "track my order",
+      "mera order kahan hai",
+      "order status",
+      "kab ayega",
+    ]) {
+      expect(isTrackStatusMessage(message)).toBe(true);
+      const extracted = fallbackExtract({ message, pendingSlot: "product" });
+      expect(extracted.intent).toBe("track_status");
     }
   });
 
@@ -164,5 +179,31 @@ describe("renderReplyBrief", () => {
     expect(text).toMatch(/Reply with the name/i);
     expect(text).toContain("White Lawn Suit —");
     expect(text).toMatch(/3 piece\n\n• Blue Lawn/);
+  });
+
+  it("renders order status and owner escalation replies", () => {
+    const status = renderReplyBrief(
+      {
+        kind: "order_status",
+        order: {
+          number: 4810,
+          status: "booked",
+          packed: true,
+          trackingNo: "TRK-4810",
+          customerName: "Noor",
+          city: "Lahore",
+          eta: null,
+          lines: [{ name: "White Lawn Suit", variant: "", qty: 1 }],
+        },
+      },
+      "en",
+    );
+    expect(status).toContain("#4810");
+    expect(status).toContain("TRK-4810");
+    expect(status).toMatch(/Booked/i);
+
+    const escalated = renderReplyBrief({ kind: "escalated_owner" }, "en");
+    expect(escalated).toMatch(/owner/i);
+    expect(escalated).toMatch(/soon/i);
   });
 });

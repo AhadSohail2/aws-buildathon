@@ -26,6 +26,17 @@ const variantProduct: ShopProduct = {
   sizes: ["M", "L"],
 };
 
+const sampleOrder = {
+  number: 4810,
+  status: "booked",
+  packed: true,
+  trackingNo: "TRK-4810",
+  customerName: "Noor Fatima",
+  city: "Lahore",
+  eta: null,
+  lines: [{ name: "White Lawn Suit", variant: "", qty: 1 }],
+};
+
 function facts(over: Partial<CatalogFacts> = {}): CatalogFacts {
   return {
     storeName: "Noor Textiles",
@@ -38,6 +49,7 @@ function facts(over: Partial<CatalogFacts> = {}): CatalogFacts {
     delivery: { fee: 15_000, freeOver: 500_000 },
     minOrder: 0,
     codLimit: 50_000_000,
+    latestOrder: null,
     ...over,
   };
 }
@@ -298,6 +310,65 @@ describe("reduceCustomerOrder", () => {
       messageText: "salam",
     });
     expect(result.brief.kind).toBe("blocked");
+  });
+
+  it("returns order status on the first track ask", () => {
+    const result = reduceCustomerOrder({
+      draft: emptyDraft("en"),
+      extraction: extraction({ intent: "track_status" }),
+      facts: facts({ latestOrder: sampleOrder }),
+      phone: "+92 300 1234567",
+      messageText: "where is my order",
+    });
+    expect(result.brief).toEqual({ kind: "order_status", order: sampleOrder });
+    expect(result.draft.statusShownCount).toBe(1);
+    expect(result.shouldEscalateOwner).toBeFalsy();
+  });
+
+  it("offers the owner after a second track ask, then escalates on yes", () => {
+    const first = reduceCustomerOrder({
+      draft: emptyDraft("roman_ur"),
+      extraction: extraction({ intent: "track_status" }),
+      facts: facts({ latestOrder: sampleOrder }),
+      phone: "+92 300 1234567",
+      messageText: "mera order kahan hai",
+    });
+    expect(first.brief.kind).toBe("order_status");
+
+    const insist = reduceCustomerOrder({
+      draft: first.draft,
+      extraction: extraction({ intent: "track_status" }),
+      facts: facts({ latestOrder: sampleOrder }),
+      phone: "+92 300 1234567",
+      messageText: "order status",
+    });
+    expect(insist.brief.kind).toBe("offer_owner");
+    expect(insist.draft.awaitingOwnerOffer).toBe(true);
+
+    const yes = reduceCustomerOrder({
+      draft: insist.draft,
+      extraction: extraction({ intent: "confirm" }),
+      facts: facts({ latestOrder: sampleOrder }),
+      phone: "+92 300 1234567",
+      messageText: "haan",
+    });
+    expect(yes.brief.kind).toBe("escalated_owner");
+    expect(yes.shouldEscalateOwner).toBe(true);
+    expect(yes.draft.awaitingOwnerOffer).toBe(false);
+  });
+
+  it("tracks status after place without wiping the placed draft", () => {
+    const draft = markDraftPlaced(emptyDraft("en"), "ord1", 4810);
+    const result = reduceCustomerOrder({
+      draft,
+      extraction: extraction({ intent: "track_status" }),
+      facts: facts({ latestOrder: sampleOrder }),
+      phone: "+92 300 1234567",
+      messageText: "track my order",
+    });
+    expect(result.brief.kind).toBe("order_status");
+    expect(result.draft.phase).toBe("placed");
+    expect(result.draft.orderNumber).toBe(4810);
   });
 
   it("thanks again after place without creating another order", () => {

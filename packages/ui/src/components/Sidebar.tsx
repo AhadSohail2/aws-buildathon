@@ -34,7 +34,6 @@ export const NAV_ICONS = {
   customers: Users,
   storefront: Palette,
   settings: Settings,
-  /** Supply Chain app. */
   suppliers: Factory,
   quotes: FileText,
   approvals: ClipboardCheck,

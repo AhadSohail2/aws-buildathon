@@ -326,7 +326,7 @@ async function persistInboundOrOutbound(
     messageType === "listResponseMessage";
 
   // Website order confirmation: customer replies (including media) go to the
-  // worker. This beats supply-chain routing when the phone has an open confirmation.
+  // worker. This beats gateway app routing when the phone has an open confirmation.
   if (!fromMe && participantRole === ChatParticipantRole.customer) {
     try {
       const open = await findOpenConfirmationForPhone(instance.tenantId, phone, {

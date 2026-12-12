@@ -1,15 +1,17 @@
 import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
-import { appUrl } from "@crackastore/auth/urls";
 import { withTenant, type Prisma } from "@crackastore/db";
 import { normalizePhone, sendTextMessage } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
 
 /**
- * The WhatsApp gateway for other apps (Supply Chain today). Apps never talk
- * to Evolution directly: they POST /api/gateway/messages here, and replies
- * on a chat an app last wrote to are forwarded back to that app.
+ * WhatsApp gateway for other first-party apps. Apps never talk to Evolution
+ * directly: they POST /api/gateway/messages here, and replies on a chat an
+ * app last wrote to are forwarded back to that app.
+ *
+ * Register an app here when it needs outbound+inbound routing. Empty until
+ * a feature (e.g. restock) uses the gateway again.
  */
 
 export type GatewayButton = { id: string; title: string };
@@ -24,12 +26,8 @@ export type GatewayMessage = {
 };
 
 /** Apps that may route replies, and where their inbound endpoint lives. */
-const APP_INBOUND: Record<string, () => string> = {
-  supply: () => `${appUrl("supplyChain")}/api/supply/inbound`,
-};
-const APP_APPROVALS: Record<string, (id: string) => string> = {
-  supply: (id) => `${appUrl("supplyChain")}/api/supply/approvals/${encodeURIComponent(id)}/decide`,
-};
+const APP_INBOUND: Record<string, () => string> = {};
+const APP_APPROVALS: Record<string, (id: string) => string> = {};
 const ROUTE_TTL_MS = 14 * 24 * 3600_000;
 
 export function hasGatewaySecret(req: Request): boolean {

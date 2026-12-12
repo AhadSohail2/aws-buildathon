@@ -16,8 +16,8 @@ import { loadOrCreateDraft, saveDraft } from "./draft-store";
 import { extractCustomerSlots, isBrowseMessage, isSocialMessage } from "./extract";
 import { resolveOrderLanguage } from "./language";
 import { markDraftPlaced, reduceCustomerOrder } from "./reducer";
-import { renderReplyBrief } from "./templates";
-import type { CatalogFacts, DraftState } from "./types";
+import { buildCustomerOwnerEscalationMessage, renderReplyBrief } from "./templates";
+import type { CatalogFacts, DraftState, OrderStatusFact } from "./types";
 import { emptyDraft } from "./types";
 
 function toShopProduct(p: {
@@ -67,6 +67,8 @@ export type RunCustomerOrderTurnInput = {
   /** Non-text inbound (image/voice) — ask them to type. */
   nonText?: boolean;
   replyToCustomer: (text: string) => Promise<void>;
+  /** WhatsApp the store owner (admin phone). Optional in tests. */
+  notifyOwner?: (text: string) => Promise<void>;
   /** Injected in tests. */
   model?: LanguageModel;
 };
@@ -175,6 +177,7 @@ export async function runCustomerOrderTurn(
       : null;
 
     const lineProducts = await loadLineProducts(input.storeId, draft);
+    const latestOrder = await loadLatestOrderStatus(input.storeId, phone, draft);
 
     const facts: CatalogFacts = {
       storeName: store.name,
@@ -187,6 +190,7 @@ export async function runCustomerOrderTurn(
       delivery: { fee: store.deliveryFee, freeOver: store.freeDeliveryOver },
       minOrder: store.minOrder,
       codLimit: store.codLimit,
+      latestOrder,
     };
 
     let result = reduceCustomerOrder({
@@ -252,6 +256,33 @@ export async function runCustomerOrderTurn(
       await saveDraft(input.storeId, rowId, result.draft);
     }
 
+    if (result.shouldEscalateOwner && input.notifyOwner) {
+      void input
+        .notifyOwner(
+          buildCustomerOwnerEscalationMessage({
+            storeName: store.name,
+            customerPhone: phone,
+            customerName:
+              result.draft.customerName ??
+              latestOrder?.customerName ??
+              customer?.name ??
+              null,
+            order: latestOrder,
+            customerMessage: input.messageText,
+          }),
+        )
+        .catch((error) => {
+          console.error(
+            JSON.stringify({
+              scope: "customer-order-turn",
+              storeId: input.storeId,
+              event: "owner_notify_failed",
+              error: error instanceof Error ? error.message : String(error),
+            }),
+          );
+        });
+    }
+
     const language = result.draft.language ?? "en";
     const text = renderReplyBrief(result.brief, language);
 
@@ -288,6 +319,58 @@ async function loadProduct(tenantId: string, productId: string): Promise<ShopPro
       select: productSelect,
     });
     return p ? toShopProduct(p) : null;
+  });
+}
+
+async function loadLatestOrderStatus(
+  tenantId: string,
+  phone: string,
+  draft: DraftState,
+): Promise<OrderStatusFact | null> {
+  return withTenant(tenantId, async (tx) => {
+    const row = draft.orderId
+      ? await tx.order.findFirst({
+          where: { id: draft.orderId },
+          select: {
+            number: true,
+            status: true,
+            packed: true,
+            trackingNo: true,
+            customerName: true,
+            customerCity: true,
+            eta: true,
+            lines: { select: { name: true, variant: true, qty: true } },
+          },
+        })
+      : await tx.order.findFirst({
+          where: { customerPhone: phone },
+          orderBy: { placedAt: "desc" },
+          select: {
+            number: true,
+            status: true,
+            packed: true,
+            trackingNo: true,
+            customerName: true,
+            customerCity: true,
+            eta: true,
+            lines: { select: { name: true, variant: true, qty: true } },
+          },
+        });
+    if (!row) return null;
+    return {
+      number: row.number,
+      status: row.status,
+      packed: row.packed,
+      trackingNo: row.trackingNo,
+      customerName: row.customerName,
+      city: row.customerCity,
+      eta: row.eta?.toISOString() ?? null,
+      lines: row.lines.map((l) => ({
+        name: l.name,
+        variant: l.variant ?? "",
+        qty: l.qty,
+      })),
+    };
   });
 }
 

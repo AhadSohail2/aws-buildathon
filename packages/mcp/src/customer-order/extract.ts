@@ -2,6 +2,7 @@ import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
 import { createAdminModel } from "../model";
 import {
+  isTrackStatusMessage,
   matchMoreItemsNo,
   matchMoreItemsYes,
   matchOrderCancel,
@@ -23,6 +24,7 @@ const modelSchema = z.object({
     "unrelated",
     "more_yes",
     "more_no",
+    "track_status",
   ]),
   productQuery: z.string().nullable(),
   qty: z.number().int().min(1).max(99).nullable(),
@@ -64,6 +66,10 @@ export function fallbackExtract(input: {
 
   if (matchOrderCancel(text)) {
     return emptyExtraction("cancel", "phrase");
+  }
+
+  if (isTrackStatusMessage(text)) {
+    return emptyExtraction("track_status", "phrase");
   }
 
   if (input.pendingSlot === "confirm" && matchOrderConfirm(text)) {
@@ -282,18 +288,21 @@ export function buildSlotExtractionPrompt(input: {
     "- change: correct a previous field.",
     "- unrelated: weather, jokes, or anything that is not an order. productQuery null.",
     "- more_yes / more_no: they want another item, or they do not.",
+    "- track_status: they ask where their order is, for tracking, delivery timing, or order status. productQuery null.",
     "",
     "Examples:",
     '- "hello" → greeting, productQuery null',
     '- "kya available hai" → browse, productQuery null',
     '- "lawn 3 piece" when a lawn suit is in the name list → product, productQuery "lawn 3 piece"',
     '- "2" while the slot is qty → details, qty 2, productQuery null',
+    '- "where is my order" → track_status, productQuery null',
+    '- "mera order kahan hai" → track_status, productQuery null',
     '- "what is the weather" → unrelated, productQuery null',
     "",
     "Rules:",
     "- productQuery is only the product phrase, never a greeting and never the whole sentence \"I want to order\".",
     "- If the message does not name or describe a product, do not use intent product.",
-    "- While the slot is qty, variant, name, city, or address, prefer details unless they clearly switch to another product.",
+    "- While the slot is qty, variant, name, city, or address, prefer details unless they clearly switch to another product or ask for order status.",
     "- qty is an integer from 1 to 99 only when they clearly state a quantity, otherwise null.",
     "- name, city, and address stay null unless that field was clearly given.",
     "",
@@ -343,8 +352,12 @@ export async function extractCustomerSlots(input: {
     productNames,
   });
 
-  // Fast path: clear confirm/cancel phrases never need the model.
-  if (fallback.intent === "confirm" || fallback.intent === "cancel") {
+  // Fast path: clear confirm/cancel/track phrases never need the model.
+  if (
+    fallback.intent === "confirm" ||
+    fallback.intent === "cancel" ||
+    fallback.intent === "track_status"
+  ) {
     return fallback;
   }
   if (
@@ -385,6 +398,10 @@ export async function extractCustomerSlots(input: {
     const onProductSlot = input.pendingSlot === "product" || input.pendingSlot === "more_items";
     if (onProductSlot && (object.intent === "browse" || isBrowseMessage(input.message))) {
       return emptyExtraction("browse", "model");
+    }
+
+    if (object.intent === "track_status" || isTrackStatusMessage(input.message)) {
+      return emptyExtraction("track_status", "model");
     }
 
     return {

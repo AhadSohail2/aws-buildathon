@@ -20,7 +20,8 @@ async function getBoss(): Promise<PgBoss> {
         });
       });
       await boss.start();
-      await boss.createQueue(WHATSAPP_AGENT_QUEUE);
+      // Match worker: orphaned active jobs unblock the chat after 2 minutes.
+      await boss.createQueue(WHATSAPP_AGENT_QUEUE, { expireInSeconds: 120 });
       return boss;
     })();
   }
@@ -37,6 +38,7 @@ export async function enqueueWhatsAppAgentTurn(job: WhatsAppAgentJob): Promise<s
     retryLimit: 2,
     retryDelay: 5,
     retryBackoff: true,
+    expireInSeconds: 120,
     // One active turn per chat across workers.
     group: { id: job.sessionId },
   });

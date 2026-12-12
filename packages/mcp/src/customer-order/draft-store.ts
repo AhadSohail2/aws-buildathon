@@ -14,6 +14,8 @@ type LinesEnvelope = {
   pendingVariant?: string | null;
   reuseAsked?: boolean;
   orderNumber?: number | null;
+  statusShownCount?: number;
+  awaitingOwnerOffer?: boolean;
 };
 
 function readLines(value: unknown): DraftLine[] {
@@ -39,9 +41,18 @@ function parseLinesColumn(value: unknown): LinesEnvelope {
       pendingVariant: env.pendingVariant ?? null,
       reuseAsked: Boolean(env.reuseAsked),
       orderNumber: env.orderNumber ?? null,
+      statusShownCount: env.statusShownCount ?? 0,
+      awaitingOwnerOffer: Boolean(env.awaitingOwnerOffer),
     };
   }
-  return { items: [], pendingVariant: null, reuseAsked: false, orderNumber: null };
+  return {
+    items: [],
+    pendingVariant: null,
+    reuseAsked: false,
+    orderNumber: null,
+    statusShownCount: 0,
+    awaitingOwnerOffer: false,
+  };
 }
 
 export function draftFromRow(row: CustomerOrderDraft): DraftState {
@@ -60,6 +71,8 @@ export function draftFromRow(row: CustomerOrderDraft): DraftState {
     orderId: row.orderId,
     orderNumber: env.orderNumber ?? null,
     reuseAsked: Boolean(env.reuseAsked),
+    statusShownCount: env.statusShownCount ?? 0,
+    awaitingOwnerOffer: Boolean(env.awaitingOwnerOffer),
   };
 }
 
@@ -69,6 +82,8 @@ function linesToJson(draft: DraftState) {
     pendingVariant: draft.pendingVariant,
     reuseAsked: draft.reuseAsked,
     orderNumber: draft.orderNumber,
+    statusShownCount: draft.statusShownCount,
+    awaitingOwnerOffer: draft.awaitingOwnerOffer,
   };
   return toJson(envelope);
 }

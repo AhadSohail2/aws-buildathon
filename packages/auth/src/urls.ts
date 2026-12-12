@@ -8,13 +8,12 @@
  * `?next=<their absolute URL>`, and the platform sends them back.
  */
 
-export type AppKey = "platform" | "whatsapp" | "supplyChain" | "social";
+export type AppKey = "platform" | "whatsapp" | "social";
 
 /** Env variable holding each app's public URL (origin, no trailing slash needed). */
 export const APP_URL_ENV: Record<AppKey, string> = {
   platform: "BETTER_AUTH_URL",
   whatsapp: "WHATSAPP_APP_URL",
-  supplyChain: "SUPPLY_CHAIN_APP_URL",
   social: "SOCIAL_APP_URL",
 };
 
@@ -22,7 +21,6 @@ export const APP_URL_ENV: Record<AppKey, string> = {
 const DEV_DEFAULTS: Record<AppKey, string> = {
   platform: "http://localhost:3000",
   whatsapp: "http://localhost:3001",
-  supplyChain: "http://localhost:3002",
   social: "http://localhost:3003",
 };
 
@@ -55,7 +53,7 @@ export function trustedAppOrigins(env: Env = process.env): string[] {
   if (platform) {
     urls.push(platform, platform.replace("://www.", "://"), platform.replace("://", "://www.").replace("://www.www.", "://www."));
   }
-  for (const app of ["whatsapp", "supplyChain", "social"] as const) {
+  for (const app of ["whatsapp", "social"] as const) {
     const url = clean(env[APP_URL_ENV[app]]);
     if (url) urls.push(url);
   }

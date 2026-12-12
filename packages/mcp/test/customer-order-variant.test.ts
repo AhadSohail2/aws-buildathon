@@ -27,6 +27,7 @@ function facts(over: Partial<CatalogFacts> = {}): CatalogFacts {
     delivery: { fee: 15_000, freeOver: 500_000 },
     minOrder: 0,
     codLimit: 50_000_000,
+    latestOrder: null,
     ...over,
   };
 }

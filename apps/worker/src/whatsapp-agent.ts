@@ -1,5 +1,5 @@
 import { withTenant } from "@crackastore/db";
-import { sendTextMessage } from "@crackastore/gateway";
+import { getStoreInstance, sendTextMessage } from "@crackastore/gateway";
 import { runAdminTurn, runCustomerOrderTurn } from "@crackastore/mcp";
 import type { WhatsAppAgentJob } from "@crackastore/shared";
 
@@ -83,6 +83,11 @@ export async function processWhatsAppAgentJob(job: WhatsAppAgentJob): Promise<vo
       nonText,
       replyToCustomer: async (reply) => {
         await sendTextMessage({ tenantId, to: phone, text: reply });
+      },
+      notifyOwner: async (outbound) => {
+        const instance = await getStoreInstance(tenantId);
+        if (!instance?.adminPhone) return;
+        await sendTextMessage({ tenantId, to: instance.adminPhone, text: outbound });
       },
     });
 

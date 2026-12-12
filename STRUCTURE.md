@@ -23,8 +23,7 @@ aws-buildathon/
 ├── apps/
 │   ├── web/              Karobar platform: landing page, merchant admin, storefronts, sign-in, API routes (:3000)
 │   ├── worker/           Background jobs: courier sync, daily summary, WhatsApp admin agent
-│   ├── whatsapp/         WhatsApp gateway: Evolution instance, QR, chats, webhook → enqueue (:3001)
-│   └── supply-chain/     Supply Chain (:3002)
+│   └── whatsapp/         WhatsApp gateway: Evolution instance, QR, chats, webhook → enqueue (:3001)
 ├── packages/
 │   ├── db/               Prisma schema + migrations for the one shared database, RLS, client, encryption, dev seed
 │   ├── auth/             Shared Better Auth config, session/active-store helpers, cross-app sign-in redirects
@@ -49,8 +48,7 @@ How the pieces depend on each other:
 ```
 apps/web ──────────┬──► packages/ui, packages/store
                    ├──► packages/auth ──► packages/db ◄── apps/worker ──► packages/mcp, gateway, store
-apps/whatsapp ─────┼──► packages/gateway (+ pg-boss enqueue)
-apps/supply-chain ─┴──► packages/auth, packages/db, packages/env
+apps/whatsapp ─────┴──► packages/gateway (+ pg-boss enqueue)
 ```
 
 `packages/*` never import from `apps/*`.

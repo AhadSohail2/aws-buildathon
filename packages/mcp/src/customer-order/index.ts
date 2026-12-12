@@ -5,7 +5,7 @@ export {
 } from "./run-turn";
 export { reduceCustomerOrder, markDraftPlaced } from "./reducer";
 export { extractCustomerSlots, fallbackExtract } from "./extract";
-export { renderReplyBrief } from "./templates";
+export { renderReplyBrief, buildCustomerOwnerEscalationMessage } from "./templates";
 export { resolveOrderLanguage } from "./language";
 export { resolveVariant, scoreOptionMatch } from "./variant";
 export {
@@ -13,6 +13,8 @@ export {
   matchOrderCancel,
   matchMoreItemsYes,
   matchMoreItemsNo,
+  isTrackStatusMessage,
+  isTalkOwnerMessage,
 } from "./phrases";
 export {
   loadOrCreateDraft,
@@ -30,5 +32,6 @@ export type {
   ReduceResult,
   CustomerLanguage,
   ExtractionIntent,
+  OrderStatusFact,
 } from "./types";
 export { DRAFT_TTL_MS } from "./types";

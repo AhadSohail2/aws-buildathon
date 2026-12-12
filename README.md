@@ -11,7 +11,6 @@ sign-in**.
 apps/web            Karobar platform (Next.js): landing page, merchant admin (/admin), storefronts, sign-in   :3000
 apps/worker         Background jobs (pg-boss): daily summary, WhatsApp admin agent
 apps/whatsapp       WhatsApp gateway (Next.js): Evolution connect, chats, webhook → enqueue agent turns      :3001
-apps/supply-chain   Supply Chain (Next.js): suppliers, WhatsApp RFQs, purchase orders, MCP server          :3002
 (apps/social)       Social Sync: to be added (port 3003, SOCIAL_APP_URL is already reserved)
 
 packages/db         Prisma schema + migrations for the ONE shared database, row-level security, client
@@ -54,14 +53,14 @@ platform has sign-in screens and `/api/auth`:
 1. A signed-out visitor opens `whatsapp.…/whatsapp`.
 2. The WhatsApp app redirects to `app.…/login?next=https://whatsapp.…/whatsapp`.
 3. After signing in, the platform sends them back (only to URLs of our own apps: `BETTER_AUTH_URL`,
-   `WHATSAPP_APP_URL`, `SUPPLY_CHAIN_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS`).
+   `WHATSAPP_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS`).
 4. Every app picks the same **active store**: the one chosen in the platform's store switcher (`kb_store` cookie), or
    the merchant's first store.
-
+ 
 Signing out in any app signs out everywhere.
 
 For the cookie to reach every app, the apps must share a parent domain (e.g. `app.crackastore.com`,
-`whatsapp.crackastore.com`, `supply.crackastore.com`) with `AUTH_COOKIE_DOMAIN=.crackastore.com`. On localhost the
+`whatsapp.crackastore.com`) with `AUTH_COOKIE_DOMAIN=.crackastore.com`. On localhost the
 apps run on different ports of the same host, so nothing is needed.
 
 **One env file.** Locally, every app, script and test reads `<repo root>/.env` (via `@crackastore/env`). A single
@@ -95,11 +94,10 @@ Run:
 pnpm dev                 # every app
 pnpm dev:web             # platform + worker only
 pnpm dev:whatsapp        # WhatsApp gateway only (start Evolution first: services/evolution)
-pnpm dev:supply-chain    # Supply Chain only
 ```
 
-Sign in at http://localhost:3000/login (demo: `demo@crackastore.com` / `crackastore-demo-1` after seeding); the same
-session then works on http://localhost:3002 (Supply Chain). WhatsApp is set up in the Store admin at /admin/whatsapp.
+Sign in at http://localhost:3000/login (demo: `demo@crackastore.com` / `crackastore-demo-1` after seeding).
+WhatsApp is set up in the Store admin at /admin/whatsapp.
 
 Checks: `pnpm typecheck`, `pnpm lint`, `pnpm test` (the database integration tests in `packages/db/test`,
 `apps/web/test` and `apps/worker/test` write test data through `MIGRATE_DATABASE_URL`: point it at a local or
@@ -113,7 +111,6 @@ Every app is its own deployable. They only share the database and the auth value
 | --- | --- | --- | --- |
 | `apps/web` | Vercel project (or any Node host) | `apps/web` | `next build` / `next start` |
 | `apps/whatsapp` | Vercel project (or any Node host) | `apps/whatsapp` | `next build` / `next start --port 3001` |
-| `apps/supply-chain` | Vercel project (or any Node host) | `apps/supply-chain` | `next build` / `next start --port 3002` |
 | `apps/worker` | Long-running Node process (EC2, ECS, Fly, Railway…) | repo root | `pnpm --filter @crackastore/worker start` |
 | `services/evolution` | EC2 / ECS with Docker | `services/evolution` | `docker compose up -d` (own database) |
 
@@ -124,21 +121,20 @@ a minimal Docker build context for one app.
 
 **Environment per app.** Set the **same values** for the shared variables in every app that uses them:
 
-| Variable | web | worker | whatsapp | supply-chain |
-| --- | :-: | :-: | :-: | :-: |
-| `DATABASE_URL`, `DATABASE_POOL_MAX` | ✓ | ✓ | ✓ | ✓ |
-| `MIGRATE_DATABASE_URL` | | ✓ (job queue) | ✓ (enqueue agent) | |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN` | ✓ | | ✓ | ✓ |
-| `WHATSAPP_APP_URL`, `SUPPLY_CHAIN_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS` | ✓ | | ✓ | ✓ |
-| `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | | |
-| `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | | |
-| `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `HOSTINGER_API_TOKEN`, `STORE_CNAME_TARGET` | ✓ (store subdomains) | | | |
-| `CRON_SECRET` | ✓ (`/api/cron/domains`) | | | ✓ |
-| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | ✓ (WhatsApp page) | ✓ (agent replies) | ✓ | |
-| `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | ✓ (WhatsApp page) | | ✓ | |
-| `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | | ✓ (supplier chats) |
-| `INTERNAL_API_SECRET` (app-to-app) | ✓ | | ✓ | ✓ |
-| `SUPPLY_WHATSAPP_MODE`, `CRON_SECRET`, `WHATSAPP_GATEWAY_URL`, `STORE_URL` | | | | ✓ |
+| Variable | web | worker | whatsapp |
+| --- | :-: | :-: | :-: |
+| `DATABASE_URL`, `DATABASE_POOL_MAX` | ✓ | ✓ | ✓ |
+| `MIGRATE_DATABASE_URL` | | ✓ (job queue) | ✓ (enqueue agent) |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN` | ✓ | | ✓ |
+| `WHATSAPP_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS` | ✓ | | ✓ |
+| `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | |
+| `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | |
+| `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `HOSTINGER_API_TOKEN`, `STORE_CNAME_TARGET` | ✓ (store subdomains) | | |
+| `CRON_SECRET` | ✓ (`/api/cron/domains`) | | |
+| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | ✓ (WhatsApp page) | ✓ (agent replies) | ✓ |
+| `EVOLUTION_WEBHOOK_URL`, `EVOLUTION_WEBHOOK_SECRET` | ✓ (WhatsApp page) | | ✓ |
+| `AI_API_KEY`, `AI_PROVIDER`, `AI_MODEL` | | ✓ (admin agent) | |
+| `INTERNAL_API_SECRET` (app-to-app) | ✓ | | ✓ |
 
 `DATABASE_URL` is needed at build time too (the platform prerenders store pages).
 
@@ -152,7 +148,6 @@ several app deploys migrate concurrently.
 | --- | --- | --- |
 | `app.crackastore.com` | web | `BETTER_AUTH_URL=https://app.crackastore.com`, `APP_HOST=app.crackastore.com` |
 | `whatsapp.crackastore.com` | whatsapp | `WHATSAPP_APP_URL=https://whatsapp.crackastore.com` |
-| `supply.crackastore.com` | supply-chain | `SUPPLY_CHAIN_APP_URL=https://supply.crackastore.com` |
 | `evolution.crackastore.com` | Evolution | `EVOLUTION_WEBHOOK_URL=https://whatsapp.crackastore.com/api/webhooks/evolution` |
 
 All apps: `AUTH_COOKIE_DOMAIN=.crackastore.com` and every `*_APP_URL` set as above. Store subdomains
@@ -162,9 +157,9 @@ components, never merchant code. If you'd rather keep it off store hosts, put th
 
 ## Adding a new app (e.g. Social Sync)
 
-1. Create `apps/social` (copy `apps/supply-chain` as a starting point), name it `@crackastore/social`, port 3003.
+1. Create `apps/social` (copy `apps/whatsapp` as a starting point for a thin app), name it `@crackastore/social`, port 3003.
 2. Depend on `@crackastore/db`, `@crackastore/auth` and `@crackastore/env` (`workspace:*`).
-3. In `next.config.ts` call `loadRootEnv()`; add a `proxy.ts` and a `requireAppContext()` helper like supply-chain's,
+3. In `next.config.ts` call `loadRootEnv()`; add a `proxy.ts` and a `requireAppContext()` helper like WhatsApp's,
    using `appUrl("social")`.
 4. New tables go in `packages/db/prisma/schema.prisma` with a `tenantId`, plus row-level security in the migration
    (copy the policy block from `20261212120000_whatsapp`).

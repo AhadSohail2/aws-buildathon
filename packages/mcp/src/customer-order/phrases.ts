@@ -124,3 +124,35 @@ export function matchReuseYes(message: string): boolean {
 export function matchReuseNo(message: string): boolean {
   return matchMoreItemsNo(message) || normalize(message) === "no";
 }
+
+/**
+ * Customer asking where their order is / for tracking or status.
+ * Keep this separate from product browse and social fillers.
+ */
+export function isTrackStatusMessage(message: string): boolean {
+  const value = normalize(message);
+  if (!value || value.length > 120) return false;
+
+  if (
+    /^(?:where(?:'s| is)? my order|track(?: my)? order|order (?:status|track(?:ing)?)|status of (?:my )?order|check(?: my)? order|my order status|order kahan(?: hai)?|mera order kahan(?: hai)?|order(?: ka)? status|tracking(?: number)?|parcel kahan(?: hai)?|kab (?:ayega|aayega|pahuchega|deliver)(?:\b.*)?|kab tak (?:ayega|aayega|pahuchega)|delivery kab|mera parcel kahan(?: hai)?|order track|track karo|status batao|order check)$/i.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+
+  return (
+    /\b(?:track(?: my)? order|order status|order kahan|parcel kahan|mera order kahan|where is my order|tracking (?:no|number|id))\b/i.test(
+      value,
+    ) || /\bkab (?:ayega|aayega|pahuchega)\b/i.test(value)
+  );
+}
+
+/** Explicit ask to speak with the store owner / human. */
+export function isTalkOwnerMessage(message: string): boolean {
+  const value = normalize(message);
+  if (!value || value.length > 100) return false;
+  return /(?:talk(?: to)?(?: the)? owner|speak(?: to)?(?: the)? owner|call(?: the)? owner|owner se (?:baat|rabta)|owner ko (?:bulao|bolo)|insaan se baat|human please|store owner|dukandar se|malik se)/i.test(
+    value,
+  );
+}

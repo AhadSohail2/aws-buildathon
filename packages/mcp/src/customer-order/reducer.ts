@@ -1,6 +1,8 @@
 import { deliveryFor, matchCity, suggestCity, type ShopProduct } from "@crackastore/store";
 import { isBrowseMessage, isSocialMessage } from "./extract";
 import {
+  isTalkOwnerMessage,
+  isTrackStatusMessage,
   matchMoreItemsNo,
   matchMoreItemsYes,
   matchOrderCancel,
@@ -312,6 +314,76 @@ function handleProductSearch(
   };
 }
 
+function handleTrackOrOwner(
+  draft: DraftState,
+  facts: CatalogFacts,
+  messageText: string,
+  extraction: SlotExtraction,
+): ReduceResult | null {
+  // Waiting for yes/no on talking to the owner.
+  if (draft.awaitingOwnerOffer) {
+    if (matchReuseYes(messageText) || extraction.intent === "confirm" || isTalkOwnerMessage(messageText)) {
+      return {
+        draft: { ...draft, awaitingOwnerOffer: false },
+        brief: { kind: "escalated_owner" },
+        shouldPlace: false,
+        shouldEscalateOwner: true,
+      };
+    }
+    if (matchReuseNo(messageText) || extraction.intent === "reject" || extraction.intent === "more_no") {
+      return {
+        draft: { ...draft, awaitingOwnerOffer: false },
+        brief: { kind: "owner_declined" },
+        shouldPlace: false,
+      };
+    }
+    // Re-ask until they answer.
+    return {
+      draft,
+      brief: { kind: "offer_owner", order: facts.latestOrder },
+      shouldPlace: false,
+    };
+  }
+
+  const wantsTrack =
+    extraction.intent === "track_status" || isTrackStatusMessage(messageText);
+  const wantsOwner = isTalkOwnerMessage(messageText);
+
+  if (wantsOwner) {
+    return {
+      draft: { ...draft, awaitingOwnerOffer: true },
+      brief: { kind: "offer_owner", order: facts.latestOrder },
+      shouldPlace: false,
+    };
+  }
+
+  if (!wantsTrack) return null;
+
+  // Already showed status once — treat a repeat ask as insist → offer owner.
+  if (draft.statusShownCount >= 1) {
+    return {
+      draft: { ...draft, awaitingOwnerOffer: true },
+      brief: { kind: "offer_owner", order: facts.latestOrder },
+      shouldPlace: false,
+    };
+  }
+
+  const order = facts.latestOrder;
+  if (!order) {
+    return {
+      draft: { ...draft, statusShownCount: draft.statusShownCount + 1 },
+      brief: { kind: "no_order_status" },
+      shouldPlace: false,
+    };
+  }
+
+  return {
+    draft: { ...draft, statusShownCount: draft.statusShownCount + 1 },
+    brief: { kind: "order_status", order },
+    shouldPlace: false,
+  };
+}
+
 /**
  * Pure conversation reducer for the WhatsApp customer order flow.
  * Catalog lookups and order placement happen outside; this only updates draft + brief.
@@ -330,6 +402,10 @@ export function reduceCustomerOrder(input: {
   if (facts.blocked) {
     return { draft, brief: { kind: "blocked" }, shouldPlace: false };
   }
+
+  // Status / owner path runs before draft reset so post-place tracking works.
+  const trackOrOwner = handleTrackOrOwner(draft, facts, messageText, extraction);
+  if (trackOrOwner) return trackOrOwner;
 
   if (draft.phase === "placed" && draft.orderNumber != null) {
     if (matchOrderConfirm(messageText) || extraction.intent === "confirm") {

@@ -36,8 +36,11 @@ await boss.work("daily-summary", async () => {
   console.info(`[worker] daily-summary: ${sent} emails`);
 });
 
-// WhatsApp admin agent: one active turn per chat (groupConcurrency: 1).
-await boss.createQueue(WHATSAPP_AGENT_QUEUE);
+// WhatsApp admin/customer agent: one active turn per chat (groupConcurrency: 1).
+// Short expire so a crashed worker frees the session group within ~2 minutes
+// instead of the pg-boss default of 15 minutes.
+await boss.createQueue(WHATSAPP_AGENT_QUEUE, { expireInSeconds: 120 });
+await boss.updateQueue(WHATSAPP_AGENT_QUEUE, { expireInSeconds: 120 });
 await boss.work(
   WHATSAPP_AGENT_QUEUE,
   { batchSize: 1, groupConcurrency: 1 },

@@ -1,5 +1,5 @@
 import { formatRs } from "../money";
-import type { CustomerLanguage, ReplyBrief } from "./types";
+import type { CustomerLanguage, OrderStatusFact, ReplyBrief } from "./types";
 
 function pick(
   language: CustomerLanguage,
@@ -539,6 +539,97 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
         ),
       });
 
+    case "order_status":
+      return renderOrderStatus(brief.order, language);
+
+    case "no_order_status":
+      return pick(language, {
+        en: joinLines(
+          "I could not find an order on this number yet.",
+          "",
+          "If you already ordered, share the order number, or tell me what you would like to order.",
+        ),
+        roman_ur: joinLines(
+          "Is number par abhi koi order nahi mila.",
+          "",
+          "Agar pehle order kiya hai to order number bhejain, ya naya order bata dein.",
+        ),
+        ur: joinLines(
+          "اس نمبر پر ابھی کوئی آرڈر نہیں ملا۔",
+          "",
+          "اگر پہلے آرڈر کیا ہے تو آرڈر نمبر بھیجیں، یا نیا آرڈر بتائیں۔",
+        ),
+      });
+
+    case "offer_owner":
+      return pick(language, {
+        en: joinLines(
+          brief.order
+            ? `I already shared the latest update for order #${brief.order.number}.`
+            : "I already shared the latest update I have.",
+          "",
+          "Would you like to talk with the store owner?",
+          "",
+          "Reply YES and I will share your details with them. They will contact you soon.",
+        ),
+        roman_ur: joinLines(
+          brief.order
+            ? `Order #${brief.order.number} ka latest update main pehle bhej chuka hoon.`
+            : "Jo latest update mere paas thi woh pehle bhej chuka hoon.",
+          "",
+          "Kya aap store owner se baat karna chahte hain?",
+          "",
+          "YES likhein — main aap ki details owner ko bhej dunga. Woh jald rabta karenge.",
+        ),
+        ur: joinLines(
+          brief.order
+            ? `آرڈر #${brief.order.number} کی تازہ ترین معلومات میں پہلے بھیج چکا ہوں۔`
+            : "جو تازہ ترین معلومات میرے پاس تھیں وہ پہلے بھیج چکا ہوں۔",
+          "",
+          "کیا آپ اسٹور اونر سے بات کرنا چاہتے ہیں؟",
+          "",
+          "YES لکھیں — میں آپ کی تفصیلات اونر کو بھیج دوں گا۔ وہ جلد رابطہ کریں گے۔",
+        ),
+      });
+
+    case "escalated_owner":
+      return pick(language, {
+        en: joinLines(
+          "I have shared your details with the store owner.",
+          "",
+          "They will contact you soon.",
+        ),
+        roman_ur: joinLines(
+          "Main ne aap ki details store owner ko bhej di hain.",
+          "",
+          "Woh jald aap se rabta karenge.",
+        ),
+        ur: joinLines(
+          "میں نے آپ کی تفصیلات اسٹور اونر کو بھیج دی ہیں۔",
+          "",
+          "وہ جلد آپ سے رابطہ کریں گے۔",
+        ),
+      });
+
+    case "owner_declined":
+      return pick(language, {
+        en: joinLines(
+          "No problem.",
+          "",
+          "I can help with a new order anytime — just tell me the product name.",
+        ),
+        roman_ur: joinLines(
+          "Theek hai, koi baat nahi.",
+          "",
+          "Naye order ke liye product ka naam bhej dein.",
+        ),
+        ur: joinLines(
+          "ٹھیک ہے، کوئی بات نہیں۔",
+          "",
+          "نئے آرڈر کے لیے پروڈکٹ کا نام بھیج دیں۔",
+        ),
+      });
+
     case "type_text":
       return pick(language, {
         en: joinLines(
@@ -562,6 +653,145 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
       return String(_exhaustive);
     }
   }
+}
+
+function statusLabel(
+  order: OrderStatusFact,
+  language: CustomerLanguage,
+): string {
+  const key = order.status;
+  if (key === "pending" && order.packed) {
+    return pick(language, {
+      en: "Packed and ready to book with the courier",
+      roman_ur: "Pack ho chuka hai, courier booking hone wali hai",
+      ur: "پیک ہو چکا ہے، کورئیر بکنگ ہونے والی ہے",
+    });
+  }
+  const labels: Record<string, { en: string; roman_ur: string; ur: string }> = {
+    pending: {
+      en: "Received — we are preparing it",
+      roman_ur: "Order mil gaya — tayari ho rahi hai",
+      ur: "آرڈر مل گیا — تیاری ہو رہی ہے",
+    },
+    booked: {
+      en: "Booked with the courier",
+      roman_ur: "Courier ke saath book ho gaya",
+      ur: "کورئیر کے ساتھ بک ہو گیا",
+    },
+    picked_up: {
+      en: "Picked up by the courier",
+      roman_ur: "Courier ne uthaya hai",
+      ur: "کورئیر نے اٹھا لیا ہے",
+    },
+    in_transit: {
+      en: "On the way to your city",
+      roman_ur: "Aap ke city ki taraf ja raha hai",
+      ur: "آپ کے شہر کی طرف جا رہا ہے",
+    },
+    out_for_delivery: {
+      en: "Out for delivery today",
+      roman_ur: "Aaj delivery ke liye nikal chuka hai",
+      ur: "آج ڈیلیوری کے لیے نکل چکا ہے",
+    },
+    delivered: {
+      en: "Delivered",
+      roman_ur: "Deliver ho chuka hai",
+      ur: "ڈیلیور ہو چکا ہے",
+    },
+    attempt_failed: {
+      en: "Delivery attempt failed — the courier will try again",
+      roman_ur: "Delivery attempt fail hua — courier dobara try karega",
+      ur: "ڈیلیوری کوشش ناکام ہوئی — کورئیر دوبارہ کوشش کرے گا",
+    },
+    returned: {
+      en: "Returned to the store",
+      roman_ur: "Store wapas aa gaya",
+      ur: "اسٹور واپس آ گیا",
+    },
+    cancelled: {
+      en: "Cancelled",
+      roman_ur: "Cancel ho chuka hai",
+      ur: "منسوخ ہو چکا ہے",
+    },
+  };
+  const row = labels[key] ?? {
+    en: key.replace(/_/g, " "),
+    roman_ur: key.replace(/_/g, " "),
+    ur: key.replace(/_/g, " "),
+  };
+  return pick(language, row);
+}
+
+function renderOrderStatus(order: OrderStatusFact, language: CustomerLanguage): string {
+  const status = statusLabel(order, language);
+  const items = order.lines
+    .map((l) => `• ${productLabel(l.name, l.variant)} × ${l.qty}`)
+    .join("\n");
+  const tracking = order.trackingNo?.trim() || null;
+  const city = order.city?.trim() || null;
+
+  return pick(language, {
+    en: joinLines(
+      `Here is the latest update for order #${order.number}:`,
+      "",
+      `Status: ${status}`,
+      tracking ? `Tracking: ${tracking}` : null,
+      city ? `City: ${city}` : null,
+      items ? "" : null,
+      items || null,
+      "",
+      "Need anything else?",
+    ),
+    roman_ur: joinLines(
+      `Order #${order.number} ka latest update:`,
+      "",
+      `Status: ${status}`,
+      tracking ? `Tracking: ${tracking}` : null,
+      city ? `City: ${city}` : null,
+      items ? "" : null,
+      items || null,
+      "",
+      "Kuch aur madad chahiye?",
+    ),
+    ur: joinLines(
+      `آرڈر #${order.number} کی تازہ ترین معلومات:`,
+      "",
+      `سٹیٹس: ${status}`,
+      tracking ? `ٹریکنگ: ${tracking}` : null,
+      city ? `شہر: ${city}` : null,
+      items ? "" : null,
+      items || null,
+      "",
+      "کچھ اور مدد چاہیے؟",
+    ),
+  });
+}
+
+/** WhatsApp note to the store owner when a shopper asks to be contacted. */
+export function buildCustomerOwnerEscalationMessage(input: {
+  storeName: string;
+  customerPhone: string;
+  customerName?: string | null;
+  order?: OrderStatusFact | null;
+  customerMessage?: string | null;
+}): string {
+  const parts = [
+    `Customer wants to speak with you (${input.storeName}).`,
+    "",
+    `Customer: ${input.customerName?.trim() || "Customer"} · ${input.customerPhone}`,
+  ];
+  if (input.order) {
+    parts.push(
+      `Order #${input.order.number} · status: ${input.order.status}${
+        input.order.trackingNo ? ` · tracking ${input.order.trackingNo}` : ""
+      }`,
+    );
+  }
+  if (input.customerMessage?.trim()) {
+    parts.push("", `Customer message: ${input.customerMessage.trim().slice(0, 500)}`);
+  }
+  parts.push("", "Please contact them when you can.");
+  return parts.join("\n");
 }
 
 function variantPrompt(

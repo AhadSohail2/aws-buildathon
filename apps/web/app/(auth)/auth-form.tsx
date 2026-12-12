@@ -12,7 +12,7 @@ import { authClient } from "@/lib/auth-client";
 
 /**
  * Post-login destination: a same-site path, or an absolute URL on one of our
- * other apps (WhatsApp, supply chain…) when its origin is in `appOrigins`.
+ * other apps (WhatsApp, …) when its origin is in `appOrigins`.
  */
 function safeNext(next: string | null, appOrigins: readonly string[] = []): string {
   return safeReturnTo(next, appOrigins, "/admin");
