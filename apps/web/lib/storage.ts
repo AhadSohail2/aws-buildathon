@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import sharp, { type Metadata } from "sharp";
 
 /**
@@ -10,8 +11,9 @@ import sharp, { type Metadata } from "sharp";
  * stripped of metadata, and stored as WebP at fixed widths so the CDN can
  * serve them without an image optimizer.
  *
- * Driver: local disk (UPLOAD_DIR). The R2 driver plugs into the same
- * put/get functions once a bucket and keys are configured.
+ * When AWS_S3_BUCKET is set, objects are stored in that bucket. Reads fall
+ * back to local disk (UPLOAD_DIR) so files uploaded before S3 still serve.
+ * The browser always loads them through /media, using the server's credentials.
  */
 
 export const IMAGE_WIDTHS = [400, 800, 1200] as const;
@@ -21,24 +23,69 @@ const ALLOWED = new Set(["jpeg", "png", "webp", "avif", "heif"]);
 // turbopackIgnore: these paths are runtime data, not source files to trace into the build.
 const root = () => path.resolve(/* turbopackIgnore: true */ process.env.UPLOAD_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), ".uploads"));
 
+function bucketName() {
+  return process.env.AWS_S3_BUCKET?.trim() ?? "";
+}
+
+let client: S3Client | undefined;
+function s3() {
+  if (!client) {
+    client = new S3Client({ region: process.env.AWS_REGION?.trim() || "us-east-1" });
+  }
+  return client;
+}
+
 /** Keys look like "<tenantId>/<hash>-800.webp"; nothing else is ever read. */
 export function isSafeKey(key: string): boolean {
   return /^[a-z0-9]{10,40}\/[a-f0-9]{16}-(400|800|1200)\.webp$/.test(key);
 }
 
-async function put(key: string, data: Buffer) {
+async function putLocal(key: string, data: Buffer) {
   const file = path.join(/* turbopackIgnore: true */ root(), key);
   await mkdir(/* turbopackIgnore: true */ path.dirname(file), { recursive: true });
   await writeFile(/* turbopackIgnore: true */ file, data);
 }
 
-export async function getObject(key: string): Promise<Buffer | null> {
-  if (!isSafeKey(key)) return null;
+async function put(key: string, data: Buffer) {
+  const bucket = bucketName();
+  if (!bucket) {
+    await putLocal(key, data);
+    return;
+  }
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: data,
+      ContentType: "image/webp",
+      CacheControl: "public, max-age=31536000, immutable",
+    }),
+  );
+}
+
+async function readLocal(key: string): Promise<Buffer | null> {
   try {
     return await readFile(/* turbopackIgnore: true */ path.join(/* turbopackIgnore: true */ root(), key));
   } catch {
     return null;
   }
+}
+
+export async function getObject(key: string): Promise<Buffer | null> {
+  if (!isSafeKey(key)) return null;
+  const bucket = bucketName();
+  if (bucket) {
+    try {
+      const obj = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      if (!obj.Body) return readLocal(key);
+      return Buffer.from(await obj.Body.transformToByteArray());
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (name !== "NoSuchKey" && name !== "NotFound" && status !== 404) throw err;
+    }
+  }
+  return readLocal(key);
 }
 
 export interface StoredImage {

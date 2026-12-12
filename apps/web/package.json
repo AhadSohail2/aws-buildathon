@@ -12,6 +12,7 @@
     "e2e": "node e2e/checkout.e2e.mjs && node e2e/merchant.e2e.mjs && node e2e/catalog.e2e.mjs && node e2e/pages.e2e.mjs && node e2e/storefront.e2e.mjs && node e2e/templates.e2e.mjs && node e2e/look.e2e.mjs && node e2e/orders.e2e.mjs && node e2e/onboarding.e2e.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@crackastore/auth": "workspace:*",
     "@crackastore/db": "workspace:*",
     "@crackastore/env": "workspace:*",

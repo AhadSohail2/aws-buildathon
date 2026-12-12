@@ -129,6 +129,7 @@ a minimal Docker build context for one app.
 | `WHATSAPP_APP_URL`, `SOCIAL_APP_URL`, `AUTH_TRUSTED_ORIGINS` | ✓ | | ✓ |
 | `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | |
 | `ROOT_DOMAIN`, `APP_HOST`, `ERROR_WEBHOOK_URL`, `UPLOAD_DIR` | ✓ | | |
+| `AWS_S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | ✓ (product images) | | |
 | `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `HOSTINGER_API_TOKEN`, `STORE_CNAME_TARGET` | ✓ (store subdomains) | | |
 | `CRON_SECRET` | ✓ (`/api/cron/domains`) | | |
 | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY` | ✓ (WhatsApp page) | ✓ (agent replies) | ✓ |
@@ -289,7 +290,7 @@ All 12 Figma screens, the four screens that weren't designed yet, and the brief'
 | Item | Today | To finish |
 | --- | --- | --- |
 | Email delivery | Printed to the console | Set `RESEND_API_KEY` and a verified `EMAIL_FROM` domain |
-| Image storage | Local disk (`UPLOAD_DIR`) | R2 bucket + keys; add an R2 driver in `apps/web/lib/storage.ts` |
+| Image storage | S3 when `AWS_S3_BUCKET` is set; otherwise local disk (`UPLOAD_DIR`) | Bucket, region, and IAM keys in the root `.env` |
 | Custom domains | DNS check works; domains go live on a correct CNAME | Register hostnames with Cloudflare for SaaS (SSL) |
 | Online payments | COD only; "Pay online" shows "coming soon" | Merchant gateway (e.g. Safepay), hosted checkout only |
 | Merchant billing | Plans shown; upgrades by message, invoiced manually | Payment method for subscriptions |
