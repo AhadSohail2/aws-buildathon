@@ -15,6 +15,7 @@ import {
   findOpenConfirmationForPhone,
 } from "@crackastore/store";
 import { routeInbound } from "@/lib/gateway/gateway";
+import { runJobsAfterResponse } from "@/lib/jobs/run";
 import { enqueueWhatsAppAgentTurn } from "@/lib/whatsapp/agent-queue";
 import { decideInboundAgentEnqueue } from "@/lib/whatsapp/inbound-agent";
 import { mapEvolutionStateToStatus } from "@crackastore/gateway";
@@ -338,6 +339,7 @@ async function persistInboundOrOutbound(
           confirmationId: open.id,
           messageId: stored.messageId,
         });
+        runJobsAfterResponse();
         whatsappLog.info("webhook.confirmation_reply_enqueued", {
           instanceName: instance.instanceName,
           phone,
@@ -390,6 +392,7 @@ async function persistInboundOrOutbound(
         sessionId: stored.sessionId,
         messageId: stored.messageId,
       });
+      runJobsAfterResponse();
       whatsappLog.info(
         decision.role === "admin"
           ? "webhook.admin_message_enqueued"

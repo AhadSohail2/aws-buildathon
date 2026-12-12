@@ -111,13 +111,24 @@ Every app is its own deployable. They only share the database and the auth value
 | --- | --- | --- | --- |
 | `apps/web` | Vercel project (or any Node host) | `apps/web` | `next build` / `next start` |
 | `apps/whatsapp` | Vercel project (or any Node host) | `apps/whatsapp` | `next build` / `next start --port 3001` |
-| `apps/worker` | Long-running Node process (EC2, ECS, Fly, Railway…) | repo root | `pnpm --filter @crackastore/worker start` |
+| `apps/worker` | Long-running Node process, **or** inside `apps/whatsapp` on Vercel (below) | repo root | `pnpm --filter @crackastore/worker start` |
 | `services/evolution` | EC2 / ECS with Docker | `services/evolution` | `docker compose up -d` (own database) |
 
 On Vercel: create one project per app from this repository and set its **Root Directory** to the app folder. Vercel
 installs the whole pnpm workspace (which also generates the Prisma client). To skip builds when an app didn't change,
 set the Ignored Build Step to `npx turbo-ignore`. Outside Vercel, `npx turbo prune @crackastore/<app> --docker` gives
 a minimal Docker build context for one app.
+
+**Background jobs on Vercel (no always-on worker).** Set `RUN_JOBS_INLINE=1` on the web and WhatsApp projects. The
+worker's handlers (`apps/worker/src/jobs.ts`) then run inside the WhatsApp app:
+
+- Right after a job is queued: the Evolution webhook runs WhatsApp agent replies and confirmation replies after it
+  answers (`after()`), and checkout asks `POST /api/cron/jobs` (header `x-internal-secret`) to send the confirmation.
+- On a clock: `.github/workflows/background-jobs.yml` calls `/api/cron/jobs` with `Authorization: Bearer
+  CRON_SECRET` every 30 minutes for reminders, no-reply checks, retries, the 21:00 evening summary and pg-boss
+  maintenance. It needs the repository secret `CRON_SECRET`. The WhatsApp project also needs `CRON_SECRET` and the
+  `AI_*` keys. pg-boss `groupConcurrency` keeps one job per chat running; an advisory lock keeps the periodic work
+  to one run at a time.
 
 **Environment per app.** Set the **same values** for the shared variables in every app that uses them:
 

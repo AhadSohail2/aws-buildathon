@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./jobs": "./src/jobs.ts"
+  },
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
@@ -17,6 +20,7 @@
     "@crackastore/mcp": "workspace:*",
     "@crackastore/shared": "workspace:*",
     "@crackastore/store": "workspace:*",
+    "pg": "^8.23.1",
     "pg-boss": "12.40.0",
     "resend": "6.41.0",
     "tsx": "^4"
@@ -24,6 +28,7 @@
   "devDependencies": {
     "@eslint/js": "^9",
     "@types/node": "^20",
+    "@types/pg": "^8",
     "eslint": "^9",
     "typescript": "^5",
     "typescript-eslint": "^8",
