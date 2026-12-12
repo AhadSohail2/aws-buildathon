@@ -27,8 +27,11 @@ async function getBoss(): Promise<PgBoss> {
   return bossPromise;
 }
 
-/** Enqueue an admin inbound message for the worker agent (async; webhook stays fast). */
-export async function enqueueAdminAgentTurn(job: WhatsAppAgentJob): Promise<string | null> {
+/**
+ * Enqueue an inbound WhatsApp message for the worker (admin agent or customer
+ * order flow). Same queue + per-session group so one chat never runs two turns.
+ */
+export async function enqueueWhatsAppAgentTurn(job: WhatsAppAgentJob): Promise<string | null> {
   const boss = await getBoss();
   const id = await boss.send(WHATSAPP_AGENT_QUEUE, job, {
     retryLimit: 2,
@@ -45,3 +48,6 @@ export async function enqueueAdminAgentTurn(job: WhatsAppAgentJob): Promise<stri
   });
   return id;
 }
+
+/** @deprecated Prefer enqueueWhatsAppAgentTurn — same implementation. */
+export const enqueueAdminAgentTurn = enqueueWhatsAppAgentTurn;

@@ -8,19 +8,26 @@ import {
   withTenant,
   type WhatsAppInstance,
 } from "@crackastore/db";
-import { phoneFromRemoteJid, phonesMatch, sendTextMessage } from "@crackastore/gateway";
+import { phoneFromRemoteJid, phonesMatch } from "@crackastore/gateway";
 import { enqueueOrderConfirmationReply } from "@crackastore/shared";
 import {
   extractOrderNumberHint,
   findOpenConfirmationForPhone,
 } from "@crackastore/store";
 import { routeInbound } from "@/lib/gateway/gateway";
-import { enqueueAdminAgentTurn } from "@/lib/whatsapp/agent-queue";
+import { enqueueWhatsAppAgentTurn } from "@/lib/whatsapp/agent-queue";
 import { mapEvolutionStateToStatus } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
 
-const CUSTOMER_REPLY =
-  "I cannot currently help with that. If you need help with anything else, just tell me. Or if you would like to speak with the owner, reply and we will escalate.";
+const PLAIN_TEXT_TYPES = new Set(["conversation", "extendedTextMessage", "text"]);
+const CUSTOMER_MEDIA_TYPES = new Set([
+  "imageMessage",
+  "audioMessage",
+  "ptt",
+  "videoMessage",
+  "documentMessage",
+  "stickerMessage",
+]);
 
 export type EvolutionWebhookPayload = {
   event?: string;
@@ -376,60 +383,50 @@ async function persistInboundOrOutbound(
     if (routed) return { saved: true, replied: false };
   }
 
-  // Inbound text: customers get a short polite reply. Admin messages are
-  // enqueued for the worker AI agent (per-session serialized via pg-boss).
+  // Inbound admin text → admin agent. Customer text/media → order receiver.
+  // Both share the whatsapp-agent queue (per-session serialized via pg-boss).
+  const isPlainText = PLAIN_TEXT_TYPES.has(messageType);
+  const isCustomerMedia =
+    participantRole === ChatParticipantRole.customer && CUSTOMER_MEDIA_TYPES.has(messageType);
+
   if (
     !fromMe &&
-    body &&
-    (messageType === "conversation" ||
-      messageType === "extendedTextMessage" ||
-      messageType === "text")
+    ((isPlainText && body) || isCustomerMedia)
   ) {
-    if (participantRole === ChatParticipantRole.admin) {
-      try {
-        const jobId = await enqueueAdminAgentTurn({
-          tenantId: instance.tenantId,
-          sessionId: stored.sessionId,
-          messageId: stored.messageId,
-        });
-        whatsappLog.info("webhook.admin_message_enqueued", {
+    try {
+      const jobId = await enqueueWhatsAppAgentTurn({
+        tenantId: instance.tenantId,
+        sessionId: stored.sessionId,
+        messageId: stored.messageId,
+      });
+      whatsappLog.info(
+        participantRole === ChatParticipantRole.admin
+          ? "webhook.admin_message_enqueued"
+          : "webhook.customer_message_enqueued",
+        {
           instanceName: instance.instanceName,
           phone,
           sessionId: stored.sessionId,
           messageId: stored.messageId,
+          messageType,
           jobId,
-        });
-      } catch (error) {
-        whatsappLog.error("webhook.admin_enqueue_failed", {
+        },
+      );
+    } catch (error) {
+      whatsappLog.error(
+        participantRole === ChatParticipantRole.admin
+          ? "webhook.admin_enqueue_failed"
+          : "webhook.customer_enqueue_failed",
+        {
           instanceName: instance.instanceName,
           phone,
           sessionId: stored.sessionId,
           messageId: stored.messageId,
           error: error instanceof Error ? error.message : String(error),
-        });
-      }
-      return { saved: true, replied: false };
+        },
+      );
     }
-
-    try {
-      await sendTextMessage({
-        tenantId: instance.tenantId,
-        to: phone,
-        text: CUSTOMER_REPLY,
-      });
-      whatsappLog.info("webhook.customer_reply_sent", {
-        instanceName: instance.instanceName,
-        phone,
-      });
-      return { saved: true, replied: true };
-    } catch (error) {
-      whatsappLog.error("webhook.customer_reply_failed", {
-        instanceName: instance.instanceName,
-        phone,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return { saved: true, replied: false };
-    }
+    return { saved: true, replied: false };
   }
 
   return { saved: true, replied: false };
