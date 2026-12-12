@@ -7,6 +7,8 @@ import {
 import { whatsappLog } from "@/lib/whatsapp/logger";
 
 export const runtime = "nodejs";
+// Room for the queued reply that runs after the response (lib/jobs/run.ts).
+export const maxDuration = 60;
 
 function timingSafeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;

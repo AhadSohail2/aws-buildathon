@@ -17,6 +17,7 @@
     "@crackastore/gateway": "workspace:*",
     "@crackastore/shared": "workspace:*",
     "@crackastore/store": "workspace:*",
+    "@crackastore/worker": "workspace:*",
     "next": "16.4.6",
     "pg-boss": "12.40.0",
     "react": "19.3.0",

@@ -1,0 +1,26 @@
+# Runs the background jobs that need a clock (order-confirmation reminders and
+# no-reply checks, retries, the 21:00 evening summary, pg-boss maintenance).
+# Chat replies and confirmation messages don't wait for this: the apps run
+# them right after queuing them (apps/whatsapp/src/lib/jobs/run.ts).
+#
+# Every 30 minutes keeps a private repo inside GitHub's free Actions minutes.
+# Needs the repository secret CRON_SECRET (same value as on Vercel).
+name: Background jobs
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run jobs
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 90 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://whatsapp.crackastore.com/api/cron/jobs

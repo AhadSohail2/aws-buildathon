@@ -16,6 +16,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { translator } from "../i18n/messages";
+import { runQueuedJobs } from "../integrations/internal";
 import { rateLimit } from "../rate-limit";
 import { cartCookie, loadCartLines, readCartId } from "./cart";
 import { getStore, tags } from "./data";
@@ -167,13 +168,17 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
   if (created.confirmationId) {
     const confirmationId = created.confirmationId;
     const tenantId = tenant.id;
-    after(() => {
-      void enqueueOrderConfirmationSend({ tenantId, confirmationId }).catch((error) => {
+    after(async () => {
+      try {
+        await enqueueOrderConfirmationSend({ tenantId, confirmationId });
+      } catch (error) {
         console.error(
           `[checkout] order-confirmation enqueue failed order=${created.id}:`,
           error instanceof Error ? error.message : error,
         );
-      });
+        return;
+      }
+      await runQueuedJobs();
     });
   }
   redirect(`/orders/${created.id}`);
