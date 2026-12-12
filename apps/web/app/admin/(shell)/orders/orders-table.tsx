@@ -44,7 +44,16 @@ export interface OrderRow {
   needsAttention?: boolean;
 }
 
-const cols = columns(col.fixed(28), col.fixed(72), col.fill(), col.fixed(140), col.fixed(116), col.fixed(176), col.fixed(96), col.fixed(36));
+const cols = columns(
+  col.fixed(32),
+  col.fixed(80),
+  col.fill(1.6),
+  col.fixed(150),
+  col.fixed(132),
+  col.fixed(200),
+  col.fixed(112),
+  col.fixed(40),
+);
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -204,7 +213,7 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
       </div>
 
       <div className="overflow-x-auto">
-        <DataTable label="Orders" columns={cols} className="min-w-230">
+        <DataTable label="Orders" columns={cols} className="min-w-250">
           <DataHeader>
             <DataCell header>
               <Checkbox
@@ -243,19 +252,21 @@ export function OrdersTable({ rows, labels }: { rows: OrderRow[]; labels: OrderL
                     <Link href={`/admin/orders/${r.number}`} className="block truncate font-semibold hover:underline">
                       {r.customer}
                     </Link>
-                    <p className="truncate text-xs text-mute">{r.city}</p>
+                    <p className="mt-1 truncate text-xs text-mute">{r.city}</p>
                     {r.labels.length ? (
-                      <div className="mt-1 flex flex-wrap gap-1">
+                      <div className="mt-1.5 flex flex-wrap gap-1">
                         {r.labels.map((l) => (
                           <LabelPill key={l.id} label={l} />
                         ))}
                       </div>
                     ) : null}
                   </DataCell>
-                  <DataCell muted className="text-xs">
+                  <DataCell muted className="whitespace-nowrap text-xs">
                     {r.placed}
                   </DataCell>
-                  <DataCell mono muted className="text-xs">{r.trackingNo ?? "—"}</DataCell>
+                  <DataCell mono muted className="whitespace-nowrap text-xs">
+                    {r.trackingNo ?? "—"}
+                  </DataCell>
                   <DataCell>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Pill tone={meta.tone}>{meta.label}</Pill>

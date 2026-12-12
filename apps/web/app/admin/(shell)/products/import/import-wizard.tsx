@@ -21,10 +21,18 @@ import {
   cx,
   formatMoney,
 } from "@crackastore/ui";
-import { Check, FileUp } from "lucide-react";
+import { Check, Download, FileUp } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { importProducts, type ImportResult } from "@/lib/catalog/actions";
-import { IMPORT_FIELDS, autoMap, parseCsv, planImport, rowsToRaw, type ImportField } from "@/lib/catalog/csv";
+import {
+  IMPORT_FIELDS,
+  PRODUCT_CSV_TEMPLATE,
+  autoMap,
+  parseCsv,
+  planImport,
+  rowsToRaw,
+  type ImportField,
+} from "@/lib/catalog/csv";
 
 /** Not in Figma yet: four-step import built from the shared components. */
 
@@ -89,12 +97,25 @@ export function ImportWizard() {
         <Card className="flex flex-col items-start gap-4">
           <CardTitle>Upload a CSV</CardTitle>
           <CardDescription>
-            Export from Shopify, WooCommerce, a spreadsheet or your old system. We need at least name, SKU and price. Prices are in rupees.
+            Export from Shopify, WooCommerce, a spreadsheet or your old system — or download our template and fill it in. We need at least name, SKU and price. Prices are in rupees.
           </CardDescription>
+          <Button
+            type="button"
+            variant="secondary"
+            icon={<Download aria-hidden />}
+            onClick={() => {
+              const url = URL.createObjectURL(new Blob(["\uFEFF" + PRODUCT_CSV_TEMPLATE], { type: "text/csv;charset=utf-8" }));
+              const a = Object.assign(document.createElement("a"), { href: url, download: "crackastore-products-template.csv" });
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            Download CSV template
+          </Button>
           <label className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-row border border-dashed border-line bg-paper px-6 py-12 text-center hover:border-mute has-focus-visible:outline-2 has-focus-visible:outline-focus">
             <FileUp aria-hidden className="size-6 text-mute" />
             <span className="text-md font-semibold">Choose a .csv file</span>
-            <span className="text-xs text-mute">Up to 5,000 rows</span>
+            <span className="text-xs text-mute">Up to 5,000 rows · .csv only</span>
             <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
           </label>
           {error ? <p role="alert" className="text-sm text-red">{error}</p> : null}

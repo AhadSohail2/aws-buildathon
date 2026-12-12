@@ -42,7 +42,10 @@ export function usePopover<T extends HTMLElement = HTMLButtonElement>({
     };
     place();
     const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      // Panel may be portaled to document.body (outside root).
+      if (root.current?.contains(t) || panel.current?.contains(t)) return;
+      setOpen(false);
     };
     const onScroll = (e: Event) => {
       if (!panel.current?.contains(e.target as Node)) setOpen(false);

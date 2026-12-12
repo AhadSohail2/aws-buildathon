@@ -1,16 +1,19 @@
-import { Card, CardDescription, CardTitle, Meter, Money, PageHeader, Pill, cx } from "@crackastore/ui";
+import { ButtonLink, Card, CardDescription, CardTitle, Meter, Money, PageHeader, Pill, cx } from "@crackastore/ui";
+import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { getAdminContext } from "@/lib/data/tenant";
 import { PLANS, planFor } from "@/lib/plans";
+import { subscriptionWhatsAppUrl } from "@/lib/subscription";
 
 export const metadata: Metadata = { title: "Billing" };
 
-/** Not in Figma yet: plan usage and options. Upgrades are invoiced manually to start. */
+/** Plan usage and options. Upgrades go to WhatsApp for now. */
 export default async function BillingPage() {
   const { tenant, repo, stores } = await getAdminContext();
   const plan = planFor(tenant.plan.name);
   const products = (await repo.listProducts()).length;
   const orders = tenant.plan.ordersUsed;
+  const subscribeHref = subscriptionWhatsAppUrl();
 
   const usage = [
     { label: "Orders this month", used: orders, limit: plan.ordersPerMonth, note: "Orders over the limit still go through; we’ll talk before charging." },
@@ -20,7 +23,15 @@ export default async function BillingPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Settings · Billing" title="Plan and usage" />
+      <PageHeader
+        eyebrow="Settings · Billing"
+        title="Plan and usage"
+        actions={
+          <ButtonLink href={subscribeHref} target="_blank" rel="noreferrer" variant="whatsapp" icon={<MessageCircle aria-hidden />}>
+            Get a subscription
+          </ButtonLink>
+        }
+      />
 
       <Card className="flex flex-col gap-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -58,18 +69,39 @@ export default async function BillingPage() {
                 <CardTitle>{p.name.replace(" plan", "")}</CardTitle>
                 {current ? <Pill tone="gold">Your plan</Pill> : null}
               </div>
-              <p className="font-display text-heading font-semibold">{p.price ? <Money amount={p.price} variant="inherit" /> : "Free"}<span className="text-sm font-normal text-mute">{p.price ? " / month" : ""}</span></p>
+              <p className="font-display text-heading font-semibold">
+                {p.price ? <Money amount={p.price} variant="inherit" /> : "Free"}
+                <span className="text-sm font-normal text-mute">{p.price ? " / month" : ""}</span>
+              </p>
               <ul className={cx("flex flex-col gap-1 text-sm")}>
                 <li>{p.ordersPerMonth.toLocaleString("en-US")} orders a month</li>
                 <li>{p.products.toLocaleString("en-US")} products</li>
-                <li>{p.stores} store{p.stores === 1 ? "" : "s"}</li>
+                <li>
+                  {p.stores} store{p.stores === 1 ? "" : "s"}
+                </li>
                 <li>Dispatch labels, Urdu storefront</li>
               </ul>
+              {current ? (
+                <p className="mt-auto text-sm text-mute">This is your current plan.</p>
+              ) : (
+                <ButtonLink
+                  href={subscribeHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="whatsapp"
+                  className="mt-auto"
+                  icon={<MessageCircle aria-hidden />}
+                >
+                  Get subscription
+                </ButtonLink>
+              )}
             </Card>
           );
         })}
       </section>
-      <p className="text-sm text-mute">To change plan, message us on WhatsApp. We invoice monthly; card and JazzCash billing comes later.</p>
+      <p className="text-sm text-mute">
+        Tap Get subscription to WhatsApp us on 0341 3737725. We invoice monthly; card and JazzCash billing comes later.
+      </p>
     </div>
   );
 }

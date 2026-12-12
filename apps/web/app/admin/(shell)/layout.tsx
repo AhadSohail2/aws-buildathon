@@ -40,7 +40,6 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/admin", label: "Today", icon: "today", exact: true, match: ["/admin/get-started"] },
     { href: "/admin/orders", label: "Orders", icon: "orders", badge: dashboard.ordersToday || undefined },
     { href: "/admin/products", label: "Products", icon: "products" },
-    { href: "/admin/dispatch", label: "Dispatch", icon: "dispatch", badge: "new" },
     { href: "/admin/customers", label: "Customers", icon: "customers" },
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp" },
     { href: `${appUrl("social")}/dashboard`, label: "Social Sync", icon: "social" },
@@ -51,7 +50,6 @@ async function Shell({ children }: { children: ReactNode }) {
   const sidebarProps = {
     store: { name: tenant.name, host: tenant.host },
     items: nav,
-    plan: { name: tenant.plan.name, used: tenant.plan.ordersUsed, limit: tenant.plan.ordersLimit, unit: "orders this month" },
     storeSwitcher: <AdminStoreSwitcher stores={stores} activeId={tenant.id} />,
     account: <AccountMenu user={{ name: user.name, email: user.email }} />,
   };

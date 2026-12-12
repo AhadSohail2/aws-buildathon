@@ -3,6 +3,7 @@
 import { Check, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useId, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../lib/cx";
 import { moveFocus, usePopover, useWhenPlaced } from "../lib/use-popover";
 
@@ -87,87 +88,91 @@ export function Menu({ label, trigger, triggerClassName, triggerLabel, entries, 
       >
         {trigger}
       </button>
-      {open ? (
-        <div
-          ref={panel}
-          id={menuId}
-          role="menu"
-          aria-label={label}
-          onKeyDown={onKey}
-          style={style}
-          className={cx(
-            "z-50 overflow-y-auto overscroll-contain rounded-row border border-line bg-card p-1.5 text-ink shadow-pop",
-            panelClassName ?? "w-64",
-          )}
-        >
-          {entries.map((entry) => {
-            if (entry.kind === "separator") return <div key={entry.id} role="separator" className="-mx-1.5 my-1.5 border-t border-line" />;
-            if (entry.kind === "heading")
-              return (
-                <p key={entry.id} className="px-2.5 pt-2 pb-1 text-2xs font-semibold tracking-label text-mute uppercase">
-                  {entry.label}
-                </p>
-              );
-            const itemClass = cx(
-              "flex min-h-9 w-full items-center gap-2.5 rounded-input px-2.5 py-1.5 text-start text-sm outline-none transition-colors",
-              "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
-              entry.disabled
-                ? "cursor-not-allowed text-mute/60"
-                : entry.danger
-                  ? "text-red hover:bg-red-soft focus-visible:bg-red-soft"
-                  : "hover:bg-sand/70 focus-visible:bg-sand/70",
-            );
-            const content = (
-              <>
-                {entry.icon ? <span aria-hidden className={cx("flex", entry.danger ? "text-red" : "text-mute")}>{entry.icon}</span> : null}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{entry.label}</span>
-                  {entry.description ? <span className="block truncate text-xs text-mute">{entry.description}</span> : null}
-                </span>
-                {entry.hint !== undefined ? <span className="font-mono text-xs text-mute">{entry.hint}</span> : null}
-                {entry.checked !== undefined ? (
-                  <Check aria-hidden className={cx("text-green", !entry.checked && "invisible")} />
-                ) : null}
-              </>
-            );
-            const role = entry.checked !== undefined ? "menuitemcheckbox" : "menuitem";
-            if (entry.href && !entry.disabled)
-              return (
-                <Link
-                  key={entry.id}
-                  href={entry.href}
-                  role={role}
-                  aria-checked={entry.checked}
-                  tabIndex={-1}
-                  target={entry.newTab ? "_blank" : undefined}
-                  rel={entry.newTab ? "noreferrer" : undefined}
-                  onClick={() => setOpen(false)}
-                  className={itemClass}
-                >
-                  {content}
-                </Link>
-              );
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                role={role}
-                aria-checked={entry.checked}
-                aria-disabled={entry.disabled || undefined}
-                tabIndex={-1}
-                onClick={() => {
-                  if (entry.disabled) return;
-                  setOpen(false);
-                  entry.onSelect?.();
-                }}
-                className={itemClass}
-              >
-                {content}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div
+              ref={panel}
+              id={menuId}
+              role="menu"
+              aria-label={label}
+              onKeyDown={onKey}
+              style={style}
+              className={cx(
+                // Portal to body so page-enter transforms / later cards can't cover the panel.
+                "z-[100] overflow-y-auto overscroll-contain rounded-row border border-line bg-card p-1.5 text-ink shadow-pop",
+                panelClassName ?? "w-64",
+              )}
+            >
+              {entries.map((entry) => {
+                if (entry.kind === "separator") return <div key={entry.id} role="separator" className="-mx-1.5 my-1.5 border-t border-line" />;
+                if (entry.kind === "heading")
+                  return (
+                    <p key={entry.id} className="px-2.5 pt-2 pb-1 text-2xs font-semibold tracking-label text-mute uppercase">
+                      {entry.label}
+                    </p>
+                  );
+                const itemClass = cx(
+                  "flex min-h-9 w-full items-center gap-2.5 rounded-input px-2.5 py-1.5 text-start text-sm outline-none transition-colors",
+                  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
+                  entry.disabled
+                    ? "cursor-not-allowed text-mute/60"
+                    : entry.danger
+                      ? "text-red hover:bg-red-soft focus-visible:bg-red-soft"
+                      : "hover:bg-sand/70 focus-visible:bg-sand/70",
+                );
+                const content = (
+                  <>
+                    {entry.icon ? <span aria-hidden className={cx("flex", entry.danger ? "text-red" : "text-mute")}>{entry.icon}</span> : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{entry.label}</span>
+                      {entry.description ? <span className="block truncate text-xs text-mute">{entry.description}</span> : null}
+                    </span>
+                    {entry.hint !== undefined ? <span className="font-mono text-xs text-mute">{entry.hint}</span> : null}
+                    {entry.checked !== undefined ? (
+                      <Check aria-hidden className={cx("text-green", !entry.checked && "invisible")} />
+                    ) : null}
+                  </>
+                );
+                const role = entry.checked !== undefined ? "menuitemcheckbox" : "menuitem";
+                if (entry.href && !entry.disabled)
+                  return (
+                    <Link
+                      key={entry.id}
+                      href={entry.href}
+                      role={role}
+                      aria-checked={entry.checked}
+                      tabIndex={-1}
+                      target={entry.newTab ? "_blank" : undefined}
+                      rel={entry.newTab ? "noreferrer" : undefined}
+                      onClick={() => setOpen(false)}
+                      className={itemClass}
+                    >
+                      {content}
+                    </Link>
+                  );
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    role={role}
+                    aria-checked={entry.checked}
+                    aria-disabled={entry.disabled || undefined}
+                    tabIndex={-1}
+                    onClick={() => {
+                      if (entry.disabled) return;
+                      setOpen(false);
+                      entry.onSelect?.();
+                    }}
+                    className={itemClass}
+                  >
+                    {content}
+                  </button>
+                );
+              })}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

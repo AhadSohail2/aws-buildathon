@@ -150,9 +150,9 @@ export default async function DashboardPage() {
           {dash.readyToShip > 0 ? (
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-row bg-gold-soft px-5 py-3.5">
               <p className="text-base">
-                {dash.readyToShip} orders are packed and ready to ship. Book all with one click.
+                {dash.readyToShip} orders are packed and ready to ship.
               </p>
-              <ButtonLink href="/admin/dispatch">Open dispatch station</ButtonLink>
+              <ButtonLink href="/admin/orders">View orders</ButtonLink>
             </div>
           ) : null}
         </Card>

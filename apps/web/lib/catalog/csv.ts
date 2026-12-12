@@ -56,6 +56,17 @@ export const IMPORT_FIELDS: Array<{ field: ImportField; label: string; required?
   { field: "seoDescription", label: "SEO description" },
 ];
 
+/**
+ * Sample CSV merchants can download and fill. Headers match Shopify-style
+ * synonyms so autoMap picks them up, plus a couple of CrackAStore extras.
+ */
+export const PRODUCT_CSV_TEMPLATE = [
+  "Title,Variant SKU,Variant Price,Variant Inventory Qty,Status,Collection,Description,Tags,Colours,Sizes,Compare-at price",
+  "Cotton Kurta,CK-001,2490,12,active,Kurtas,Everyday cotton kurta,summer|cotton,Teal|Brick,S|M|L,3200",
+  "Pashmina Wrap,PW-118,8200,8,active,Shawls,Soft pashmina wrap,winter,Mustard,Regular,9500",
+  "Wool Cap Set,WC-402,1800,0,draft,Accessories,Matching wool cap set,,,One size,",
+].join("\r\n");
+
 const SYNONYMS: Record<ImportField, string[]> = {
   name: ["name", "title", "product", "product name", "item"],
   slug: ["slug", "handle", "url"],

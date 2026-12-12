@@ -1,9 +1,11 @@
-import { Card, CardDescription, CardTitle, PageHeader } from "@crackastore/ui";
+import { ButtonLink, Card, CardDescription, CardTitle, PageHeader } from "@crackastore/ui";
 import { withTenant } from "@crackastore/db";
-import { Lock } from "lucide-react";
+import { Lock, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
+import { SignOutButton } from "@/components/admin/sign-out-button";
 import { adminRepository, getAdminContext } from "@/lib/data/tenant";
 import { minutesAgo } from "@/lib/format";
+import { subscriptionWhatsAppUrl } from "@/lib/subscription";
 import { PayoutForm } from "../payments/payout-form";
 import { DomainPanel } from "./domain-panel";
 import { StoreSettingsForm } from "./store-settings-form";
@@ -52,6 +54,34 @@ export default async function StoreSettingsPage() {
           Free SSL certificate is issued automatically once DNS is ready.
         </p>
       </Card>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card className="flex flex-col gap-4">
+          <div>
+            <CardTitle>Subscription</CardTitle>
+            <CardDescription>Message us on WhatsApp to upgrade or change your plan.</CardDescription>
+          </div>
+          <ButtonLink
+            href={subscriptionWhatsAppUrl()}
+            target="_blank"
+            rel="noreferrer"
+            variant="whatsapp"
+            icon={<MessageCircle aria-hidden />}
+          >
+            Get subscription
+          </ButtonLink>
+          <ButtonLink href="/admin/settings/billing" variant="secondary">
+            View plan and usage
+          </ButtonLink>
+        </Card>
+        <Card className="flex flex-col gap-4">
+          <div>
+            <CardTitle>Account</CardTitle>
+            <CardDescription>Sign out of CrackAStore on this device.</CardDescription>
+          </div>
+          <SignOutButton />
+        </Card>
+      </div>
     </div>
   );
 }

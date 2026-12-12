@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../lib/cx";
 import { moveFocus, usePopover, useWhenPlaced } from "../lib/use-popover";
 
@@ -127,48 +128,51 @@ export function Select<V extends string = string>({
       </button>
       {error ? <p className="text-xs font-medium text-red">{error}</p> : null}
       {hint ? <div className="text-xs text-mute">{hint}</div> : null}
-      {open ? (
-        <div
-          ref={panel}
-          id={`${id}-list`}
-          role="listbox"
-          aria-labelledby={`${id}-label`}
-          onKeyDown={onListKey}
-          style={style}
-          className="z-50 overflow-y-auto overscroll-contain rounded-row border border-line bg-card p-1.5 text-ink shadow-pop"
-        >
-          {options.map((o) => {
-            const selected = o.value === value;
-            return (
-              <div
-                key={o.value}
-                role="option"
-                data-value={o.value}
-                aria-selected={selected}
-                aria-disabled={o.disabled || undefined}
-                tabIndex={-1}
-                onClick={() => !o.disabled && choose(o.value)}
-                onKeyDown={(e) => {
-                  if ((e.key === "Enter" || e.key === " ") && !o.disabled) {
-                    e.preventDefault();
-                    choose(o.value);
-                  }
-                }}
-                className={cx(
-                  "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-input px-2.5 py-1.5 text-sm outline-none transition-colors",
-                  o.disabled ? "cursor-not-allowed text-mute/60" : "hover:bg-sand/70 focus-visible:bg-sand/70",
-                  selected && "font-semibold",
-                )}
-              >
-                {o.icon ? <span aria-hidden className="flex shrink-0">{o.icon}</span> : null}
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {o.hint !== undefined ? <span className="font-mono text-xs text-mute">{o.hint}</span> : null}
-                <Check aria-hidden className={cx("size-4 shrink-0 text-green", !selected && "invisible")} />
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div
+              ref={panel}
+              id={`${id}-list`}
+              role="listbox"
+              aria-labelledby={`${id}-label`}
+              onKeyDown={onListKey}
+              style={style}
+              className="z-[100] overflow-y-auto overscroll-contain rounded-row border border-line bg-card p-1.5 text-ink shadow-pop"
+            >
+              {options.map((o) => {
+                const selected = o.value === value;
+                return (
+                  <div
+                    key={o.value}
+                    role="option"
+                    data-value={o.value}
+                    aria-selected={selected}
+                    aria-disabled={o.disabled || undefined}
+                    tabIndex={-1}
+                    onClick={() => !o.disabled && choose(o.value)}
+                    onKeyDown={(e) => {
+                      if ((e.key === "Enter" || e.key === " ") && !o.disabled) {
+                        e.preventDefault();
+                        choose(o.value);
+                      }
+                    }}
+                    className={cx(
+                      "flex min-h-9 cursor-pointer items-center gap-2.5 rounded-input px-2.5 py-1.5 text-sm outline-none transition-colors",
+                      o.disabled ? "cursor-not-allowed text-mute/60" : "hover:bg-sand/70 focus-visible:bg-sand/70",
+                      selected && "font-semibold",
+                    )}
+                  >
+                    {o.icon ? <span aria-hidden className="flex shrink-0">{o.icon}</span> : null}
+                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    {o.hint !== undefined ? <span className="font-mono text-xs text-mute">{o.hint}</span> : null}
+                    <Check aria-hidden className={cx("size-4 shrink-0 text-green", !selected && "invisible")} />
+                  </div>
+                );
+              })}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

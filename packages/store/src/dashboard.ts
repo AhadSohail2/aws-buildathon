@@ -43,7 +43,7 @@ export async function getDashboardTx(
       id: "cities",
       tone: "red",
       text: `${unmatched} address${unmatched === 1 ? "" : "es"} need a city match`,
-      href: "/admin/dispatch",
+      href: "/admin/orders",
     });
   }
   if (count("attempt_failed")) {

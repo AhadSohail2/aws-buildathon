@@ -29,7 +29,15 @@ export interface CustomerRow extends CustomerSummary {
   lastOrderLabel: string;
 }
 
-const cols = columns(col.fill(), col.fixed(150), col.fixed(72), col.fixed(180), col.fixed(110), col.fixed(150), col.fixed(36));
+const cols = columns(
+  col.fill(1.4),
+  col.fixed(168),
+  col.fixed(80),
+  col.fixed(240),
+  col.fixed(120),
+  col.fixed(148),
+  col.fixed(40),
+);
 
 /** Search and sort; the status tabs are links rendered by the page. */
 export function CustomersFilters({ query }: { query: CustomersQuery }) {
@@ -84,7 +92,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
         </p>
       ) : null}
       <div className="overflow-x-auto">
-        <DataTable label="Customers" columns={cols} className="min-w-210">
+        <DataTable label="Customers" columns={cols} className="min-w-240">
           <DataHeader>
             <DataCell header>Customer</DataCell>
             <DataCell header>Phone</DataCell>
@@ -105,7 +113,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
                     <Link href={href} className="block truncate font-semibold hover:underline">
                       {c.name}
                     </Link>
-                    <p className="truncate text-xs text-mute">
+                    <p className="mt-1 truncate text-xs text-mute">
                       {c.city} · last{" "}
                       <Link href={`/admin/orders/${c.lastOrderNumber}`} className="hover:underline">
                         #{c.lastOrderNumber}
@@ -123,7 +131,7 @@ export function CustomersTable({ rows }: { rows: CustomerRow[] }) {
                       {c.orders}
                     </Link>
                   </DataCell>
-                  <DataCell className="text-sm">
+                  <DataCell className="whitespace-nowrap text-sm">
                     {c.delivered} delivered · {c.returned + c.failed} returned/refused
                   </DataCell>
                   <DataCell align="end">

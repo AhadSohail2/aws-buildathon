@@ -28,7 +28,7 @@ import { CustomerActions, CustomerNote } from "./customer-client";
 export const metadata: Metadata = { title: "Customer" };
 
 const PER_PAGE = 20;
-const cols = columns(col.fixed(64), col.fixed(132), col.fill(), col.fixed(164), col.fixed(96));
+const cols = columns(col.fixed(80), col.fixed(148), col.fill(1.5), col.fixed(176), col.fixed(112));
 
 export default async function CustomerPage({ params, searchParams }: PageProps<"/admin/customers/[key]">) {
   const [{ key }, sp] = await Promise.all([params, searchParams]);
@@ -87,7 +87,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
         <Card>
           <CardTitle>Orders</CardTitle>
           <div className="mt-4 overflow-x-auto">
-            <DataTable label={`Orders from ${customer.name}`} columns={cols} className="min-w-210">
+            <DataTable label={`Orders from ${customer.name}`} columns={cols} className="min-w-230">
               <DataHeader>
                 <DataCell header>Order</DataCell>
                 <DataCell header>Placed</DataCell>
@@ -105,7 +105,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                           #{o.number}
                         </Link>
                       </DataCell>
-                      <DataCell muted className="text-xs">
+                      <DataCell muted className="whitespace-nowrap text-xs">
                         {formatWhen(o.placedAt, now)}
                       </DataCell>
                       <DataCell className="truncate text-sm">

@@ -66,10 +66,10 @@ if (!/48\s*created/.test(summary ?? "")) await fail(`unexpected result: ${summar
 await page.goto(`${BASE}/admin/products`);
 // Search runs on the server: the filtered list is a URL.
 await page.goto(`${BASE}/admin/products?q=${encodeURIComponent(`IMP-${run}-48`)}`);
-const row = page.getByRole("row").filter({ hasText: `Imported ${run} 48` });
-await row.waitFor({ timeout: 15000 }).catch(() => fail("imported product not found", page));
-const rowText = await row.textContent();
-if (!rowText?.includes("141 in stock") || !rowText.includes("Rs 8,050")) await fail(`wrong stock/price: ${rowText}`, page);
+const card = page.locator("article").filter({ hasText: `Imported ${run} 48` });
+await card.waitFor({ timeout: 15000 }).catch(() => fail("imported product not found", page));
+const cardText = await card.textContent();
+if (!cardText?.includes("141 in stock") || !cardText.includes("Rs 8,050")) await fail(`wrong stock/price: ${cardText}`, page);
 console.log(`Import: ${summary?.trim()}; IMP-${run}-48 has 141 in stock at Rs 8,050.`);
 console.log("E2E OK");
 await browser.close();

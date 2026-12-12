@@ -2,23 +2,16 @@
 
 import {
   Checkbox,
-  DataCell,
-  DataHeader,
-  DataRow,
-  DataRowGroup,
-  DataTable,
-  Menu,
-  Meter,
   Money,
+  Pill,
   RowMenu,
   StatusPill,
   buttonClassName,
-  col,
-  columns,
   cx,
   type MenuEntry,
+  Menu,
 } from "@crackastore/ui";
-import { ChevronDown, Copy, Download, ExternalLink, Eye, EyeOff, FolderInput, Pencil, Tag, Trash2 } from "lucide-react";
+import { ArrowRight, ChevronDown, Copy, Download, ExternalLink, Eye, EyeOff, FolderInput, Pencil, Tag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -46,8 +39,6 @@ export interface ProductRow {
   image?: string;
   storeUrl: string;
 }
-
-const cols = columns(col.fixed(28), col.fill(), col.fixed(96), col.fixed(180), col.fixed(110), col.fixed(80), col.fixed(36));
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -80,7 +71,6 @@ export function ProductsTable({ rows, collections, tags }: { rows: ProductRow[];
   const chosen = rows.filter((r) => selected.has(r.id));
   const ids = chosen.map((r) => r.id);
   const all = rows.length > 0 && chosen.length === rows.length;
-  const stockMax = Math.max(20, ...rows.map((r) => r.stock));
 
   const done = (r: CatalogResult, clear = true) => {
     setMessage(r.ok ? { text: r.message } : { text: r.error, error: true });
@@ -130,8 +120,14 @@ export function ProductsTable({ rows, collections, tags }: { rows: ProductRow[];
   ];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex min-h-11 flex-wrap items-center gap-3">
+        <Checkbox
+          aria-label={all ? "Unselect all products" : "Select all products on this page"}
+          checked={all}
+          indeterminate={chosen.length > 0 && !all}
+          onChange={() => setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))}
+        />
         {chosen.length ? (
           <>
             <span className="text-sm font-semibold">{plural(chosen.length, "product")} selected</span>
@@ -160,90 +156,108 @@ export function ProductsTable({ rows, collections, tags }: { rows: ProductRow[];
         </p>
       </div>
 
-      <div className="overflow-x-auto">
-        <DataTable label="Products" columns={cols} className="min-w-210">
-          <DataHeader>
-            <DataCell header>
-              <Checkbox
-                aria-label={all ? "Unselect all products" : "Select all products on this page"}
-                checked={all}
-                indeterminate={chosen.length > 0 && !all}
-                onChange={() => setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))}
-              />
-            </DataCell>
-            <DataCell header>Product</DataCell>
-            <DataCell header>Status</DataCell>
-            <DataCell header>Inventory</DataCell>
-            <DataCell header align="end">
-              Price
-            </DataCell>
-            <DataCell header align="end">
-              Sold · 30d
-            </DataCell>
-            <DataCell header>
-              <span className="sr-only">Actions</span>
-            </DataCell>
-          </DataHeader>
-          <DataRowGroup>
-            {rows.map((r) => {
-              const state = stockState(r);
-              const sel = selected.has(r.id);
-              return (
-                <DataRow key={r.id} state={sel ? "selected" : state !== "ok" && r.status === "active" ? "error" : "default"}>
-                  <DataCell>
-                    <Checkbox aria-label={`Select ${r.name}`} checked={sel} onChange={() => toggle(r.id)} />
-                  </DataCell>
-                  <DataCell>
-                    <Link href={`/admin/products/${r.id}`} className="group flex items-center gap-3.5">
-                      {r.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP from /media
-                        <img src={r.image} alt="" className="size-12 shrink-0 rounded-input object-cover" />
-                      ) : (
-                        <StripeArt art={r.art} stripes={4} className="size-12 shrink-0 rounded-input" />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block truncate text-md font-semibold group-hover:underline">{r.name}</span>
-                        <span className="block truncate text-xs text-mute">
-                          {plural(r.variantCount, "variant")} · SKU {r.sku}
-                          {r.collection ? ` · ${r.collection}` : ""}
-                        </span>
-                      </span>
-                    </Link>
-                  </DataCell>
-                  <DataCell>
-                    <StatusPill status={r.status} />
-                  </DataCell>
-                  <DataCell>
-                    <div className="flex items-center gap-2.5">
-                      <Meter
-                        className="w-14 shrink-0"
-                        value={r.stock}
-                        max={stockMax}
-                        tone={state === "ok" ? "green" : "red"}
-                        label={`${r.name} stock`}
-                        valueText={`${r.stock} in stock`}
+      <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((r) => {
+          const state = stockState(r);
+          const sel = selected.has(r.id);
+          const low = state !== "ok" && r.status === "active";
+          return (
+            <li key={r.id}>
+              <article
+                className={cx(
+                  "group/card flex h-full flex-col overflow-hidden rounded-card border bg-card transition",
+                  sel ? "border-ink ring-2 ring-ink/10" : low ? "border-red/40 bg-red-wash/40" : "border-line",
+                )}
+              >
+                <div className="relative aspect-[1.13] overflow-hidden bg-gold-wash">
+                  <Link href={`/admin/products/${r.id}`} className="absolute inset-0 block" tabIndex={-1} aria-hidden>
+                    {r.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP from /media
+                      <img
+                        src={r.image}
+                        alt=""
+                        className="size-full object-cover transition duration-300 group-hover/card:scale-[1.03]"
                       />
-                      <span className={cx("text-sm whitespace-nowrap", state === "ok" ? "text-ink" : "text-red")}>
-                        {state === "out" ? "Out of stock" : `${r.stock.toLocaleString("en-US")} in stock`}
-                      </span>
+                    ) : (
+                      <StripeArt art={r.art} stripes={6} className="size-full transition duration-300 group-hover/card:scale-[1.03]" />
+                    )}
+                  </Link>
+
+                  <div className="absolute start-3 top-3 z-10">
+                    <Checkbox aria-label={`Select ${r.name}`} checked={sel} onChange={() => toggle(r.id)} />
+                  </div>
+
+                  {low ? (
+                    <span className="absolute start-3 top-12 z-10">
+                      <Pill tone="gold">{state === "out" ? "Out of stock" : "Low stock"}</Pill>
+                    </span>
+                  ) : null}
+
+                  {r.status === "draft" ? (
+                    <span className="absolute start-3 bottom-3 z-10">
+                      <StatusPill status="draft" />
+                    </span>
+                  ) : null}
+
+                  <div className="absolute end-3 top-3 z-10 flex items-center gap-1.5">
+                    <Link
+                      href={`/admin/products/${r.id}`}
+                      aria-label={`Edit ${r.name}`}
+                      className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-card text-ink shadow-pop transition hover:bg-sand"
+                    >
+                      <Pencil aria-hidden className="size-4" />
+                    </Link>
+                    <div className="rounded-full border border-line bg-card shadow-pop">
+                      <RowMenu label={r.name} entries={rowEntries(r)} disabled={pending} />
                     </div>
-                  </DataCell>
-                  <DataCell align="end">
-                    <Money amount={r.price} />
-                    {r.compareAtPrice ? <Money amount={r.compareAtPrice} className="block text-xs text-mute line-through" /> : null}
-                  </DataCell>
-                  <DataCell align="end" mono muted>
-                    {r.sold30d > 0 ? r.sold30d : "–"}
-                  </DataCell>
-                  <DataCell>
-                    <RowMenu label={r.name} entries={rowEntries(r)} disabled={pending} />
-                  </DataCell>
-                </DataRow>
-              );
-            })}
-          </DataRowGroup>
-        </DataTable>
-      </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <p className="text-xs tracking-label text-mute uppercase">
+                    {r.collection || (r.status === "draft" ? "Draft" : "Catalog")}
+                  </p>
+                  <h2 className="mt-2 text-md font-bold tracking-tight">
+                    <Link href={`/admin/products/${r.id}`} className="hover:underline">
+                      {r.name}
+                    </Link>
+                  </h2>
+
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <div>
+                      <Money amount={r.price} className="text-base font-semibold" />
+                      {r.compareAtPrice ? (
+                        <Money amount={r.compareAtPrice} className="ms-2 text-xs text-mute line-through" />
+                      ) : null}
+                    </div>
+                    <span className={cx("flex items-center gap-1.5 text-sm", low ? "text-gold" : "text-brand")}>
+                      <i aria-hidden className="size-1 rounded-full bg-current" />
+                      {state === "out" ? "Out of stock" : `${r.stock.toLocaleString("en-US")} in stock`}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-4">
+                    <span className="rounded-input border border-line px-2 py-1 text-xs text-mute">
+                      {plural(r.variantCount, "variant")}
+                    </span>
+                    <span className="rounded-input border border-line px-2 py-1 font-mono text-xs text-mute">{r.sku}</span>
+                    {r.sold30d > 0 ? (
+                      <span className="rounded-input border border-line px-2 py-1 text-xs text-mute">{r.sold30d} sold · 30d</span>
+                    ) : null}
+                    <Link
+                      href={`/admin/products/${r.id}`}
+                      className="ms-auto inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+                    >
+                      Edit product
+                      <ArrowRight aria-hidden className="size-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
 
       <ConfirmDialog
         open={confirmDelete !== null}
@@ -251,7 +265,14 @@ export function ProductsTable({ rows, collections, tags }: { rows: ProductRow[];
         confirmLabel="Delete"
         danger
         pending={pending}
-        onConfirm={() => confirmDelete && run(async () => { const r = await bulkProductAction(confirmDelete, "delete"); setConfirmDelete(null); return r; })}
+        onConfirm={() =>
+          confirmDelete &&
+          run(async () => {
+            const r = await bulkProductAction(confirmDelete, "delete");
+            setConfirmDelete(null);
+            return r;
+          })
+        }
         onClose={() => setConfirmDelete(null)}
       >
         They disappear from your store straight away. Past orders keep their copy of the product. This can’t be undone.
@@ -260,7 +281,13 @@ export function ProductsTable({ rows, collections, tags }: { rows: ProductRow[];
       <PromptDialog
         key={promptKey}
         open={prompt !== null}
-        title={prompt?.kind === "collection" ? `Move ${plural(ids.length, "product")} to a collection` : prompt?.on ? `Tag ${plural(ids.length, "product")}` : `Remove a tag from ${plural(ids.length, "product")}`}
+        title={
+          prompt?.kind === "collection"
+            ? `Move ${plural(ids.length, "product")} to a collection`
+            : prompt?.on
+              ? `Tag ${plural(ids.length, "product")}`
+              : `Remove a tag from ${plural(ids.length, "product")}`
+        }
         description={prompt?.kind === "collection" ? "Leave empty to take them out of their collection." : undefined}
         label={prompt?.kind === "collection" ? "Collection" : "Tag"}
         confirmLabel={prompt?.kind === "collection" ? "Move" : prompt?.on ? "Add tag" : "Remove tag"}

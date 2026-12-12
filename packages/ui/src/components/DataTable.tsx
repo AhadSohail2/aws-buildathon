@@ -50,14 +50,14 @@ export function DataRowGroup({ children, className }: { children: ReactNode; cla
   );
 }
 
-const grid = "grid grid-cols-(--cols) items-center gap-x-3 px-3";
+const grid = "grid grid-cols-(--cols) items-center gap-x-5 px-4";
 
 export function DataHeader({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div role="rowgroup">
       <div
         role="row"
-        className={cx(grid, "pb-1 text-2xs font-semibold tracking-label text-mute uppercase", className)}
+        className={cx(grid, "pb-2 text-2xs font-semibold tracking-label text-mute uppercase", className)}
       >
         {children}
       </div>
@@ -85,7 +85,7 @@ export function DataRow({
       aria-selected={state === "selected" ? true : undefined}
       className={cx(
         grid,
-        "min-h-14 rounded-row py-2.5 text-sm transition-colors",
+        "min-h-16 rounded-row py-3.5 text-sm transition-colors",
         state === "selected" && "bg-gold-wash",
         state === "error" && "bg-red-wash",
         state === "default" && !divided && "hover:bg-paper/60",
