@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { AdminStoreSwitcher } from "@/components/admin/store-switcher";
+import { PageTransition } from "@/components/admin/page-transition";
 import { ThemeToggle } from "@/components/admin/theme-toggle";
 import { getAdminContext } from "@/lib/data/tenant";
 
@@ -53,11 +54,6 @@ async function Shell({ children }: { children: ReactNode }) {
     plan: { name: tenant.plan.name, used: tenant.plan.ordersUsed, limit: tenant.plan.ordersLimit, unit: "orders this month" },
     storeSwitcher: <AdminStoreSwitcher stores={stores} activeId={tenant.id} />,
     account: <AccountMenu user={{ name: user.name, email: user.email }} />,
-    footerExtra: (
-      <div className="flex justify-end px-1">
-        <ThemeToggle />
-      </div>
-    ),
   };
 
   return (
@@ -75,12 +71,12 @@ async function Shell({ children }: { children: ReactNode }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="border-b border-line bg-card px-5 pt-4 pb-3 lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <Logo onDark={false} />
+        <header className="sticky top-0 z-30 border-b border-line bg-card">
+          <div className="flex h-[72px] items-center justify-between gap-3 px-5 lg:justify-end lg:px-8">
+            <Logo onDark={false} className="lg:hidden" />
             <ThemeToggle />
           </div>
-          <nav aria-label="Main" className="-mx-5 mt-3 overflow-x-auto px-5">
+          <nav aria-label="Main" className="overflow-x-auto px-5 pb-3 lg:hidden">
             <ul className="flex gap-1.5">
               {nav.map((n) => (
                 <li key={n.href}>
@@ -94,10 +90,10 @@ async function Shell({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </nav>
-        </div>
+        </header>
 
         <main id="main" className="mx-auto w-full max-w-[1600px] px-5 py-8 lg:px-8 lg:pt-8 lg:pb-10">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
     </div>
