@@ -283,7 +283,18 @@ export function SignupForm() {
           checked={terms}
           onChange={(e) => setTerms(e.target.checked)}
           invalid={Boolean(errors.terms)}
-          label={<span>I agree to the CrackAStore terms of service and privacy policy</span>}
+          label={
+            <span>
+              I agree to the CrackAStore{" "}
+              <Link href="/terms" className="underline underline-offset-2">
+                terms of service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline underline-offset-2">
+                privacy policy
+              </Link>
+            </span>
+          }
         />
         {errors.terms ? <p className="text-xs font-medium text-red">{errors.terms}</p> : null}
       </div>
