@@ -7,6 +7,7 @@ import {
   applyStoreTheme,
   matchStoreTheme,
   normaliseSocial,
+  normaliseWhatsappNumber,
   parseDesign,
   parseTheme,
   storeLookAttrs,
@@ -62,11 +63,30 @@ describe("themes", () => {
     expect(new Set(STORE_THEMES.map((t) => t.id)).size).toBe(STORE_THEMES.length);
   });
 
-  it("keeps the merchant's logo, icon and social links when applying a theme", () => {
+  it("keeps the merchant's logo, icon, social links and WhatsApp button when applying a theme", () => {
     const logo = { key: "cmx3wey2n0000a8baz5bxv4nw/4f7dd5b4caa875ab", width: 400, height: 100, alt: "Noor" };
-    const mine = { ...DEFAULT_DESIGN, logo, favicon: logo, logoHeight: 50, social: { ...DEFAULT_DESIGN.social, instagram: "https://instagram.com/noor" } };
+    const whatsappButton = { enabled: true, message: "Hi!", number: "03001234567" };
+    const mine = {
+      ...DEFAULT_DESIGN,
+      logo,
+      favicon: logo,
+      logoHeight: 50,
+      social: { ...DEFAULT_DESIGN.social, instagram: "https://instagram.com/noor" },
+      whatsappButton,
+    };
     const out = applyStoreTheme({ theme, design: mine }, STORE_THEMES.find((t) => t.id === "luxe")!);
-    expect(out.design).toMatchObject({ logo, favicon: logo, logoHeight: 50, social: mine.social, headingFont: "cormorant" });
+    expect(out.design).toMatchObject({
+      logo, favicon: logo, logoHeight: 50, social: mine.social, whatsappButton, headingFont: "cormorant",
+    });
+  });
+
+  it("parses the floating WhatsApp button and rejects bad numbers", () => {
+    expect(parseDesign({
+      whatsappButton: { enabled: true, message: "  Order please  ", number: "0300 1234567" },
+    }).whatsappButton).toEqual({ enabled: true, message: "Order please", number: "0300 1234567" });
+    expect(parseDesign({ whatsappButton: { enabled: true, number: "123" } }).whatsappButton).toEqual({
+      enabled: true, message: "", number: "",
+    });
   });
 
   it("only pairs real fonts", () => {
@@ -83,6 +103,18 @@ describe("normaliseSocial", () => {
     ["youtube", "javascript:alert(1)", ""],
   ] as const)("%s %s", (kind, input, expected) => {
     expect(normaliseSocial(kind, input)).toBe(expected);
+  });
+});
+
+describe("normaliseWhatsappNumber", () => {
+  it.each([
+    ["0300 1234567", "0300 1234567"],
+    ["+92 300 1234567", "+92 300 1234567"],
+    ["123", ""],
+    ["javascript:alert(1)", ""],
+    ["", ""],
+  ] as const)("%s", (input, expected) => {
+    expect(normaliseWhatsappNumber(input)).toBe(expected);
   });
 });
 

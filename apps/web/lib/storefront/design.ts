@@ -53,6 +53,14 @@ export interface StoreDesign {
   /** Show the "-20%" badge on discounted product cards. */
   saleBadge: boolean;
   social: { instagram: string; facebook: string; tiktok: string; youtube: string };
+  /** Floating WhatsApp chat button on every storefront page. */
+  whatsappButton: {
+    enabled: boolean;
+    /** Prefill for wa.me; empty uses a default “I want to place an order” line. */
+    message: string;
+    /** Override number; empty uses Settings → Store. */
+    number: string;
+  };
 }
 
 export const STORE_FONTS: Record<FontKey, { label: string; kind: "serif" | "sans" | "display" }> = {
@@ -154,6 +162,7 @@ export const DEFAULT_DESIGN: StoreDesign = {
   cardAspect: "square",
   saleBadge: true,
   social: { instagram: "", facebook: "", tiktok: "", youtube: "" },
+  whatsappButton: { enabled: false, message: "", number: "" },
 };
 
 const SOCIAL_HOSTS: Record<keyof StoreDesign["social"], RegExp> = {
@@ -162,6 +171,18 @@ const SOCIAL_HOSTS: Record<keyof StoreDesign["social"], RegExp> = {
   tiktok: /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._-]{1,60}\/?$/,
   youtube: /^https:\/\/(www\.)?youtube\.com\/(@|c\/|channel\/)[A-Za-z0-9._-]{1,80}\/?$/,
 };
+
+/**
+ * Keep a typed phone number only when it can become a wa.me link
+ * (same digit rules as whatsappHref in catalog.ts).
+ */
+export function normaliseWhatsappNumber(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const v = value.trim().slice(0, 24);
+  if (!v) return "";
+  const digits = v.replace(/\D/g, "");
+  return digits.length >= 10 && digits.length <= 15 ? v : "";
+}
 
 /** Accept a profile URL or a bare @handle; anything else is rejected (""). */
 export function normaliseSocial(kind: keyof StoreDesign["social"], value: unknown): string {
@@ -194,7 +215,9 @@ const SIZES = ["sm", "md", "lg"] as const;
 const CASES = ["normal", "upper"] as const;
 
 export function parseDesign(input: unknown, opts: { tenantId?: string } = {}): StoreDesign {
-  if (!isObj(input)) return { ...DEFAULT_DESIGN, social: { ...DEFAULT_DESIGN.social } };
+  if (!isObj(input)) {
+    return { ...DEFAULT_DESIGN, social: { ...DEFAULT_DESIGN.social }, whatsappButton: { ...DEFAULT_DESIGN.whatsappButton } };
+  }
   const d = DEFAULT_DESIGN;
   const social = isObj(input.social) ? input.social : {};
   const legacy = typeof input.fonts === "string" ? LEGACY_PAIRS[input.fonts] : undefined;
@@ -227,6 +250,15 @@ export function parseDesign(input: unknown, opts: { tenantId?: string } = {}): S
       tiktok: normaliseSocial("tiktok", social.tiktok),
       youtube: normaliseSocial("youtube", social.youtube),
     },
+    whatsappButton: (() => {
+      const raw = isObj(input.whatsappButton) ? input.whatsappButton : {};
+      const message = typeof raw.message === "string" ? raw.message.trim().slice(0, 200) : d.whatsappButton.message;
+      return {
+        enabled: typeof raw.enabled === "boolean" ? raw.enabled : d.whatsappButton.enabled,
+        message,
+        number: normaliseWhatsappNumber(raw.number),
+      };
+    })(),
   };
 }
 
@@ -313,8 +345,11 @@ export const THEME_PRESETS: Array<{ name: string; theme: StoreTheme }> = [
   { name: "Sage", theme: { primary: "#4F6F52", background: "#F5F2EA", accent: "#E8C07D", secondary: "#2F3E33", onPrimary: "#FFFFFF" } },
 ];
 
-/** The parts of the look a ready-made theme sets; logo, icon and social links stay the merchant's. */
-export type ThemeStyle = Omit<StoreDesign, "logo" | "logoHeight" | "logoMobileHeight" | "footerLogo" | "favicon" | "social" | "saleBadge">;
+/** The parts of the look a ready-made theme sets; logo, icon, social and WhatsApp stay the merchant's. */
+export type ThemeStyle = Omit<
+  StoreDesign,
+  "logo" | "logoHeight" | "logoMobileHeight" | "footerLogo" | "favicon" | "social" | "saleBadge" | "whatsappButton"
+>;
 
 export interface StoreThemePreset {
   id: string;
@@ -392,7 +427,7 @@ export const STORE_THEMES: StoreThemePreset[] = [
   },
 ];
 
-/** Apply a theme, keeping the merchant's logo, icon, social links and badge choice. */
+/** Apply a theme, keeping the merchant's logo, icon, social links, badge and WhatsApp button. */
 export function applyStoreTheme(look: StoreLook, preset: StoreThemePreset): StoreLook {
   return { theme: { ...preset.theme }, design: { ...look.design, ...preset.style } };
 }

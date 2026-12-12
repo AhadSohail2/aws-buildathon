@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Container, StoreBlocks, type PageData } from "@/components/storefront/sections";
+import { WhatsAppButton } from "@/components/storefront/whatsapp-button";
 import { discardDraft, publishDraft, saveDraft } from "@/lib/admin/editor-actions";
 import type { Product } from "@/lib/data/types";
 import type { Locale } from "@/lib/i18n/messages";
@@ -569,7 +570,7 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
               dir={tenant.locale === "ur" ? "rtl" : "ltr"}
               {...storeLookAttrs(look.design)}
               style={{ ...storeLookStyle(look), width, zoom: scale }}
-              className="bg-store-bg font-sans text-ink"
+              className="relative bg-store-bg font-sans text-ink"
             >
               {kind !== "home" ? (
                 <div inert className="pointer-events-none">
@@ -625,6 +626,14 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
                   <StoreBlocks blocks={chrome.footer} products={[]} look={look} brand={tenant.brand} menu={menu} locale={tenant.locale} whatsapp={tenant.whatsapp} />
                 </div>
               ) : null}
+              <WhatsAppButton
+                design={look.design}
+                storeWhatsapp={tenant.whatsapp}
+                brand={tenant.brand}
+                locale={tenant.locale}
+                position="absolute"
+                editing
+              />
             </div>
           </div>
         </main>

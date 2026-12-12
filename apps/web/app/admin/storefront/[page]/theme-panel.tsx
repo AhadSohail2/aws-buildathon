@@ -15,6 +15,7 @@ import {
   fontFamily,
   matchStoreTheme,
   normaliseSocial,
+  normaliseWhatsappNumber,
   storeLookAttrs,
   storeLookStyle,
   type ButtonShape,
@@ -281,6 +282,20 @@ export function ThemePanel({ look, onChange }: { look: StoreLook; onChange: (loo
         <SocialInputs social={design.social} onChange={(social, key) => setDesign({ social }, `social.${key}`)} />
         <p className="text-xs text-mute">Shown in the footer. A profile link or an @handle.</p>
       </Group>
+
+      <Group title="WhatsApp button">
+        <Toggle
+          label="Show floating WhatsApp button"
+          checked={design.whatsappButton.enabled}
+          onCheckedChange={(enabled) => setDesign({ whatsappButton: { ...design.whatsappButton, enabled } })}
+        />
+        {design.whatsappButton.enabled ? (
+          <WhatsAppButtonFields
+            value={design.whatsappButton}
+            onChange={(whatsappButton, coalesce) => setDesign({ whatsappButton }, coalesce)}
+          />
+        ) : null}
+      </Group>
     </div>
   );
 }
@@ -463,6 +478,52 @@ function ColorInputs({ theme, onChange }: { theme: StoreTheme; onChange: (t: Sto
         </div>
       ))}
     </div>
+  );
+}
+
+function WhatsAppButtonFields({
+  value,
+  onChange,
+}: {
+  value: StoreDesign["whatsappButton"];
+  onChange: (next: StoreDesign["whatsappButton"], coalesce?: string) => void;
+}) {
+  const [numberDraft, setNumberDraft] = useState(value.number);
+  const [numberError, setNumberError] = useState<string | undefined>();
+  const [seen, setSeen] = useState(value.number);
+  if (seen !== value.number) {
+    setSeen(value.number);
+    setNumberDraft(value.number);
+  }
+  return (
+    <>
+      <Field
+        label="Prefill message"
+        value={value.message}
+        onChange={(e) => onChange({ ...value, message: e.target.value.slice(0, 200) }, "wa.message")}
+        hint="Leave empty for “Hi {store}, I want to place an order.”"
+      />
+      <Field
+        label="WhatsApp number"
+        value={numberDraft}
+        placeholder="0300 1234567"
+        error={numberError}
+        onChange={(e) => setNumberDraft(e.target.value.slice(0, 24))}
+        onBlur={() => {
+          const raw = numberDraft.trim();
+          const clean = normaliseWhatsappNumber(raw);
+          setNumberError(raw && !clean ? "Enter a mobile number like 0300 1234567." : undefined);
+          setNumberDraft(clean || (raw ? numberDraft : ""));
+          if (!raw || clean) onChange({ ...value, number: clean }, "wa.number");
+        }}
+        hint="Leave empty to use Settings → Store. Pakistani mobiles like 0300 1234567."
+      />
+      <p className="text-xs text-mute">
+        {value.number.trim()
+          ? `Opens ${value.number.trim()}.`
+          : "Uses the number in Settings → Store. Add one there if both are empty."}
+      </p>
+    </>
   );
 }
 

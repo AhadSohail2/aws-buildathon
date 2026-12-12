@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notoNastaliq } from "@/app/fonts-urdu";
 import { storeFontVariables } from "@/app/fonts-store";
 import { StoreBlocks } from "@/components/storefront/sections";
+import { WhatsAppButton } from "@/components/storefront/whatsapp-button";
 import { platformHost } from "@/lib/config";
 import { dirOf } from "@/lib/i18n/messages";
 import { storeLookAttrs, storeLookStyle } from "@/lib/storefront/design";
@@ -61,6 +62,12 @@ export default async function StoreLayout({ children, params }: LayoutProps<"/si
         {children}
       </main>
       <StoreBlocks blocks={chrome.footer} {...common} />
+      <WhatsAppButton
+        design={look.design}
+        storeWhatsapp={tenant.settings.whatsapp}
+        brand={tenant.brand}
+        locale={locale}
+      />
     </div>
   );
 }
