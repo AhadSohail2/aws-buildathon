@@ -7,6 +7,7 @@ import { handlePendingOnInbound, type CommitPendingResult } from "./confirm";
 import { loadSessionMessages } from "./history";
 import { createAdminModel } from "./model";
 import { fallbackReply, replyLanguage } from "./language";
+import { extractInstagramDraftPreview } from "./instagram-preview";
 import { buildAdminSystemPrompt } from "./prompt";
 import { createAdminMcpServer } from "./server";
 
@@ -23,6 +24,15 @@ export type RunAdminTurnInput = {
    * Defaults to no-op if omitted (tests).
    */
   sendWhatsApp?: (input: { to: string; text: string }) => Promise<void>;
+  /**
+   * Outbound image for Instagram draft previews (injected gateway).
+   * Optional in tests; when missing, only the text reply is sent.
+   */
+  sendWhatsAppImage?: (input: {
+    to: string;
+    imageUrl: string;
+    caption?: string;
+  }) => Promise<void>;
 };
 
 export type RunAdminTurnResult =
@@ -110,7 +120,32 @@ export async function runAdminTurn(input: RunAdminTurnInput): Promise<RunAdminTu
       stopWhen: stepCountIs(8),
     });
 
-    const text = (result.text ?? "").trim() || fallbackForPending(pending, input.messageText);
+    let text = (result.text ?? "").trim() || fallbackForPending(pending, input.messageText);
+    const preview = extractInstagramDraftPreview(result);
+    if (preview && input.sendWhatsAppImage) {
+      try {
+        await input.sendWhatsAppImage({
+          to: input.actorPhone,
+          imageUrl: preview.imageUrl,
+          caption: preview.caption,
+        });
+      } catch (imageError) {
+        const imageMsg =
+          imageError instanceof Error ? imageError.message : String(imageError);
+        console.error(
+          JSON.stringify({
+            scope: "agent-turn",
+            storeId: input.storeId,
+            event: "instagram_preview_send_failed",
+            error: imageMsg,
+          }),
+        );
+        text = [text, "The photo could not be delivered."]
+          .filter(Boolean)
+          .join("\n\n");
+      }
+    }
+
     await input.replyToAdmin(text);
     await upsertTurn(input, AgentTurnStatus.replied);
     return { status: "replied", text, pending };

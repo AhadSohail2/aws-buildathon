@@ -54,8 +54,12 @@ vi.mock("../src/model", () => ({
   createAdminModel: vi.fn(() => "mock-model"),
 }));
 
+const generateText = vi.fn<() => Promise<{ text: string; steps?: unknown[] }>>(
+  async () => ({ text: "Aaj 3 orders hain." }),
+);
+
 vi.mock("ai", () => ({
-  generateText: vi.fn(async () => ({ text: "Aaj 3 orders hain." })),
+  generateText: () => generateText(),
   stepCountIs: vi.fn(() => () => false),
 }));
 
@@ -69,6 +73,7 @@ describe("runAdminTurn", () => {
     findUniqueInstance.mockResolvedValue({ adminPhone: "923001234567" });
     findUniqueTenant.mockResolvedValue({ name: "Demo Store" });
     replyToAdmin.mockResolvedValue(undefined);
+    generateText.mockResolvedValue({ text: "Aaj 3 orders hain." });
   });
 
   it("skips when already replied", async () => {
@@ -110,5 +115,53 @@ describe("runAdminTurn", () => {
     });
     expect(result).toMatchObject({ status: "replied", text: "Aaj 3 orders hain." });
     expect(replyToAdmin).toHaveBeenCalledWith("Aaj 3 orders hain.");
+  });
+
+  it("sends the Instagram draft image before the text reply", async () => {
+    const sendWhatsAppImage = vi.fn().mockResolvedValue(undefined);
+    generateText.mockResolvedValue({
+      text: "Reply YES to publish.",
+      steps: [
+        {
+          toolResults: [
+            {
+              toolName: "generate_instagram_post",
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify({
+                      status: "confirmation_required",
+                      imageUrl: "https://cdn.example.com/post.jpg",
+                      caption: "Blue kameez",
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    await runAdminTurn({
+      storeId: "t1",
+      sessionId: "s1",
+      inboundMessageId: "m1",
+      actorPhone: "923001234567",
+      messageText: "make a post for Blue Kameez",
+      replyToAdmin,
+      sendWhatsAppImage,
+    });
+
+    expect(sendWhatsAppImage).toHaveBeenCalledWith({
+      to: "923001234567",
+      imageUrl: "https://cdn.example.com/post.jpg",
+      caption: "Blue kameez",
+    });
+    expect(replyToAdmin).toHaveBeenCalledWith("Reply YES to publish.");
+    expect(sendWhatsAppImage.mock.invocationCallOrder[0]).toBeLessThan(
+      replyToAdmin.mock.invocationCallOrder[0]!,
+    );
   });
 });

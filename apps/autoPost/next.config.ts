@@ -22,7 +22,13 @@ function devOriginsFromAppUrl(): string[] {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: devOriginsFromAppUrl(),
-  transpilePackages: ["@crackastore/auth", "@crackastore/env", "@crackastore/db", "@crackastore/ui"],
+  transpilePackages: [
+    "@crackastore/auth",
+    "@crackastore/env",
+    "@crackastore/db",
+    "@crackastore/gateway",
+    "@crackastore/ui",
+  ],
   turbopack: {
     rules: {
       "*.css": {

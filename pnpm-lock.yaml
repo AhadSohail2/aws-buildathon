@@ -209,6 +209,9 @@ importers:
       '@crackastore/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@crackastore/gateway':
+        specifier: workspace:*
+        version: link:../../packages/gateway
       '@crackastore/ui':
         specifier: workspace:*
         version: link:../../packages/ui

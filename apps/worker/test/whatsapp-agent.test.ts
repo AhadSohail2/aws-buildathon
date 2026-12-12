@@ -4,6 +4,7 @@ const findUnique = vi.fn();
 const runAdminTurn = vi.fn();
 const runCustomerOrderTurn = vi.fn();
 const sendTextMessage = vi.fn();
+const sendImageMessage = vi.fn();
 
 vi.mock("@crackastore/db", () => ({
   withTenant: vi.fn((_tenantId: string, fn: (tx: unknown) => unknown) =>
@@ -13,6 +14,8 @@ vi.mock("@crackastore/db", () => ({
 
 vi.mock("@crackastore/gateway", () => ({
   sendTextMessage: (...args: unknown[]) => sendTextMessage(...args),
+  sendImageMessage: (...args: unknown[]) => sendImageMessage(...args),
+  getStoreInstance: vi.fn(),
 }));
 
 vi.mock("@crackastore/mcp", () => ({
@@ -34,6 +37,7 @@ describe("processWhatsAppAgentJob", () => {
     runAdminTurn.mockReset();
     runCustomerOrderTurn.mockReset();
     sendTextMessage.mockReset();
+    sendImageMessage.mockReset();
     runAdminTurn.mockResolvedValue({ status: "replied", text: "ok", pending: { kind: "none" } });
     runCustomerOrderTurn.mockResolvedValue({ status: "replied", text: "salam" });
   });
@@ -135,6 +139,11 @@ describe("processWhatsAppAgentJob", () => {
       messageText: string;
       replyToAdmin: (text: string) => Promise<void>;
       sendWhatsApp: (input: { to: string; text: string }) => Promise<void>;
+      sendWhatsAppImage: (input: {
+        to: string;
+        imageUrl: string;
+        caption?: string;
+      }) => Promise<void>;
     };
     expect(arg).toMatchObject({
       storeId: "tenant-1",
@@ -156,6 +165,18 @@ describe("processWhatsAppAgentJob", () => {
       tenantId: "tenant-1",
       to: "923009876543",
       text: "customer note",
+    });
+
+    await arg.sendWhatsAppImage({
+      to: "923001234567",
+      imageUrl: "https://cdn.example.com/post.jpg",
+      caption: "Draft",
+    });
+    expect(sendImageMessage).toHaveBeenCalledWith({
+      tenantId: "tenant-1",
+      to: "923001234567",
+      imageUrl: "https://cdn.example.com/post.jpg",
+      caption: "Draft",
     });
   });
 
