@@ -1,9 +1,22 @@
-import { getStoreInstance, listRecentMessages } from "@crackastore/gateway";
-import { Card, CardDescription, CardTitle, EmptyState, PageHeader, Pill, type PillTone } from "@crackastore/ui";
+import { countChatSessions, getStoreInstance, listChatSessions } from "@crackastore/gateway";
+import {
+  ButtonLink,
+  Card,
+  CardDescription,
+  CardTitle,
+  EmptyState,
+  FilterTabs,
+  PageHeader,
+  Pagination,
+  Pill,
+  type PillTone,
+} from "@crackastore/ui";
 import { Info, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { getAdminContext } from "@/lib/data/tenant";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate, formatWhen } from "@/lib/format";
+import { CHATS_PER_PAGE, CHAT_VIEWS, parseWhatsAppQuery, whatsappHref } from "@/lib/whatsapp/query";
+import { ChatsFilters, ChatsTable, previewMessage, type ChatRow } from "./chats-table";
 import { AdminPhoneForm, ConnectForm, LiveConnection, QrActions } from "./whatsapp-client";
 
 export const metadata: Metadata = { title: "WhatsApp" };
@@ -35,17 +48,39 @@ const SETUP_STEPS = [
   },
 ] as const;
 
-const time = (d: Date) => d.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
-
-export default async function WhatsAppPage() {
-  const { tenant, role } = await getAdminContext();
+export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/whatsapp">) {
+  const query = parseWhatsAppQuery(await searchParams);
+  const { tenant, role, repo } = await getAdminContext();
   const instance = await getStoreInstance(tenant.id);
-  const messages = instance ? await listRecentMessages(tenant.id, { limit: 40 }) : [];
   const canManage = role === "owner";
   const status = instance ? (STATUS[instance.status] ?? STATUS.created!) : { label: "Not connected", tone: "neutral" as const };
   const waiting = instance?.status === "qr" || instance?.status === "connecting";
   const connected = instance?.status === "open";
   const showQr = Boolean(instance && !connected && instance.qrCodeBase64);
+
+  const [sessions, counts] = instance
+    ? await Promise.all([
+        listChatSessions(tenant.id, {
+          role: query.view,
+          q: query.q,
+          take: CHATS_PER_PAGE,
+          skip: (query.page - 1) * CHATS_PER_PAGE,
+        }),
+        countChatSessions(tenant.id, { q: query.q }),
+      ])
+    : [[], { all: 0, customer: 0, admin: 0 } as const];
+
+  const now = repo.now();
+  const total = counts[query.view];
+  const pages = Math.max(1, Math.ceil(total / CHATS_PER_PAGE));
+  const rows: ChatRow[] = sessions.map((s) => ({
+    id: s.id,
+    phone: s.phone,
+    displayName: s.displayName,
+    participantRole: s.participantRole,
+    lastMessagePreview: previewMessage(s.lastMessage?.body, s.lastMessage?.messageType ?? "text"),
+    lastActivityLabel: s.lastMessageAt ? formatWhen(s.lastMessageAt.toISOString(), now).toLowerCase() : "—",
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -173,31 +208,54 @@ export default async function WhatsAppPage() {
         </Card>
       </div>
 
-      <Card className="flex flex-col gap-4">
+      <section className="flex flex-col gap-4">
         <div>
-          <CardTitle>Recent messages</CardTitle>
-          <CardDescription>The latest 40 messages across all chats on this number.</CardDescription>
+          <CardTitle>Chats</CardTitle>
+          <CardDescription>Conversations on this WhatsApp number. Open a row for the full thread.</CardDescription>
         </div>
-        {messages.length === 0 ? (
-          <EmptyState title="No messages yet">Messages appear here once your number is linked and people write to it.</EmptyState>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {messages.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-sm">
-                <span className="w-14 shrink-0 font-mono text-xs text-mute">{time(m.createdAt)}</span>
-                <span className="font-semibold">{m.direction === "outbound" ? "You" : m.session.displayName || `+${m.session.phone}`}</span>
-                {m.direction === "outbound" ? <span className="text-xs text-mute">→ +{m.session.phone}</span> : null}
-                {m.session.participantRole === "admin" ? (
-                  <Pill tone="blue" size="sm">
-                    admin
-                  </Pill>
-                ) : null}
-                <span className="basis-full whitespace-pre-wrap ps-17">{m.body || <em className="text-mute">({m.messageType})</em>}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+
+        <FilterTabs
+          label="Chat role"
+          tabs={CHAT_VIEWS.map((v) => ({
+            href: whatsappHref(query, { view: v.id }),
+            label: v.label,
+            count: counts[v.id],
+            active: query.view === v.id,
+          }))}
+        />
+        <ChatsFilters key={whatsappHref(query)} query={query} />
+
+        <Card>
+          {rows.length ? (
+            <ChatsTable rows={rows} query={query} />
+          ) : !instance ? (
+            <EmptyState title="No chats yet">Connect WhatsApp first. Conversations appear here once people write to the number.</EmptyState>
+          ) : counts.all === 0 && !query.q ? (
+            <EmptyState title="No chats yet">Conversations appear here once people write to this number.</EmptyState>
+          ) : (
+            <EmptyState
+              title="No chats here"
+              action={
+                query.q ? (
+                  <ButtonLink href={whatsappHref({ ...query, q: undefined })} variant="secondary">
+                    Clear search
+                  </ButtonLink>
+                ) : undefined
+              }
+            >
+              {query.q ? `Nobody matches “${query.q}”.` : "Try another tab."}
+            </EmptyState>
+          )}
+          <Pagination
+            className="mt-4"
+            page={query.page}
+            perPage={CHATS_PER_PAGE}
+            total={total}
+            prevHref={query.page > 1 ? whatsappHref(query, { page: query.page - 1 }) : undefined}
+            nextHref={query.page < pages ? whatsappHref(query, { page: query.page + 1 }) : undefined}
+          />
+        </Card>
+      </section>
     </div>
   );
 }
