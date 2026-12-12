@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveOrderLanguage } from "../src/customer-order/language";
-import { fallbackExtract, isSocialMessage } from "../src/customer-order/extract";
+import { fallbackExtract, isBrowseMessage, isSocialMessage } from "../src/customer-order/extract";
 import { renderReplyBrief } from "../src/customer-order/templates";
 
 describe("resolveOrderLanguage", () => {
@@ -46,6 +46,15 @@ describe("fallbackExtract", () => {
     expect(isSocialMessage("salam bhai")).toBe(true);
   });
 
+  it("treats catalog questions as browse, not a product name", () => {
+    for (const message of ["what do you have", "kya available hai", "menu", "kuch dikhao"]) {
+      expect(isBrowseMessage(message)).toBe(true);
+      const extracted = fallbackExtract({ message, pendingSlot: "product" });
+      expect(extracted.intent).toBe("browse");
+      expect(extracted.productQuery).toBeNull();
+    }
+  });
+
   it("still treats a product phrase as a product", () => {
     const extracted = fallbackExtract({ message: "White Lawn Suit", pendingSlot: "product" });
     expect(extracted.intent).toBe("product");
@@ -80,5 +89,30 @@ describe("renderReplyBrief", () => {
     expect(text).toContain("White Lawn Suit");
     expect(text).toContain("Cash on Delivery");
     expect(text).toMatch(/Reply YES/i);
+  });
+
+  it("lists up to five products with a reply prompt", () => {
+    const text = renderReplyBrief(
+      {
+        kind: "catalog",
+        products: [
+          {
+            id: "p1",
+            name: "White Lawn Suit",
+            sku: "WLS",
+            price: 345_000,
+            stock: 12,
+            description: "3 piece",
+            colors: [],
+            sizes: [],
+          },
+        ],
+      },
+      "en",
+    );
+    expect(text).toContain("White Lawn Suit");
+    expect(text).toContain("3 piece");
+    expect(text).toContain("12 in stock");
+    expect(text).toMatch(/Reply with the name/i);
   });
 });

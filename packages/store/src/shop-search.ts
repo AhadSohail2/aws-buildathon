@@ -218,3 +218,22 @@ export async function searchShopProducts(
 ): Promise<SearchShopProductsResult> {
   return withTenant(tenantId, (tx) => searchShopProductsTx(tx, query, take));
 }
+
+/**
+ * Active in-stock products for a short WhatsApp catalog.
+ * Ordered by recent sales, then name. Capped at 10.
+ */
+export async function listInStockProductsTx(tx: Tx, take = 5): Promise<ShopProduct[]> {
+  const limit = Math.min(Math.max(take, 1), 10);
+  const rows = await tx.product.findMany({
+    where: { status: "active", stock: { gt: 0 } },
+    orderBy: [{ sold30d: "desc" }, { name: "asc" }],
+    take: limit,
+    select: productSelect,
+  });
+  return rows.map(toShopProduct);
+}
+
+export async function listInStockProducts(tenantId: string, take = 5): Promise<ShopProduct[]> {
+  return withTenant(tenantId, (tx) => listInStockProductsTx(tx, take));
+}

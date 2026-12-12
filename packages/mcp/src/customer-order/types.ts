@@ -34,6 +34,7 @@ export type DraftState = {
 
 export type ExtractionIntent =
   | "greeting"
+  | "browse"
   | "product"
   | "details"
   | "confirm"
@@ -64,6 +65,8 @@ export type CatalogFacts = {
   /** Products for draft lines (id → product). */
   lineProducts: Record<string, ShopProduct>;
   search: SearchShopProductsResult | null;
+  /** In-stock products to show for browse, or as alternatives. */
+  catalog: ShopProduct[];
   delivery: { fee: number; freeOver: number };
   minOrder: number;
   codLimit: number;
@@ -83,7 +86,8 @@ export type ReplyBrief =
       product: ShopProduct;
       alternatives: ShopProduct[];
     }
-  | { kind: "suggestions"; products: ShopProduct[]; query: string }
+  | { kind: "catalog"; products: ShopProduct[] }
+  | { kind: "suggestions"; products: ShopProduct[]; query: string; mode: "matches" | "alternatives" }
   | { kind: "no_products"; query: string }
   | { kind: "ask_variant"; product: ShopProduct }
   | { kind: "ask_qty"; product: ShopProduct; variant: string }

@@ -1,5 +1,5 @@
 import { deliveryFor, matchCity, suggestCity, type ShopProduct } from "@crackastore/store";
-import { isSocialMessage } from "./extract";
+import { isBrowseMessage, isSocialMessage } from "./extract";
 import {
   matchMoreItemsNo,
   matchMoreItemsYes,
@@ -265,6 +265,31 @@ function selectProduct(draft: DraftState, product: ShopProduct, qty: number | nu
   };
 }
 
+const CATALOG_LIMIT = 5;
+
+function catalogProducts(facts: CatalogFacts, excludeId?: string, preferred: ShopProduct[] = []): ShopProduct[] {
+  const seen = new Set<string>();
+  const out: ShopProduct[] = [];
+  for (const product of [...preferred, ...facts.catalog]) {
+    if (product.stock <= 0 || product.id === excludeId || seen.has(product.id)) continue;
+    seen.add(product.id);
+    out.push(product);
+    if (out.length >= CATALOG_LIMIT) break;
+  }
+  return out;
+}
+
+function showCatalog(draft: DraftState, facts: CatalogFacts): ReduceResult {
+  const products = catalogProducts(facts);
+  return {
+    draft: { ...draft, pendingSlot: "product" },
+    brief: products.length
+      ? { kind: "catalog", products }
+      : { kind: "no_products", query: "" },
+    shouldPlace: false,
+  };
+}
+
 function handleProductSearch(
   draft: DraftState,
   facts: CatalogFacts,
@@ -283,12 +308,16 @@ function handleProductSearch(
 
   if (search.exact) {
     if (search.exact.stock <= 0) {
-      const alternatives = [...search.matches, ...search.suggestions]
-        .filter((p) => p.stock > 0)
-        .slice(0, 3);
       return {
         draft: { ...draft, pendingSlot: "product" },
-        brief: { kind: "out_of_stock", product: search.exact, alternatives },
+        brief: {
+          kind: "out_of_stock",
+          product: search.exact,
+          alternatives: catalogProducts(facts, search.exact.id, [
+            ...search.matches,
+            ...search.suggestions,
+          ]),
+        },
         shouldPlace: false,
       };
     }
@@ -302,22 +331,28 @@ function handleProductSearch(
   if (inStockMatches.length > 1) {
     return {
       draft: { ...draft, pendingSlot: "product" },
-      brief: { kind: "suggestions", products: inStockMatches.slice(0, 3), query },
+      brief: {
+        kind: "suggestions",
+        products: inStockMatches.slice(0, CATALOG_LIMIT),
+        query,
+        mode: "matches",
+      },
       shouldPlace: false,
     };
   }
 
-  if (search.suggestions.length) {
+  const alternatives = catalogProducts(facts, undefined, search.suggestions);
+  if (!alternatives.length) {
     return {
       draft: { ...draft, pendingSlot: "product" },
-      brief: { kind: "suggestions", products: search.suggestions.slice(0, 3), query },
+      brief: { kind: "no_products", query },
       shouldPlace: false,
     };
   }
 
   return {
     draft: { ...draft, pendingSlot: "product" },
-    brief: { kind: "suggestions", products: [], query },
+    brief: { kind: "suggestions", products: alternatives, query, mode: "alternatives" },
     shouldPlace: false,
   };
 }
@@ -367,6 +402,9 @@ export function reduceCustomerOrder(input: {
     }
     if (matchMoreItemsNo(messageText) || extraction.intent === "more_no") {
       return goToDetailsOrSummary(draft, facts, phone);
+    }
+    if (extraction.intent === "browse" || isBrowseMessage(messageText)) {
+      return showCatalog(draft, facts);
     }
     if (
       (extraction.productQuery || extraction.intent === "product") &&
@@ -547,6 +585,14 @@ export function reduceCustomerOrder(input: {
     };
   }
 
+  if (
+    (extraction.intent === "browse" || isBrowseMessage(messageText)) &&
+    draft.pendingSlot === "product" &&
+    !draft.pendingProductId
+  ) {
+    return showCatalog(draft, facts);
+  }
+
   // Search only when they actually named or asked for a product.
   const productQuery = extraction.productQuery?.trim() || null;
   if (
@@ -586,7 +632,7 @@ export function reduceCustomerOrder(input: {
     return {
       draft: { ...draft, pendingSlot: "product" },
       brief:
-        !messageText.trim() || extraction.intent === "greeting" || isSocialMessage(messageText)
+        !messageText.trim() || isSocialMessage(messageText)
           ? { kind: "greeting", storeName: facts.storeName }
           : { kind: "ask_product" },
       shouldPlace: false,

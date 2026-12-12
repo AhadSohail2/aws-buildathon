@@ -13,6 +13,7 @@ import type { ExtractionIntent, SlotExtraction } from "./types";
 const modelSchema = z.object({
   intent: z.enum([
     "greeting",
+    "browse",
     "product",
     "details",
     "confirm",
@@ -150,6 +151,13 @@ export function fallbackExtract(input: {
     return emptyExtraction("greeting", "fallback");
   }
 
+  if (
+    isBrowseMessage(text) &&
+    (input.pendingSlot === "product" || input.pendingSlot === "more_items")
+  ) {
+    return emptyExtraction("browse", "fallback");
+  }
+
   return {
     intent: "product",
     productQuery: text.slice(0, 200),
@@ -190,6 +198,28 @@ export function isSocialMessage(text: string): boolean {
   );
   if (!prefixed) return false;
   return SOCIAL_FILLER.test((prefixed[1] ?? "").trim());
+}
+
+/**
+ * Asking to see the catalog, not naming a product.
+ */
+export function isBrowseMessage(text: string): boolean {
+  const value = text
+    .trim()
+    .toLowerCase()
+    .replace(/[?.!؟]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!value || value.length > 60 || isSocialMessage(value)) return false;
+
+  return (
+    /^(?:what(?:'s| is| are) available|what do you (?:have|sell)|whats available|what products(?: do you have)?|available products?|show(?: me)?(?: the)? (?:products?|menu|catalog)|show me what you have|menu|catalog|product list|list(?: of)? products?)$/i.test(
+      value,
+    ) ||
+    /^(?:kuch dikhao|kya available hai|kya available he|kya products hain|products dikhao|menu dikhao|kya kya hai|stock mein kya hai|kya hai stock mein)$/i.test(
+      value,
+    )
+  );
 }
 
 function emptyExtraction(intent: ExtractionIntent, source: SlotExtraction["source"]): SlotExtraction {
@@ -249,6 +279,7 @@ export async function extractCustomerSlots(input: {
         "",
         "Intents:",
         "- greeting: hello / salam only",
+        "- browse: they ask what is available, for the menu, or to see products. productQuery null",
         "- product: they name or ask about a product",
         "- details: answering name/city/address/qty/variant",
         "- confirm: yes to place the order",
@@ -276,6 +307,11 @@ export async function extractCustomerSlots(input: {
 
     if (socialOnProductSlot) {
       return emptyExtraction("greeting", "model");
+    }
+
+    const onProductSlot = input.pendingSlot === "product" || input.pendingSlot === "more_items";
+    if (onProductSlot && (object.intent === "browse" || isBrowseMessage(input.message))) {
+      return emptyExtraction("browse", "model");
     }
 
     return {

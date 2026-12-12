@@ -34,6 +34,7 @@ function facts(over: Partial<CatalogFacts> = {}): CatalogFacts {
     pendingProduct: null,
     lineProducts: { p1: product, p2: variantProduct },
     search: null,
+    catalog: [],
     delivery: { fee: 15_000, freeOver: 500_000 },
     minOrder: 0,
     codLimit: 50_000_000,
@@ -93,6 +94,47 @@ describe("reduceCustomerOrder", () => {
       messageText: "what is the weather",
     });
     expect(result.brief.kind).toBe("unrelated");
+  });
+
+  it("lists in-stock products when the customer asks what is available", () => {
+    const featured = [
+      product,
+      { ...product, id: "p3", name: "Blue Lawn", stock: 4, description: "2 piece" },
+    ];
+    const result = reduceCustomerOrder({
+      draft: emptyDraft("en"),
+      extraction: extraction({ intent: "browse" }),
+      facts: facts({ catalog: featured }),
+      phone: "+92 300 1234567",
+      messageText: "what do you have",
+    });
+    expect(result.brief.kind).toBe("catalog");
+    if (result.brief.kind === "catalog") {
+      expect(result.brief.products.map((p) => p.name)).toEqual(["White Lawn Suit", "Blue Lawn"]);
+    }
+  });
+
+  it("offers in-stock alternatives when the named product is missing", () => {
+    const featured = [
+      product,
+      { ...product, id: "p3", name: "Blue Lawn", stock: 4 },
+    ];
+    const result = reduceCustomerOrder({
+      draft: emptyDraft("en"),
+      extraction: extraction({ intent: "product", productQuery: "denim jacket" }),
+      facts: facts({
+        search: { exact: null, matches: [], suggestions: [] },
+        catalog: featured,
+      }),
+      phone: "+92 300 1234567",
+      messageText: "denim jacket",
+    });
+    expect(result.brief.kind).toBe("suggestions");
+    if (result.brief.kind === "suggestions") {
+      expect(result.brief.mode).toBe("alternatives");
+      expect(result.brief.products).toHaveLength(2);
+      expect(result.brief.query).toBe("denim jacket");
+    }
   });
 
   it("greets when the customer says salam", () => {

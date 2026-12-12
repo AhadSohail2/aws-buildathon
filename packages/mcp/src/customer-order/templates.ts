@@ -12,6 +12,13 @@ function productLabel(name: string, variant?: string): string {
   return variant && variant.trim() ? `${name} (${variant})` : name;
 }
 
+function catalogLine(product: { name: string; price: number; stock: number; description: string }): string {
+  const stock = product.stock > 0 ? ` · ${product.stock} in stock` : "";
+  const desc = product.description?.trim();
+  const head = `• ${product.name} — ${formatRs(product.price)}${stock}`;
+  return desc ? `${head}\n  ${desc}` : head;
+}
+
 function joinLines(...parts: Array<string | false | null | undefined>): string {
   return parts.filter((p): p is string => Boolean(p && String(p).trim())).join("\n");
 }
@@ -97,55 +104,81 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
     }
 
     case "out_of_stock": {
-      const alts =
-        brief.alternatives.length > 0
-          ? brief.alternatives.map((p) => `• ${p.name} — ${formatRs(p.price)}`).join("\n")
-          : "";
+      const alts = brief.alternatives.map(catalogLine).join("\n");
       return pick(language, {
         en: joinLines(
           `${brief.product.name} is currently out of stock.`,
-          alts ? "You may choose one of these instead:" : null,
+          alts ? "You can choose one of these instead:" : null,
           alts || null,
-          alts ? "Which one would you like?" : "Please tell me another product name.",
+          alts ? "Reply with the name you want." : "Please tell me another product name.",
         ),
         roman_ur: joinLines(
           `${brief.product.name} abhi stock mein nahi hai.`,
           alts ? "In mein se koi choose kar sakte hain:" : null,
           alts || null,
-          alts ? "Kaunsa chahiye?" : "Koi aur product bata dein.",
+          alts ? "Jo chahiye us ka naam likh dein." : "Koi aur product bata dein.",
         ),
         ur: joinLines(
           `${brief.product.name} فی الحال اسٹاک میں نہیں ہے۔`,
           alts ? "ان میں سے کوئی منتخب کر سکتے ہیں:" : null,
           alts || null,
-          alts ? "کون سا چاہیے؟" : "براہ کرم کوئی اور پروڈکٹ بتائیں۔",
+          alts ? "جو چاہیے اس کا نام لکھیں۔" : "براہ کرم کوئی اور پروڈکٹ بتائیں۔",
+        ),
+      });
+    }
+
+    case "catalog": {
+      const list = brief.products.map(catalogLine).join("\n");
+      return pick(language, {
+        en: joinLines(
+          "Here is what we have in stock:",
+          list,
+          "",
+          "Reply with the name you want.",
+        ),
+        roman_ur: joinLines(
+          "Abhi stock mein yeh available hai:",
+          list,
+          "",
+          "Jo chahiye us ka naam likh dein.",
+        ),
+        ur: joinLines(
+          "ابھی اسٹاک میں یہ دستیاب ہے:",
+          list,
+          "",
+          "جو چاہیے اس کا نام لکھیں۔",
         ),
       });
     }
 
     case "suggestions": {
-      const list = brief.products.map((p) => `• ${p.name} — ${formatRs(p.price)}`).join("\n");
+      const list = brief.products.map(catalogLine).join("\n");
+      const missing = brief.mode === "alternatives";
       return pick(language, {
         en: joinLines(
-          list
-            ? `I could not find an exact match for “${brief.query}”. Here is what is available:`
-            : `I could not find “${brief.query}”.`,
-          list || null,
-          list ? "Which one would you like?" : "Please share another product name.",
+          missing
+            ? `We don't have “${brief.query}”.`
+            : `Here are the closest matches for “${brief.query}”:`,
+          missing ? "You can choose one of these:" : null,
+          list,
+          "",
+          "Reply with the name you want.",
         ),
         roman_ur: joinLines(
-          list
-            ? `“${brief.query}” ka exact match nahi mila. Yeh available hai:`
-            : `“${brief.query}” nahi mila.`,
-          list || null,
-          list ? "Kaunsa chahiye?" : "Koi aur product bata dein.",
+          missing
+            ? `“${brief.query}” available nahi hai.`
+            : `“${brief.query}” ke qareebi options:`,
+          missing ? "In mein se choose kar sakte hain:" : null,
+          list,
+          "",
+          "Jo chahiye us ka naam likh dein.",
         ),
         ur: joinLines(
-          list
-            ? `“${brief.query}” کا درست میچ نہیں ملا۔ دستیاب:`
-            : `“${brief.query}” نہیں ملا۔`,
-          list || null,
-          list ? "کون سا چاہیے؟" : "براہ کرم کوئی اور پروڈکٹ بتائیں۔",
+          missing ? `“${brief.query}” دستیاب نہیں ہے۔` : `“${brief.query}” کے قریبی آپشنز:`,
+          missing ? "ان میں سے منتخب کر سکتے ہیں:" : null,
+          list,
+          "",
+          "جو چاہیے اس کا نام لکھیں۔",
         ),
       });
     }

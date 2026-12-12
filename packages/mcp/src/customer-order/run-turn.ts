@@ -5,6 +5,7 @@ import {
   normalisePkMobile,
   notifyNewOrderOwners,
   placeCodOrder,
+  listInStockProducts,
   searchShopProducts,
   type ShopProduct,
   type ShopProductColor,
@@ -12,7 +13,7 @@ import {
 import { generateText, type LanguageModel } from "ai";
 import { createAdminModel } from "../model";
 import { loadOrCreateDraft, saveDraft } from "./draft-store";
-import { extractCustomerSlots, isSocialMessage } from "./extract";
+import { extractCustomerSlots, isBrowseMessage, isSocialMessage } from "./extract";
 import { resolveOrderLanguage } from "./language";
 import { markDraftPlaced, reduceCustomerOrder } from "./reducer";
 import { renderReplyBrief } from "./templates";
@@ -155,6 +156,15 @@ export async function runCustomerOrderTurn(
       ? await searchShopProducts(input.storeId, productQuery, 5)
       : null;
 
+    const browsing =
+      extraction.intent === "browse" || isBrowseMessage(input.messageText);
+    const needsCatalog =
+      browsing ||
+      (search != null &&
+        !(search.exact && search.exact.stock > 0) &&
+        !search.matches.some((p) => p.stock > 0));
+    const catalog = needsCatalog ? await listInStockProducts(input.storeId, 5) : [];
+
     const pendingProduct = draft.pendingProductId
       ? await loadProduct(input.storeId, draft.pendingProductId)
       : null;
@@ -168,6 +178,7 @@ export async function runCustomerOrderTurn(
       pendingProduct,
       lineProducts,
       search,
+      catalog,
       delivery: { fee: store.deliveryFee, freeOver: store.freeDeliveryOver },
       minOrder: store.minOrder,
       codLimit: store.codLimit,
@@ -309,7 +320,11 @@ async function maybePolish(
     brief.kind === "greeting" ||
     brief.kind === "unrelated" ||
     brief.kind === "ask_product" ||
-    brief.kind === "stale_reset"
+    brief.kind === "stale_reset" ||
+    brief.kind === "catalog" ||
+    brief.kind === "suggestions" ||
+    brief.kind === "out_of_stock" ||
+    brief.kind === "product_card"
   ) {
     return text;
   }

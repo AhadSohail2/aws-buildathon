@@ -103,6 +103,8 @@ export {
 export {
   searchShopProducts,
   searchShopProductsTx,
+  listInStockProducts,
+  listInStockProductsTx,
   tokenizeShopQuery,
   scoreShopProduct,
   type ShopProduct,
