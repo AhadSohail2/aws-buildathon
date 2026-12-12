@@ -13,9 +13,9 @@ describe("buildAdminSystemPrompt", () => {
     expect(prompt).toMatch(/PKR/);
     expect(prompt).toMatch(/send_whatsapp/);
     expect(prompt).toMatch(/tools/i);
-    expect(prompt).toMatch(/Prefer English/i);
-    expect(prompt).toMatch(/I cannot currently help with that/i);
-    expect(prompt).toMatch(/escalate/i);
+    expect(prompt).toMatch(/Default to polite professional English/i);
+    expect(prompt).toMatch(/I cannot help with that right now/i);
+    expect(prompt).toMatch(/speak with the owner/i);
     expect(prompt).toMatch(/Name: Cotton kurta/);
     expect(prompt).toMatch(/Price: 2490/);
     expect(prompt).toMatch(/Never ask for a SKU/i);

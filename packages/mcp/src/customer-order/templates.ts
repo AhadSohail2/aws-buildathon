@@ -5,233 +5,391 @@ function pick(
   language: CustomerLanguage,
   texts: { en: string; roman_ur: string; ur: string },
 ): string {
-  return texts[language] ?? texts.roman_ur;
+  return texts[language] ?? texts.en;
 }
 
 function productLabel(name: string, variant?: string): string {
   return variant && variant.trim() ? `${name} (${variant})` : name;
 }
 
-/** Fill a reply brief into a WhatsApp-ready template in the customer's language. */
+function joinLines(...parts: Array<string | false | null | undefined>): string {
+  return parts.filter((p): p is string => Boolean(p && String(p).trim())).join("\n");
+}
+
+/** Fill a reply brief into a clear, professional WhatsApp reply. */
 export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage): string {
   switch (brief.kind) {
     case "greeting":
       return pick(language, {
-        en: `Assalam o Alaikum, I am the assistant for ${brief.storeName}. What would you like to order?`,
-        roman_ur: `Assalam o Alaikum, main ${brief.storeName} ka assistant hoon. Aap kya order karna chahte hain?`,
-        ur: `السلام علیکم، میں ${brief.storeName} کا اسسٹنٹ ہوں۔ آپ کیا آرڈر کرنا چاہتے ہیں؟`,
+        en: joinLines(
+          `Hello, thank you for contacting ${brief.storeName}.`,
+          `I am the store assistant. What would you like to order?`,
+        ),
+        roman_ur: joinLines(
+          `Assalam o Alaikum, ${brief.storeName} mein khush amdeed.`,
+          `Main store assistant hoon. Aap kya order karna chahte hain?`,
+        ),
+        ur: joinLines(
+          `السلام علیکم، ${brief.storeName} میں خوش آمدید۔`,
+          `میں اسٹور اسسٹنٹ ہوں۔ آپ کیا آرڈر کرنا چاہتے ہیں؟`,
+        ),
       });
+
     case "blocked":
       return pick(language, {
-        en: "We can’t take cash-on-delivery orders from this number. Please contact the store.",
-        roman_ur: "Is number se COD order nahi le sakte. Barah-e-karam dukaan se rabta karein.",
-        ur: "اس نمبر سے کیش آن ڈیلیوری آرڈر نہیں لے سکتے۔ براہ کرم دکان سے رابطہ کریں۔",
+        en: "We are unable to accept cash-on-delivery orders from this number. Please contact the store directly for help.",
+        roman_ur:
+          "Is number se cash on delivery order nahi le sakte. Barah-e-karam seedha dukaan se rabta karein.",
+        ur: "اس نمبر سے کیش آن ڈیلیوری آرڈر قبول نہیں کر سکتے۔ براہ کرم براہِ راست دکان سے رابطہ کریں۔",
       });
+
     case "ask_product":
       return pick(language, {
-        en: "Which product would you like?",
-        roman_ur: "Kaunsi cheez order karni hai?",
-        ur: "کون سی چیز آرڈر کرنی ہے؟",
+        en: "Which product would you like to order?",
+        roman_ur: "Kaunsa product order karna hai?",
+        ur: "کون سا پروڈکٹ آرڈر کرنا ہے؟",
       });
+
     case "product_card": {
-      const stockNote =
+      const stock =
         brief.product.stock > 0
           ? pick(language, {
-              en: `In stock: ${brief.product.stock}.`,
-              roman_ur: `Stock ${brief.product.stock} hai.`,
-              ur: `اسٹاک ${brief.product.stock} ہے۔`,
+              en: `${brief.product.stock} in stock`,
+              roman_ur: `Stock: ${brief.product.stock}`,
+              ur: `اسٹاک: ${brief.product.stock}`,
             })
-          : "";
-      const detail = brief.product.description
-        ? ` ${brief.product.description}`
-        : "";
+          : null;
+      const detail = brief.product.description?.trim() || null;
       const ask =
         brief.ask === "variant"
-          ? pick(language, {
-              en: variantPrompt(brief.product, language),
-              roman_ur: variantPrompt(brief.product, language),
-              ur: variantPrompt(brief.product, language),
-            })
+          ? variantPrompt(brief.product, language)
           : pick(language, {
               en: "How many would you like?",
-              roman_ur: "Kitne chahiye?",
-              ur: "کتنے چاہییں؟",
+              roman_ur: "Kitni quantity chahiye?",
+              ur: "کتنی تعداد چاہیے؟",
             });
       return pick(language, {
-        en: `${brief.product.name} is available for ${formatRs(brief.product.price)}.${detail} ${stockNote} ${ask}`.replace(
-          /\s+/g,
-          " ",
-        ).trim(),
-        roman_ur: `${brief.product.name} mojood hai, keemat ${formatRs(brief.product.price)}.${detail} ${stockNote} ${ask}`
-          .replace(/\s+/g, " ")
-          .trim(),
-        ur: `${brief.product.name} دستیاب ہے، قیمت ${formatRs(brief.product.price)}.${detail} ${stockNote} ${ask}`
-          .replace(/\s+/g, " ")
-          .trim(),
+        en: joinLines(
+          `${brief.product.name}`,
+          `Price: ${formatRs(brief.product.price)}`,
+          detail,
+          stock,
+          "",
+          ask,
+        ),
+        roman_ur: joinLines(
+          `${brief.product.name}`,
+          `Qeemat: ${formatRs(brief.product.price)}`,
+          detail,
+          stock,
+          "",
+          ask,
+        ),
+        ur: joinLines(
+          `${brief.product.name}`,
+          `قیمت: ${formatRs(brief.product.price)}`,
+          detail,
+          stock,
+          "",
+          ask,
+        ),
       });
     }
+
     case "out_of_stock": {
       const alts =
         brief.alternatives.length > 0
-          ? brief.alternatives
-              .map((p) => `${p.name} (${formatRs(p.price)})`)
-              .join(language === "en" ? ", " : ", ")
+          ? brief.alternatives.map((p) => `• ${p.name} — ${formatRs(p.price)}`).join("\n")
           : "";
       return pick(language, {
-        en: alts
-          ? `${brief.product.name} is out of stock. You can try: ${alts}. Which one?`
-          : `${brief.product.name} is out of stock right now.`,
-        roman_ur: alts
-          ? `${brief.product.name} abhi khatam hai. Is ki jagah: ${alts}. Kaunsa dekhun?`
-          : `${brief.product.name} abhi khatam hai.`,
-        ur: alts
-          ? `${brief.product.name} ابھی ختم ہے۔ اس کی جگہ: ${alts}۔ کون سا دیکھوں؟`
-          : `${brief.product.name} ابھی ختم ہے۔`,
+        en: joinLines(
+          `${brief.product.name} is currently out of stock.`,
+          alts ? "You may choose one of these instead:" : null,
+          alts || null,
+          alts ? "Which one would you like?" : "Please tell me another product name.",
+        ),
+        roman_ur: joinLines(
+          `${brief.product.name} abhi stock mein nahi hai.`,
+          alts ? "In mein se koi choose kar sakte hain:" : null,
+          alts || null,
+          alts ? "Kaunsa chahiye?" : "Koi aur product bata dein.",
+        ),
+        ur: joinLines(
+          `${brief.product.name} فی الحال اسٹاک میں نہیں ہے۔`,
+          alts ? "ان میں سے کوئی منتخب کر سکتے ہیں:" : null,
+          alts || null,
+          alts ? "کون سا چاہیے؟" : "براہ کرم کوئی اور پروڈکٹ بتائیں۔",
+        ),
       });
     }
+
     case "suggestions": {
-      const list = brief.products.map((p) => `${p.name} (${formatRs(p.price)})`).join(", ");
+      const list = brief.products.map((p) => `• ${p.name} — ${formatRs(p.price)}`).join("\n");
       return pick(language, {
-        en: list
-          ? `I couldn’t find an exact match for “${brief.query}”. Available: ${list}. Which one would you like?`
-          : `I couldn’t find “${brief.query}”. What else can I help you order?`,
-        roman_ur: list
-          ? `Is naam se exact match nahi mila (“${brief.query}”). Abhi yeh available hai: ${list}. Kaunsa chahiye?`
-          : `“${brief.query}” nahi mila. Aur kya order karna chahte hain?`,
-        ur: list
-          ? `“${brief.query}” کا درست میچ نہیں ملا۔ دستیاب: ${list}۔ کون سا چاہیے؟`
-          : `“${brief.query}” نہیں ملا۔ اور کیا آرڈر کرنا ہے؟`,
+        en: joinLines(
+          list
+            ? `I could not find an exact match for “${brief.query}”. Here is what is available:`
+            : `I could not find “${brief.query}”.`,
+          list || null,
+          list ? "Which one would you like?" : "Please share another product name.",
+        ),
+        roman_ur: joinLines(
+          list
+            ? `“${brief.query}” ka exact match nahi mila. Yeh available hai:`
+            : `“${brief.query}” nahi mila.`,
+          list || null,
+          list ? "Kaunsa chahiye?" : "Koi aur product bata dein.",
+        ),
+        ur: joinLines(
+          list
+            ? `“${brief.query}” کا درست میچ نہیں ملا۔ دستیاب:`
+            : `“${brief.query}” نہیں ملا۔`,
+          list || null,
+          list ? "کون سا چاہیے؟" : "براہ کرم کوئی اور پروڈکٹ بتائیں۔",
+        ),
       });
     }
+
     case "no_products":
       return pick(language, {
-        en: "Nothing is in stock right now. Please check again later.",
-        roman_ur: "Abhi stock mein kuch available nahi. Thori der baad try karein.",
-        ur: "ابھی اسٹاک میں کچھ دستیاب نہیں۔ تھوڑی دیر بعد کوشش کریں۔",
+        en: "Nothing is available in stock right now. Please check again later.",
+        roman_ur: "Abhi stock mein kuch available nahi. Thori der baad dobara try karein.",
+        ur: "ابھی اسٹاک میں کچھ دستیاب نہیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
       });
+
     case "ask_variant":
       return variantPrompt(brief.product, language);
+
     case "ask_qty":
       return pick(language, {
-        en: `How many ${productLabel(brief.product.name, brief.variant)} would you like?`,
-        roman_ur: `${productLabel(brief.product.name, brief.variant)} kitne chahiye?`,
-        ur: `${productLabel(brief.product.name, brief.variant)} کتنے چاہییں؟`,
+        en: `How many units of ${productLabel(brief.product.name, brief.variant)} would you like?`,
+        roman_ur: `${productLabel(brief.product.name, brief.variant)} ki kitni quantity chahiye?`,
+        ur: `${productLabel(brief.product.name, brief.variant)} کی کتنی تعداد چاہیے؟`,
       });
+
     case "qty_too_high":
       return pick(language, {
-        en: `Only ${brief.stock} ${brief.product.name} left. How many should I add?`,
-        roman_ur: `Sirf ${brief.stock} ${brief.product.name} bache hain. Kitne add karun?`,
-        ur: `صرف ${brief.stock} ${brief.product.name} باقی ہیں۔ کتنے شامل کروں؟`,
+        en: `Only ${brief.stock} unit(s) of ${brief.product.name} are left. How many should I add?`,
+        roman_ur: `${brief.product.name} ke sirf ${brief.stock} unit bache hain. Kitne add karun?`,
+        ur: `${brief.product.name} کے صرف ${brief.stock} یونٹ باقی ہیں۔ کتنے شامل کروں؟`,
       });
+
     case "line_added":
       return pick(language, {
-        en: `${productLabel(brief.product.name, brief.variant)} × ${brief.qty} added. Anything else?`,
-        roman_ur: `${productLabel(brief.product.name, brief.variant)}, ${brief.qty} piece, add ho gaya. Aur kuch chahiye?`,
-        ur: `${productLabel(brief.product.name, brief.variant)}، ${brief.qty} پیس شامل ہو گیا۔ اور کچھ چاہیے؟`,
+        en: joinLines(
+          `Added: ${productLabel(brief.product.name, brief.variant)} × ${brief.qty}.`,
+          `Would you like anything else?`,
+        ),
+        roman_ur: joinLines(
+          `Add ho gaya: ${productLabel(brief.product.name, brief.variant)} × ${brief.qty}.`,
+          `Aur kuch chahiye?`,
+        ),
+        ur: joinLines(
+          `شامل ہو گیا: ${productLabel(brief.product.name, brief.variant)} × ${brief.qty}۔`,
+          `اور کچھ چاہیے؟`,
+        ),
       });
+
     case "ask_more_items":
       return pick(language, {
-        en: "Anything else?",
-        roman_ur: "Aur kuch chahiye?",
-        ur: "اور کچھ چاہیے؟",
+        en: "Would you like to add anything else?",
+        roman_ur: "Aur kuch add karna hai?",
+        ur: "اور کچھ شامل کرنا ہے؟",
       });
+
     case "reuse_details":
       return pick(language, {
-        en: `Last time you used ${brief.previous.name}, ${brief.previous.address}, ${brief.previous.city}. Use the same details?`,
-        roman_ur: `Pichli dafa aap ne ${brief.previous.name}, ${brief.previous.address}, ${brief.previous.city} diya tha. Wahi details rakhun?`,
-        ur: `پچھلی بار آپ نے ${brief.previous.name}، ${brief.previous.address}، ${brief.previous.city} دیا تھا۔ وہی تفصیلات رکھوں؟`,
+        en: joinLines(
+          "We found your previous delivery details:",
+          `${brief.previous.name}`,
+          `${brief.previous.address}, ${brief.previous.city}`,
+          "",
+          "Should we use the same details? Reply YES or NO.",
+        ),
+        roman_ur: joinLines(
+          "Pichli delivery details mil gayi hain:",
+          `${brief.previous.name}`,
+          `${brief.previous.address}, ${brief.previous.city}`,
+          "",
+          "Wahi details use karein? YES ya NO likh dein.",
+        ),
+        ur: joinLines(
+          "پچھلی ڈیلیوری تفصیلات مل گئیں:",
+          `${brief.previous.name}`,
+          `${brief.previous.address}، ${brief.previous.city}`,
+          "",
+          "کیا وہی تفصیلات استعمال کریں؟ YES یا NO لکھیں۔",
+        ),
       });
+
     case "ask_name":
       return pick(language, {
-        en: "What name should we put on the parcel?",
-        roman_ur: "Parcel par kis ka naam likhun?",
-        ur: "پارسل پر کس کا نام لکھوں؟",
+        en: "What name should appear on the parcel?",
+        roman_ur: "Parcel par kis naam se bhejein?",
+        ur: "پارسل پر کون سا نام لکھا جائے؟",
       });
+
     case "ask_city": {
       const tip = brief.suggestion
         ? pick(language, {
-            en: ` Did you mean ${brief.suggestion}?`,
-            roman_ur: ` Kya ${brief.suggestion} meant tha?`,
-            ur: ` کیا ${brief.suggestion} مراد تھا؟`,
+            en: `Did you mean ${brief.suggestion}?`,
+            roman_ur: `Kya aapka matlab ${brief.suggestion} tha?`,
+            ur: `کیا آپ کی مراد ${brief.suggestion} تھی؟`,
           })
-        : "";
+        : null;
       return pick(language, {
-        en: `Which city for delivery?${tip}`,
-        roman_ur: `Delivery kis shehar mein hai?${tip}`,
-        ur: `ڈیلیوری کس شہر میں ہے؟${tip}`,
+        en: joinLines("Which city should we deliver to?", tip),
+        roman_ur: joinLines("Delivery kis shehar mein hai?", tip),
+        ur: joinLines("ڈیلیوری کس شہر میں کرنی ہے؟", tip),
       });
     }
+
     case "ask_address":
       return pick(language, {
-        en: "Please share the full delivery address (house/street).",
-        roman_ur: "Poora delivery address likh dein (ghar/street).",
-        ur: "براہ کرم پورا ڈیلیوری ایڈریس لکھیں (گھر/گلی)۔",
+        en: "Please share the full delivery address, including house or street number.",
+        roman_ur: "Barah-e-karam poora delivery address likh dein, ghar ya street number ke sath.",
+        ur: "براہ کرم پورا ڈیلیوری ایڈریس لکھیں، گھر یا گلی نمبر کے ساتھ۔",
       });
+
     case "address_too_thin":
       return pick(language, {
-        en: "Please also include the house or street number.",
-        roman_ur: "Address mein ghar ya street number bhi likh dein.",
-        ur: "ایڈریس میں گھر یا گلی نمبر بھی لکھ دیں۔",
+        en: "That address looks incomplete. Please include the house or street number as well.",
+        roman_ur: "Address mukammal nahi lagta. Ghar ya street number bhi likh dein.",
+        ur: "ایڈریس نامکمل لگتا ہے۔ گھر یا گلی نمبر بھی لکھ دیں۔",
       });
+
     case "summary": {
       if (brief.limitError === "min_order") {
         return pick(language, {
-          en: `Minimum order is ${formatRs(brief.limitAmount ?? 0)}. Please add more items.`,
-          roman_ur: `Minimum order ${formatRs(brief.limitAmount ?? 0)} hai. Thora aur add karein.`,
-          ur: `کم از کم آرڈر ${formatRs(brief.limitAmount ?? 0)} ہے۔ تھوڑا اور شامل کریں۔`,
+          en: `The minimum order amount is ${formatRs(brief.limitAmount ?? 0)}. Please add more items to continue.`,
+          roman_ur: `Minimum order ${formatRs(brief.limitAmount ?? 0)} hai. Continue karne ke liye thora aur add karein.`,
+          ur: `کم از کم آرڈر ${formatRs(brief.limitAmount ?? 0)} ہے۔ جاری رکھنے کے لیے تھوڑا اور شامل کریں۔`,
         });
       }
       if (brief.limitError === "cod_limit") {
         return pick(language, {
-          en: `Cash on delivery is available up to ${formatRs(brief.limitAmount ?? 0)}. Please reduce the order.`,
-          roman_ur: `COD ${formatRs(brief.limitAmount ?? 0)} tak available hai. Order kam karein.`,
-          ur: `کیش آن ڈیلیوری ${formatRs(brief.limitAmount ?? 0)} تک دستیاب ہے۔ آرڈر کم کریں۔`,
+          en: `Cash on delivery is available up to ${formatRs(brief.limitAmount ?? 0)}. Please reduce the order total.`,
+          roman_ur: `Cash on delivery ${formatRs(brief.limitAmount ?? 0)} tak available hai. Order total kam karein.`,
+          ur: `کیش آن ڈیلیوری ${formatRs(brief.limitAmount ?? 0)} تک دستیاب ہے۔ آرڈر کی رقم کم کریں۔`,
         });
       }
       const items = brief.lines
         .map(
           (l) =>
-            `${productLabel(l.name, l.variant)} x${l.qty} = ${formatRs(l.qty * l.unitPrice)}`,
+            `• ${productLabel(l.name, l.variant)} × ${l.qty} — ${formatRs(l.qty * l.unitPrice)}`,
         )
-        .join(language === "ur" ? "۔ " : ". ");
+        .join("\n");
       return pick(language, {
-        en: `Please confirm once: ${items}. Delivery ${formatRs(brief.deliveryFee)}. Total ${formatRs(brief.total)}. ${brief.name}, ${brief.phone}, ${brief.address}, ${brief.city}. Place this order?`,
-        roman_ur: `Order confirm karne se pehle: ${items}. Delivery ${formatRs(brief.deliveryFee)}. Total ${formatRs(brief.total)}. ${brief.name}, ${brief.phone}, ${brief.address}, ${brief.city}. Yeh order place kar dun?`,
-        ur: `تصدیق کریں: ${items}۔ ڈیلیوری ${formatRs(brief.deliveryFee)}۔ کل ${formatRs(brief.total)}۔ ${brief.name}، ${brief.phone}، ${brief.address}، ${brief.city}۔ یہ آرڈر کر دوں؟`,
+        en: joinLines(
+          "Please confirm your order:",
+          "",
+          items,
+          `Delivery: ${formatRs(brief.deliveryFee)}`,
+          `Total (Cash on Delivery): ${formatRs(brief.total)}`,
+          "",
+          "Deliver to:",
+          brief.name,
+          brief.phone,
+          `${brief.address}, ${brief.city}`,
+          "",
+          'Reply YES to place this order.',
+        ),
+        roman_ur: joinLines(
+          "Barah-e-karam order confirm karein:",
+          "",
+          items,
+          `Delivery: ${formatRs(brief.deliveryFee)}`,
+          `Total (Cash on Delivery): ${formatRs(brief.total)}`,
+          "",
+          "Delivery details:",
+          brief.name,
+          brief.phone,
+          `${brief.address}, ${brief.city}`,
+          "",
+          "Order place karne ke liye YES likh dein.",
+        ),
+        ur: joinLines(
+          "براہ کرم اپنے آرڈر کی تصدیق کریں:",
+          "",
+          items,
+          `ڈیلیوری: ${formatRs(brief.deliveryFee)}`,
+          `کل (کیش آن ڈیلیوری): ${formatRs(brief.total)}`,
+          "",
+          "ڈیلیوری تفصیلات:",
+          brief.name,
+          brief.phone,
+          `${brief.address}، ${brief.city}`,
+          "",
+          "آرڈر کرنے کے لیے YES لکھیں۔",
+        ),
       });
     }
+
     case "placed":
       return pick(language, {
-        en: `Thank you. Your order #${brief.orderNumber} is placed. Please pay cash to the rider.`,
-        roman_ur: `Shukriya. Aap ka order #${brief.orderNumber} place ho gaya hai. Cash rider ko dena hoga.`,
-        ur: `شکریہ۔ آپ کا آرڈر #${brief.orderNumber} ہو گیا ہے۔ کیش رائیڈر کو دینا ہوگا۔`,
+        en: joinLines(
+          `Thank you. Your order #${brief.orderNumber} has been placed.`,
+          `Please keep cash ready for the rider on delivery.`,
+        ),
+        roman_ur: joinLines(
+          `Shukriya. Aap ka order #${brief.orderNumber} place ho gaya hai.`,
+          `Delivery par rider ko cash ready rakhein.`,
+        ),
+        ur: joinLines(
+          `شکریہ۔ آپ کا آرڈر #${brief.orderNumber} ہو گیا ہے۔`,
+          `ڈیلیوری پر رائیڈر کے لیے کیش تیار رکھیں۔`,
+        ),
       });
+
     case "cancelled":
       return pick(language, {
-        en: "Okay, I’ve cancelled this order. Message again whenever you want.",
-        roman_ur: "Theek hai, order cancel kar diya. Jab chahen dobara message kar dein.",
-        ur: "ٹھیک ہے، آرڈر منسوخ کر دیا۔ جب چاہیں دوبارہ میسج کر دیں۔",
+        en: "Understood. I have cancelled this order. You can message again anytime to start a new one.",
+        roman_ur: "Theek hai. Yeh order cancel kar diya. Naya order ke liye kisi bhi waqt message kar dein.",
+        ur: "سمجھ گیا۔ یہ آرڈر منسوخ کر دیا گیا۔ نیا آرڈر کسی بھی وقت میسج کر کے شروع کر سکتے ہیں۔",
       });
+
     case "stale_reset":
       return pick(language, {
-        en: "Your earlier order draft expired. Let’s start a new one — what would you like?",
-        roman_ur: "Pichla order adhoora reh gaya tha, naya shuru karte hain. Kya order karna hai?",
-        ur: "پچھلا آرڈر ادھورا رہ گیا تھا۔ نیا شروع کرتے ہیں۔ کیا آرڈر کرنا ہے؟",
+        en: joinLines(
+          "Your previous order draft expired.",
+          "Let’s start fresh — what would you like to order?",
+        ),
+        roman_ur: joinLines(
+          "Pichla order draft expire ho gaya tha.",
+          "Naya shuru karte hain — kya order karna chahte hain?",
+        ),
+        ur: joinLines(
+          "پچھلا آرڈر ڈرافٹ ختم ہو گیا تھا۔",
+          "نیا شروع کرتے ہیں — آپ کیا آرڈر کرنا چاہتے ہیں؟",
+        ),
       });
+
     case "unrelated":
       return pick(language, {
-        en: `${brief.note ? `${brief.note} ` : ""}What would you like to order?`,
-        roman_ur: `${brief.note ? `${brief.note} ` : ""}Aap kya order karna chahte hain?`,
-        ur: `${brief.note ? `${brief.note} ` : ""}آپ کیا آرڈر کرنا چاہتے ہیں؟`,
+        en: joinLines(
+          brief.note ?? null,
+          "I can help you place an order. Which product would you like?",
+        ),
+        roman_ur: joinLines(
+          brief.note ?? null,
+          "Main order place karne mein madad kar sakta hoon. Kaunsa product chahiye?",
+        ),
+        ur: joinLines(
+          brief.note ?? null,
+          "میں آرڈر کرنے میں مدد کر سکتا ہوں۔ کون سا پروڈکٹ چاہیے؟",
+        ),
       });
+
     case "type_text":
       return pick(language, {
-        en: "Please type your message in text so I can help with the order.",
-        roman_ur: "Barah-e-karam text mein likh dein taake order help kar sakun.",
-        ur: "براہ کرم ٹیکسٹ میں لکھیں تاکہ آرڈر میں مدد کر سکوں۔",
+        en: "Please send a text message so I can help with your order.",
+        roman_ur: "Barah-e-karam text message bhejain taake order mein madad kar sakun.",
+        ur: "براہ کرم ٹیکسٹ میسج بھیجیں تاکہ آرڈر میں مدد کر سکوں۔",
       });
+
     case "error":
       return brief.message;
+
     default: {
       const _exhaustive: never = brief;
       return String(_exhaustive);
@@ -246,12 +404,12 @@ function variantPrompt(
   const colors = product.colors.map((c) => c.name).filter(Boolean);
   const sizes = product.sizes ?? [];
   const parts: string[] = [];
-  if (colors.length) parts.push(colors.join(", "));
-  if (sizes.length) parts.push(sizes.join(", "));
-  const options = parts.join(" · ");
+  if (colors.length) parts.push(`Colour: ${colors.join(", ")}`);
+  if (sizes.length) parts.push(`Size: ${sizes.join(", ")}`);
+  const options = parts.join("\n");
   return pick(language, {
-    en: `Which option for ${product.name}? (${options})`,
-    roman_ur: `${product.name} ke liye kaunsa option? (${options})`,
-    ur: `${product.name} کے لیے کون سا آپشن؟ (${options})`,
+    en: joinLines(`Please choose an option for ${product.name}:`, options),
+    roman_ur: joinLines(`${product.name} ke liye option choose karein:`, options),
+    ur: joinLines(`${product.name} کے لیے آپشن منتخب کریں:`, options),
   });
 }

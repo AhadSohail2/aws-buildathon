@@ -4,23 +4,20 @@ import type { CustomerLanguage } from "./types";
 const SHORT_ACK =
   /^(yes|y|yep|yeah|ok|okay|haan|han|haa|ha|ji|jee|theek|sahi|no|n|nahi|nahin|nae|nai)$/i;
 
-const CLEAR_ENGLISH =
-  /\b(please|want|need|hello|hi|thanks|thank|what|how|delivery|available|price|address|name|city|cancel|confirm)\b/i;
-
 function hasUrduScript(text: string): boolean {
   return /[\u0600-\u06FF]/.test(text);
 }
 
 /**
  * Sticky language for the order flow.
- * Short yes/no replies keep the draft language; first ambiguous message → roman_ur.
+ * Default is English. Switch only when the customer clearly uses Roman Urdu or Urdu script.
  */
 export function resolveOrderLanguage(
   text: string,
   previous?: CustomerLanguage | null,
 ): CustomerLanguage {
   const value = text.trim();
-  if (!value) return previous ?? "roman_ur";
+  if (!value) return previous ?? "en";
 
   if (hasUrduScript(value)) return "ur";
 
@@ -30,11 +27,10 @@ export function resolveOrderLanguage(
 
   const detected = detectCustomerLanguage(value);
   if (!previous) {
-    if (detected === "en" && !CLEAR_ENGLISH.test(value)) return "roman_ur";
-    if (detected === "en" && /^(hi|hello|hey)\b/i.test(value)) return "roman_ur";
-    return detected === "en" && value.split(/\s+/).length <= 4 && !CLEAR_ENGLISH.test(value)
-      ? "roman_ur"
-      : detected;
+    // First message: stay English unless the customer wrote Roman Urdu / Urdu.
+    if (detected === "roman_ur") return "roman_ur";
+    if (detected === "ur") return "ur";
+    return "en";
   }
   return detected;
 }

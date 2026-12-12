@@ -13,12 +13,11 @@ export function replyLanguage(text: string): "en" | "ur" {
 
 /**
  * Shown when the model call fails or the assistant cannot help.
- * Prefer polite English so the default tone stays clear.
+ * Professional English by default.
  */
 export function fallbackReply(_text?: string): string {
   return [
-    "I cannot currently help with that.",
-    "If you need help with anything else, just tell me.",
-    "Or if you would like to speak with the owner, reply and we will escalate.",
+    "I cannot help with that right now.",
+    "Tell me another store task, or ask to speak with the owner.",
   ].join(" ");
 }

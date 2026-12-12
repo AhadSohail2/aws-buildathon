@@ -68,9 +68,12 @@ export async function runConfirmAndPack(
       };
     }
 
-    const summary =
-      `Pack order #${order.number} for ${order.customer.name}, ${formatRs(orderTotal(order))} COD` +
-      ` in ${order.cityMatch ?? order.customer.city}. Please reply YES to confirm.`;
+    const summary = [
+      `Pack order #${order.number}`,
+      `Customer: ${order.customer.name} · ${order.cityMatch ?? order.customer.city}`,
+      `Amount: ${formatRs(orderTotal(order))} COD`,
+      `Reply YES to confirm.`,
+    ].join("\n");
 
     return proposeWrite(ctx, "confirm_and_pack", { orderNumber: args.orderNumber }, summary);
   });
@@ -103,10 +106,14 @@ export async function runBookParcels(
       const o = ready.find((x) => x.number === n)!;
       return `#${n} ${o.customer.name} ${formatRs(orderTotal(o))}`;
     });
-    const summary =
-      `Book ${eligible.length} parcel(s): ${labels.join("; ")}.` +
-      (notReady.length ? ` Skipping not-ready: ${notReady.map((n) => `#${n}`).join(", ")}.` : "") +
-      ` Please reply YES to confirm.`;
+    const summary = [
+      `Book ${eligible.length} parcel(s):`,
+      ...labels.map((l) => `• ${l}`),
+      notReady.length ? `Skipping (not ready): ${notReady.map((n) => `#${n}`).join(", ")}` : null,
+      `Reply YES to confirm.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     return proposeWrite(
       ctx,
@@ -123,9 +130,12 @@ export async function runSendWhatsapp(
   args: z.infer<typeof sendWhatsappSchema>,
 ) {
   return auditedToolCall(ctx, "send_whatsapp", args, async () => {
-    const summary =
-      `Send WhatsApp to ${args.to}: "${args.text.slice(0, 80)}${args.text.length > 80 ? "…" : ""}".` +
-      ` Please reply YES to confirm.`;
+    const preview = `${args.text.slice(0, 80)}${args.text.length > 80 ? "…" : ""}`;
+    const summary = [
+      `Send WhatsApp to ${args.to}:`,
+      `"${preview}"`,
+      `Reply YES to confirm.`,
+    ].join("\n");
 
     return proposeWrite(ctx, "send_whatsapp", { to: args.to, text: args.text }, summary);
   });
@@ -149,7 +159,10 @@ export async function runUpdateProduct(
     const bits = Object.entries(patch)
       .map(([k, v]) => `${k}=${k === "pricePaisa" ? formatRs(Number(v)) : String(v)}`)
       .join(", ");
-    const summary = `Update product ${args.sku.toUpperCase()}: ${bits}. Please reply YES to confirm.`;
+    const summary = [
+      `Update product ${args.sku.toUpperCase()}: ${bits}`,
+      `Reply YES to confirm.`,
+    ].join("\n");
 
     return proposeWrite(
       ctx,
@@ -178,9 +191,10 @@ export async function runArchiveProduct(
       };
     }
 
-    const summary =
-      `Hide product ${product.sku} from the store (draft). Stock is kept.` +
-      ` Please reply YES to confirm.`;
+    const summary = [
+      `Hide product ${product.sku} from the store (moves to draft). Stock is kept.`,
+      `Reply YES to confirm.`,
+    ].join("\n");
     return proposeWrite(ctx, "archive_product", { sku: product.sku }, summary);
   });
 }
@@ -193,9 +207,10 @@ export async function runUpdateStock(
     if (args.mode !== "set" && args.qty === 0) {
       return { ok: false, error: "Enter how many." };
     }
-    const summary =
-      `Stock ${args.mode} ${args.qty} for ${args.sku.toUpperCase()} (reason: ${args.reason}).` +
-      ` Please reply YES to confirm.`;
+    const summary = [
+      `Stock ${args.mode} ${args.qty} for ${args.sku.toUpperCase()} (reason: ${args.reason}).`,
+      `Reply YES to confirm.`,
+    ].join("\n");
 
     return proposeWrite(
       ctx,
@@ -230,11 +245,17 @@ export async function runCreateOrder(
     const itemsLabel = args.items
       .map((i) => `${i.qty}× ${i.product}${i.variant ? ` (${i.variant})` : ""}`)
       .join(", ");
-    const summary =
-      `Create ${source} COD order for ${args.name} (${args.phone}) in ${args.city}: ${itemsLabel}.` +
-      ` Address: ${args.address}.` +
-      (args.notes ? ` Note: ${args.notes}.` : "") +
-      ` Please reply YES to confirm.`;
+    const summary = [
+      `Create ${source} COD order`,
+      `Customer: ${args.name} · ${args.phone}`,
+      `City: ${args.city}`,
+      `Address: ${args.address}`,
+      `Items: ${itemsLabel}`,
+      args.notes ? `Note: ${args.notes}` : null,
+      `Reply YES to confirm.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     return proposeWrite(
       ctx,
@@ -284,8 +305,11 @@ export async function runUpdateOrderStatus(
       booked: "book with the courier",
       to_confirm: "move back to “To confirm”",
     };
-    const summary =
-      `Order #${order.number}: ${labels[target]} (now ${from}). Please reply YES to confirm.`;
+    const summary = [
+      `Order #${order.number}: ${labels[target]}`,
+      `Current stage: ${from}`,
+      `Reply YES to confirm.`,
+    ].join("\n");
 
     return proposeWrite(
       ctx,
@@ -320,8 +344,11 @@ export async function runUpdateOrderDetails(
       };
     }
 
-    const bits = Object.entries(patch).map(([k, v]) => `${k}→${v}`).join(", ");
-    const summary = `Update order #${args.orderNumber}: ${bits}. Please reply YES to confirm.`;
+    const bits = Object.entries(patch).map(([k, v]) => `${k} → ${v}`).join(", ");
+    const summary = [
+      `Update order #${args.orderNumber}: ${bits}`,
+      `Reply YES to confirm.`,
+    ].join("\n");
 
     return proposeWrite(
       ctx,
@@ -355,10 +382,13 @@ export async function runCancelOrder(
       order.status === "booked"
         ? " Any courier booking will be cancelled."
         : "";
-    const summary =
-      `Cancel order #${order.number} for ${order.customer.name} (${formatRs(orderTotal(order))} COD).` +
-      ` Reason: ${reason}. Stock goes back on the shelf.${bookedNote}` +
-      ` Please reply YES to cancel the order (NO keeps it).`;
+    const summary = [
+      `Cancel order #${order.number}`,
+      `Customer: ${order.customer.name} · ${formatRs(orderTotal(order))} COD`,
+      `Reason: ${reason}`,
+      `Stock will be restored.${bookedNote}`,
+      `Reply YES to cancel (NO keeps the order).`,
+    ].join("\n");
 
     return proposeWrite(
       ctx,
@@ -377,10 +407,16 @@ export async function runAddProduct(
     const name = args.name.trim();
     const description = args.description?.trim();
     const priceLabel = formatRs(Math.round(args.price * 100));
-    const summary =
-      `Add "${name}" at ${priceLabel}, stock ${args.stock}.` +
-      (description ? ` ${description}` : "") +
-      ` A SKU will be assigned automatically. Please reply YES to confirm.`;
+    const summary = [
+      `Add product "${name}"`,
+      `Price: ${priceLabel}`,
+      `Stock: ${args.stock}`,
+      description ? `Description: ${description}` : null,
+      `A SKU will be assigned automatically.`,
+      `Reply YES to confirm.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     await upsertPendingAction(ctx, {
       toolName: "add_product",

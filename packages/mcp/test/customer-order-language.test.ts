@@ -4,8 +4,13 @@ import { fallbackExtract } from "../src/customer-order/extract";
 import { renderReplyBrief } from "../src/customer-order/templates";
 
 describe("resolveOrderLanguage", () => {
-  it("defaults first product-like message to roman_ur", () => {
-    expect(resolveOrderLanguage("White Lawn Suit")).toBe("roman_ur");
+  it("defaults first product-like message to English", () => {
+    expect(resolveOrderLanguage("White Lawn Suit")).toBe("en");
+    expect(resolveOrderLanguage("hi")).toBe("en");
+  });
+
+  it("switches to Roman Urdu only when the customer clearly uses it", () => {
+    expect(resolveOrderLanguage("mujhe white lawn chahiye")).toBe("roman_ur");
   });
 
   it("keeps prior language on short yes/ok", () => {
@@ -14,7 +19,7 @@ describe("resolveOrderLanguage", () => {
   });
 
   it("switches to Urdu script when present", () => {
-    expect(resolveOrderLanguage("ہاں", "roman_ur")).toBe("ur");
+    expect(resolveOrderLanguage("ہاں", "en")).toBe("ur");
   });
 
   it("keeps English when the message is clearly English", () => {
@@ -34,9 +39,31 @@ describe("fallbackExtract", () => {
 });
 
 describe("renderReplyBrief", () => {
-  it("renders a roman_ur greeting with the store name", () => {
-    const text = renderReplyBrief({ kind: "greeting", storeName: "Noor Textiles" }, "roman_ur");
+  it("renders a professional English greeting with the store name", () => {
+    const text = renderReplyBrief({ kind: "greeting", storeName: "Noor Textiles" }, "en");
     expect(text).toContain("Noor Textiles");
-    expect(text.toLowerCase()).toContain("assalam");
+    expect(text).toMatch(/Hello/i);
+    expect(text).toMatch(/order/i);
+  });
+
+  it("renders a structured English order summary", () => {
+    const text = renderReplyBrief(
+      {
+        kind: "summary",
+        lines: [{ name: "White Lawn Suit", variant: "", qty: 2, unitPrice: 345_000 }],
+        subtotal: 690_000,
+        deliveryFee: 15_000,
+        total: 705_000,
+        name: "Ali",
+        phone: "+92 300 1234567",
+        city: "Lahore",
+        address: "House 12 Street 4",
+      },
+      "en",
+    );
+    expect(text).toContain("Please confirm your order");
+    expect(text).toContain("White Lawn Suit");
+    expect(text).toContain("Cash on Delivery");
+    expect(text).toMatch(/Reply YES/i);
   });
 });

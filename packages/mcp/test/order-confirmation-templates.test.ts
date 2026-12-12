@@ -38,7 +38,7 @@ describe("confirmation templates", () => {
     expect(text).toContain("Lawn Suit");
     expect(text).toContain("House 12, Street 4");
     expect(text).toMatch(/Cash on Delivery/i);
-    expect(text).toMatch(/Please reply "Yes"/i);
+    expect(text).toMatch(/Reply YES/i);
     expect(text).not.toMatch(/Barah-e-karam|Assalam o alaikum/i);
   });
 
@@ -46,7 +46,7 @@ describe("confirmation templates", () => {
     expect(buildConfirmedMessage({ storeName: "Noor", order }, "en", false)).toContain("Thank you");
     expect(buildConfirmedMessage({ storeName: "Noor", order }, "roman_ur", false)).toContain("Shukriya");
     expect(buildConfirmedMessage({ storeName: "Noor", order }, "ur", true)).toContain("تیاری");
-    expect(buildReminderMessage({ storeName: "Noor", order }, "roman_ur")).toContain("intezar");
+    expect(buildReminderMessage({ storeName: "Noor", order }, "roman_ur")).toContain("pending");
   });
 
   it("answers factual questions from the order only", () => {

@@ -112,7 +112,7 @@ export async function runCustomerOrderTurn(
     let { draft, rowId, staleReset } = await loadOrCreateDraft(input.storeId, input.sessionId);
 
     if (input.nonText || !input.messageText.trim()) {
-      const language = draft.language ?? "roman_ur";
+      const language = draft.language ?? "en";
       const text = renderReplyBrief(
         input.nonText ? { kind: "type_text" } : { kind: "greeting", storeName: store.name },
         language,
@@ -238,7 +238,7 @@ export async function runCustomerOrderTurn(
       await saveDraft(input.storeId, rowId, result.draft);
     }
 
-    const language = result.draft.language ?? "roman_ur";
+    const language = result.draft.language ?? "en";
     let text = renderReplyBrief(result.brief, language);
     text = await maybePolish(text, language, result.brief, input.model);
 
@@ -257,7 +257,7 @@ export async function runCustomerOrderTurn(
     );
     try {
       await input.replyToCustomer(
-        "I cannot currently help with that. If you need help with anything else, just tell me. Or if you would like to speak with the owner, reply and we will escalate.",
+        "Sorry, something went wrong on our side. Please send your message again in a moment.",
       );
       await upsertTurn(input, AgentTurnStatus.failed, message);
     } catch (replyError) {
@@ -311,10 +311,10 @@ async function maybePolish(
       model: model ?? createAdminModel(),
       temperature: 0.3,
       prompt: [
-        "Rewrite this WhatsApp shop reply so it sounds natural.",
+        "Rewrite this WhatsApp shop reply so it sounds professional and natural.",
         `Language code: ${language} (en, ur, or roman_ur).`,
-        "Keep every fact, price, and question. Do not add products or fields.",
-        "No markdown. Keep it under 500 characters.",
+        "Keep every fact, price, and question exactly. Do not add products or fields.",
+        "No markdown, no slang, no emoji. Keep it under 500 characters.",
         "",
         text,
       ].join("\n"),

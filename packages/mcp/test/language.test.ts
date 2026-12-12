@@ -15,17 +15,16 @@ describe("replyLanguage", () => {
 });
 
 describe("fallbackReply", () => {
-  it("uses polite English and offers escalate to the owner", () => {
+  it("uses polite English and offers another task or the owner", () => {
     const reply = fallbackReply("Please add a product");
-    expect(reply).toMatch(/I cannot currently help with that/i);
-    expect(reply).toMatch(/anything else/i);
+    expect(reply).toMatch(/I cannot help with that right now/i);
+    expect(reply).toMatch(/another store task/i);
     expect(reply).toMatch(/owner/i);
-    expect(reply).toMatch(/escalate/i);
     expect(reply).not.toMatch(/Maaf/);
   });
 
   it("stays in English even when the inbound message is Roman Urdu", () => {
-    expect(fallbackReply("mujhe stock batao")).toMatch(/I cannot currently help with that/i);
+    expect(fallbackReply("mujhe stock batao")).toMatch(/I cannot help with that right now/i);
     expect(fallbackReply("mujhe stock batao")).not.toMatch(/Maaf/);
   });
 });

@@ -30,7 +30,7 @@ function totalsBlock(order: OrderMessageContext["order"], language: CustomerLang
     return [
       `Items: ${formatRs(merchandise)}`,
       `Delivery: ${formatRs(order.deliveryFee)}`,
-      `Kul (Cash on Delivery): ${formatRs(total)}`,
+      `Total (Cash on Delivery): ${formatRs(total)}`,
     ].join("\n");
   }
   return [
@@ -51,19 +51,19 @@ function addressBlock(order: OrderMessageContext["order"], language: CustomerLan
 export function buildInitialConfirmationMessage(ctx: OrderMessageContext): string {
   const { storeName, order } = ctx;
   const lines = lineSummary(order);
-  const total = formatRs(orderTotal(order));
   return [
     `Hello ${order.customer.name},`,
     "",
-    `Thank you for your order. We received order #${order.number} from ${storeName}.`,
+    `Thank you for ordering from ${storeName}.`,
+    `Please confirm order #${order.number}:`,
     "",
     lines,
     "",
-    `Total (Cash on Delivery): ${total}`,
-    `Delivery address: ${order.customer.address}, ${order.customer.city}`,
+    totalsBlock(order, "en"),
+    addressBlock(order, "en"),
     "",
-    `Please reply "Yes" to confirm this order.`,
-    `If you need to change the address or cancel, just reply here and we will help.`,
+    `Reply YES to confirm this order.`,
+    `If you need to change the address or cancel, reply here and we will help.`,
   ].join("\n");
 }
 
@@ -73,24 +73,23 @@ export function buildReminderMessage(ctx: OrderMessageContext, language?: Custom
     return [
       `السلام علیکم ${order.customer.name}،`,
       "",
-      `آرڈر #${order.number} کی تصدیق کا انتظار ہے۔`,
-      `براہِ کرم "ہاں" لکھ کر تصدیق کریں، یا پتہ تبدیل / منسوخ کا پیغام بھیجیں۔`,
+      `آرڈر #${order.number} کی تصدیق ابھی باقی ہے۔`,
+      `براہِ کرم YES لکھ کر تصدیق کریں، یا پتہ تبدیل / منسوخ کا پیغام بھیجیں۔`,
     ].join("\n");
   }
   if (language === "roman_ur") {
     return [
-      `Assalam o alaikum ${order.customer.name},`,
+      `Assalam o Alaikum ${order.customer.name},`,
       "",
-      `Order #${order.number} ki confirmation ka intezar hai.`,
-      `Barah-e-karam "Haan" likh kar confirm karein, ya address change / cancel bata dein.`,
+      `Order #${order.number} ki confirmation abhi pending hai.`,
+      `Barah-e-karam YES likh kar confirm karein, ya address change / cancel bata dein.`,
     ].join("\n");
   }
-  // Unknown language: polite English reminder
   return [
     `Hello ${order.customer.name},`,
     "",
-    `We are still waiting to confirm order #${order.number}.`,
-    `Please reply "Yes" to confirm, or tell us if you need any changes.`,
+    `We are still waiting for confirmation on order #${order.number}.`,
+    `Please reply YES to confirm, or tell us if you need any changes.`,
   ].join("\n");
 }
 
@@ -102,13 +101,13 @@ export function buildConfirmedMessage(
   const { order } = ctx;
   if (language === "ur") {
     return alreadyPacked
-      ? `شکریہ۔ آپ کا آرڈر #${order.number} تصدیق شدہ ہے اور تیاری جاری ہے۔`
+      ? `شکریہ۔ آپ کا آرڈر #${order.number} تصدیق ہو چکا ہے اور تیاری جاری ہے۔`
       : `شکریہ۔ آپ کا آرڈر #${order.number} تصدیق ہو گیا ہے۔ ہم جلد تیاری شروع کریں گے۔`;
   }
   if (language === "roman_ur") {
     return alreadyPacked
-      ? `Shukriya. Aap ka order #${order.number} confirm ho chuka hai aur taiyari jari hai.`
-      : `Shukriya. Aap ka order #${order.number} confirm ho gaya hai. Hum jald taiyari shuru karenge.`;
+      ? `Shukriya. Aap ka order #${order.number} confirm ho chuka hai aur preparation jari hai.`
+      : `Shukriya. Aap ka order #${order.number} confirm ho gaya hai. Hum jald preparation shuru karenge.`;
   }
   return alreadyPacked
     ? `Thank you. Order #${order.number} is confirmed and is already being prepared.`
@@ -148,24 +147,24 @@ export function buildAddressUpdatedMessage(
   const lines = lineSummary(order);
   if (language === "ur") {
     return [
-      `پتہ اپڈیٹ ہو گیا ہے آرڈر #${order.number} کے لیے:`,
+      `آرڈر #${order.number} کا پتہ اپڈیٹ ہو گیا ہے:`,
       addressBlock(order, "ur"),
       "",
       lines,
       totalsBlock(order, "ur"),
       "",
-      `براہِ کرم "ہاں" لکھ کر دوبارہ تصدیق کریں۔`,
+      `براہِ کرم YES لکھ کر دوبارہ تصدیق کریں۔`,
     ].join("\n");
   }
   if (language === "roman_ur") {
     return [
-      `Address update ho gaya hai order #${order.number} ke liye:`,
+      `Order #${order.number} ka address update ho gaya hai:`,
       addressBlock(order, "roman_ur"),
       "",
       lines,
       totalsBlock(order, "roman_ur"),
       "",
-      `Barah-e-karam "Haan" likh kar dobara confirm karein.`,
+      `Barah-e-karam YES likh kar dobara confirm karein.`,
     ].join("\n");
   }
   return [
@@ -175,7 +174,7 @@ export function buildAddressUpdatedMessage(
     lines,
     totalsBlock(order, "en"),
     "",
-    `Please reply "Yes" to confirm the order with this address.`,
+    `Please reply YES to confirm the order with this address.`,
   ].join("\n");
 }
 
@@ -212,12 +211,11 @@ export function buildQuestionAnswer(
     return `Order #${order.number} — ${addressBlock(order, "en")}`;
   }
 
-  // payment
   if (language === "ur") {
     return `آرڈر #${order.number} کیش آن ڈیلیوری ہے۔ کل رقم: ${formatRs(orderTotal(order))}۔`;
   }
   if (language === "roman_ur") {
-    return `Order #${order.number} Cash on Delivery hai. Kul: ${formatRs(orderTotal(order))}.`;
+    return `Order #${order.number} Cash on Delivery hai. Total: ${formatRs(orderTotal(order))}.`;
   }
   return `Order #${order.number} is Cash on Delivery. Total due: ${formatRs(orderTotal(order))}.`;
 }
@@ -231,12 +229,12 @@ export function buildAdminEscalationMessage(input: {
   customerMessage?: string | null;
 }): string {
   const parts = [
-    `Order #${input.orderNumber} needs attention (${input.storeName}).`,
+    `Order #${input.orderNumber} needs your attention (${input.storeName}).`,
     `Customer: ${input.customerName} · ${input.customerPhone}`,
     `Reason: ${input.reason}`,
   ];
   if (input.customerMessage?.trim()) {
-    parts.push(`Message: ${input.customerMessage.trim().slice(0, 500)}`);
+    parts.push(`Customer message: ${input.customerMessage.trim().slice(0, 500)}`);
   }
   return parts.join("\n");
 }
@@ -248,7 +246,7 @@ export function buildAdminNoReplyMessage(input: {
   customerPhone: string;
 }): string {
   return [
-    `Order #${input.orderNumber} — customer did not reply (${input.storeName}).`,
+    `Order #${input.orderNumber} — no customer reply yet (${input.storeName}).`,
     `Customer: ${input.customerName} · ${input.customerPhone}`,
     `Marked as No reply. Please follow up when you can.`,
   ].join("\n");
@@ -264,11 +262,5 @@ export function buildMerchantCancelledCustomerMessage(
   if (language === "roman_ur") {
     return `Aap ka order #${ctx.order.number} dukaan ki taraf se cancel kar diya gaya hai.`;
   }
-  if (language === "en") {
-    return `Order #${ctx.order.number} was cancelled by the store.`;
-  }
-  return [
-    `Aap ka order #${ctx.order.number} dukaan ki taraf se cancel kar diya gaya hai.`,
-    `Order #${ctx.order.number} was cancelled by the store.`,
-  ].join("\n");
+  return `Order #${ctx.order.number} was cancelled by the store.`;
 }

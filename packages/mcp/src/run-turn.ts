@@ -179,15 +179,15 @@ function buildModelMessages(
 function fallbackForPending(pending: CommitPendingResult, message: string): string {
   const urdu = replyLanguage(message) === "ur";
   if (pending.status === "committed") {
-    return urdu ? "Ho gaya." : "Done. The action is complete.";
+    return urdu ? "Ho gaya. Action complete ho gaya." : "Done. The action is complete.";
   }
   if (pending.status === "cancelled") {
-    return urdu ? "Theek hai. Yeh cancel ho gaya." : "Understood. That action was cancelled.";
+    return urdu ? "Theek hai. Yeh action cancel ho gaya." : "Understood. That action was cancelled.";
   }
   if (pending.status === "expired") {
     return urdu
-      ? "Confirmation ki muddat khatam ho gayi. Dobara likh dein."
-      : "That confirmation has expired. Please ask again.";
+      ? "Confirmation expire ho gayi. Barah-e-karam dobara request karein."
+      : "That confirmation has expired. Please ask again so I can prepare a fresh one.";
   }
   return fallbackReply(message);
 }
