@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { resolveOrderLanguage } from "../src/customer-order/language";
-import { fallbackExtract, isBrowseMessage, isSocialMessage } from "../src/customer-order/extract";
+import {
+  buildSlotExtractionPrompt,
+  fallbackExtract,
+  isBrowseMessage,
+  isSocialMessage,
+} from "../src/customer-order/extract";
 import { renderReplyBrief } from "../src/customer-order/templates";
 
 describe("resolveOrderLanguage", () => {
@@ -55,10 +60,41 @@ describe("fallbackExtract", () => {
     }
   });
 
-  it("still treats a product phrase as a product", () => {
-    const extracted = fallbackExtract({ message: "White Lawn Suit", pendingSlot: "product" });
-    expect(extracted.intent).toBe("product");
-    expect(extracted.productQuery).toBe("White Lawn Suit");
+  it("matches a real catalog name and leaves unknown text unrelated", () => {
+    const named = fallbackExtract({
+      message: "White Lawn Suit",
+      pendingSlot: "product",
+      productNames: ["White Lawn Suit", "Blue Lawn"],
+    });
+    expect(named.intent).toBe("product");
+    expect(named.productQuery).toBe("White Lawn Suit");
+
+    const unknown = fallbackExtract({
+      message: "what is the weather",
+      pendingSlot: "product",
+      productNames: ["White Lawn Suit"],
+    });
+    expect(unknown.intent).toBe("unrelated");
+    expect(unknown.productQuery).toBeNull();
+  });
+
+  it("puts examples, product names, and recent chat in the slot prompt", () => {
+    const prompt = buildSlotExtractionPrompt({
+      storeName: "Noor Textiles",
+      pendingSlot: "product",
+      message: "lawn 3 piece",
+      productNames: ["White Lawn Suit"],
+      recentMessages: [
+        { role: "user", text: "hello" },
+        { role: "assistant", text: "What would you like to order?" },
+      ],
+    });
+    expect(prompt).toContain("hello");
+    expect(prompt).toContain("kya available hai");
+    expect(prompt).toContain("lawn 3 piece");
+    expect(prompt).toContain("White Lawn Suit");
+    expect(prompt).toContain("What would you like to order?");
+    expect(prompt).toContain("Noor Textiles");
   });
 });
 

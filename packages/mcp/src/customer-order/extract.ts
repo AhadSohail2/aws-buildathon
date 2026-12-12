@@ -45,6 +45,8 @@ function parseQty(text: string): number | null {
 export function fallbackExtract(input: {
   message: string;
   pendingSlot: CustomerOrderPendingSlot;
+  /** Real in-stock names. Unknown text is not treated as a product without a match. */
+  productNames?: string[];
 }): SlotExtraction {
   const text = input.message.trim();
   if (!text) {
@@ -158,16 +160,23 @@ export function fallbackExtract(input: {
     return emptyExtraction("browse", "fallback");
   }
 
-  return {
-    intent: "product",
-    productQuery: text.slice(0, 200),
-    qty: parseQty(text),
-    variant: null,
-    name: null,
-    city: null,
-    address: null,
-    source: "fallback",
-  };
+  if (input.pendingSlot === "product" || input.pendingSlot === "more_items") {
+    const matched = matchKnownProduct(text, input.productNames ?? []);
+    if (matched) {
+      return {
+        intent: "product",
+        productQuery: matched,
+        qty: parseQty(text),
+        variant: null,
+        name: null,
+        city: null,
+        address: null,
+        source: "fallback",
+      };
+    }
+  }
+
+  return emptyExtraction("unrelated", "fallback");
 }
 
 const SOCIAL_FILLER =
@@ -222,6 +231,86 @@ export function isBrowseMessage(text: string): boolean {
   );
 }
 
+/** Longest catalog name that the message clearly refers to. */
+export function matchKnownProduct(text: string, productNames: string[]): string | null {
+  const hay = text.toLowerCase().replace(/\s+/g, " ").trim();
+  if (hay.length < 3) return null;
+  let best: string | null = null;
+  for (const raw of productNames) {
+    const name = raw.trim();
+    if (name.length < 3) continue;
+    const lower = name.toLowerCase();
+    const mentioned = hay.includes(lower) || (hay.length >= 3 && lower.includes(hay));
+    if (!mentioned) continue;
+    if (!best || name.length > best.length) best = name;
+  }
+  return best;
+}
+
+export type RecentOrderTurn = { role: "user" | "assistant"; text: string };
+
+/** System-style slot prompt. Facts stay in the catalog list; the model only classifies. */
+export function buildSlotExtractionPrompt(input: {
+  storeName: string;
+  pendingSlot: CustomerOrderPendingSlot;
+  message: string;
+  productNames: string[];
+  recentMessages: RecentOrderTurn[];
+}): string {
+  const names = input.productNames
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  const history = input.recentMessages
+    .slice(-6)
+    .map((turn) => `${turn.role === "assistant" ? "Assistant" : "Customer"}: ${turn.text.trim()}`)
+    .filter((line) => line.length > "Customer: ".length);
+
+  return [
+    "You extract order slots for a Pakistani cash-on-delivery shop on WhatsApp.",
+    "You do not write the customer reply. Return only the JSON fields.",
+    "Never invent prices, stock, product ids, or product names that are not in the message.",
+    "",
+    "Intents:",
+    "- greeting: hello, salam, thanks, how are you. productQuery null.",
+    "- browse: they ask what is available, for the menu, or to see products. productQuery null.",
+    "- product: they name or describe an item from the in-stock list, or clearly ask for that kind of item.",
+    "- details: they are answering the current slot (qty, variant, name, city, address).",
+    "- confirm: yes to place the order or reuse saved details.",
+    "- reject: no to reuse details.",
+    "- cancel: stop the order.",
+    "- change: correct a previous field.",
+    "- unrelated: weather, jokes, or anything that is not an order. productQuery null.",
+    "- more_yes / more_no: they want another item, or they do not.",
+    "",
+    "Examples:",
+    '- "hello" → greeting, productQuery null',
+    '- "kya available hai" → browse, productQuery null',
+    '- "lawn 3 piece" when a lawn suit is in the name list → product, productQuery "lawn 3 piece"',
+    '- "2" while the slot is qty → details, qty 2, productQuery null',
+    '- "what is the weather" → unrelated, productQuery null',
+    "",
+    "Rules:",
+    "- productQuery is only the product phrase, never a greeting and never the whole sentence \"I want to order\".",
+    "- If the message does not name or describe a product, do not use intent product.",
+    "- While the slot is qty, variant, name, city, or address, prefer details unless they clearly switch to another product.",
+    "- qty is an integer from 1 to 99 only when they clearly state a quantity, otherwise null.",
+    "- name, city, and address stay null unless that field was clearly given.",
+    "",
+    `Store: ${input.storeName}`,
+    `Current slot: ${input.pendingSlot}`,
+    "",
+    names.length ? "In-stock product names:" : "In-stock product names: none",
+    ...names.map((name) => `- ${name}`),
+    "",
+    history.length ? "Recent chat (oldest first):" : "Recent chat: none",
+    ...history,
+    "",
+    "Customer message:",
+    input.message.trim().slice(0, 2000),
+  ].join("\n");
+}
+
 function emptyExtraction(intent: ExtractionIntent, source: SlotExtraction["source"]): SlotExtraction {
   return {
     intent,
@@ -243,11 +332,15 @@ export async function extractCustomerSlots(input: {
   message: string;
   pendingSlot: CustomerOrderPendingSlot;
   storeName: string;
+  productNames?: string[];
+  recentMessages?: RecentOrderTurn[];
   model?: LanguageModel;
 }): Promise<SlotExtraction> {
+  const productNames = input.productNames ?? [];
   const fallback = fallbackExtract({
     message: input.message,
     pendingSlot: input.pendingSlot,
+    productNames,
   });
 
   // Fast path: clear confirm/cancel phrases never need the model.
@@ -271,33 +364,13 @@ export async function extractCustomerSlots(input: {
       model,
       schema: modelSchema,
       temperature: 0,
-      prompt: [
-        "Extract order slots from a Pakistani COD shop WhatsApp customer message.",
-        "Return only the JSON fields.",
-        `Store: ${input.storeName}`,
-        `Current question slot: ${input.pendingSlot}`,
-        "",
-        "Intents:",
-        "- greeting: hello / salam only",
-        "- browse: they ask what is available, for the menu, or to see products. productQuery null",
-        "- product: they name or ask about a product",
-        "- details: answering name/city/address/qty/variant",
-        "- confirm: yes to place the order",
-        "- reject: no to reuse details / soft no",
-        "- cancel: stop the order",
-        "- change: correct a previous field",
-        "- unrelated: off-topic",
-        "- more_yes / more_no: want another item or not",
-        "",
-        "Rules:",
-        "- productQuery: the product phrase only, or null",
-        "- Never invent prices or product ids",
-        "- qty: integer 1–99 when clearly stated, else null",
-        "- Keep name/city/address null unless clearly provided",
-        "",
-        "Customer message:",
-        input.message.trim().slice(0, 2000),
-      ].join("\n"),
+      prompt: buildSlotExtractionPrompt({
+        storeName: input.storeName,
+        pendingSlot: input.pendingSlot,
+        message: input.message,
+        productNames,
+        recentMessages: input.recentMessages ?? [],
+      }),
     });
 
     const productQuery = object.productQuery?.trim() || null;

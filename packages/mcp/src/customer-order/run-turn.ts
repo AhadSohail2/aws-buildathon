@@ -10,14 +10,14 @@ import {
   type ShopProduct,
   type ShopProductColor,
 } from "@crackastore/store";
-import { generateText, type LanguageModel } from "ai";
-import { createAdminModel } from "../model";
+import type { LanguageModel } from "ai";
+import { loadSessionMessages } from "../history";
 import { loadOrCreateDraft, saveDraft } from "./draft-store";
 import { extractCustomerSlots, isBrowseMessage, isSocialMessage } from "./extract";
 import { resolveOrderLanguage } from "./language";
 import { markDraftPlaced, reduceCustomerOrder } from "./reducer";
 import { renderReplyBrief } from "./templates";
-import type { CatalogFacts, DraftState, ReplyBrief } from "./types";
+import type { CatalogFacts, DraftState } from "./types";
 import { emptyDraft } from "./types";
 
 function toShopProduct(p: {
@@ -77,7 +77,8 @@ export type RunCustomerOrderTurnResult =
   | { status: "failed"; error: string };
 
 /**
- * One customer WhatsApp turn: structured draft + templates (+ optional LLM polish).
+ * One customer WhatsApp turn: structured draft and templates.
+ * The model only classifies the message. Reply text comes from templates.
  */
 export async function runCustomerOrderTurn(
   input: RunCustomerOrderTurnInput,
@@ -128,10 +129,14 @@ export async function runCustomerOrderTurn(
       language: resolveOrderLanguage(input.messageText, draft.language),
     };
 
+    const stocked = await listInStockProducts(input.storeId, 10);
+    const history = await loadSessionMessages(input.storeId, input.sessionId, 8);
     const extraction = await extractCustomerSlots({
       message: input.messageText,
       pendingSlot: draft.pendingSlot,
       storeName: store.name,
+      productNames: stocked.map((p) => p.name),
+      recentMessages: priorTurns(history, input.messageText),
       model: input.model,
     });
 
@@ -163,7 +168,7 @@ export async function runCustomerOrderTurn(
       (search != null &&
         !(search.exact && search.exact.stock > 0) &&
         !search.matches.some((p) => p.stock > 0));
-    const catalog = needsCatalog ? await listInStockProducts(input.storeId, 5) : [];
+    const catalog = needsCatalog ? stocked.slice(0, 5) : [];
 
     const pendingProduct = draft.pendingProductId
       ? await loadProduct(input.storeId, draft.pendingProductId)
@@ -248,8 +253,7 @@ export async function runCustomerOrderTurn(
     }
 
     const language = result.draft.language ?? "en";
-    let text = renderReplyBrief(result.brief, language);
-    text = await maybePolish(text, language, result.brief, input.model);
+    const text = renderReplyBrief(result.brief, language);
 
     await input.replyToCustomer(text);
     await upsertTurn(input, AgentTurnStatus.replied);
@@ -304,48 +308,21 @@ async function loadLineProducts(
   });
 }
 
-async function maybePolish(
-  text: string,
-  language: string,
-  brief: ReplyBrief,
-  model?: LanguageModel,
-): Promise<string> {
-  if (!process.env.AI_API_KEY?.trim() && !model) return text;
-  // Keep structured summaries / errors exact, and never let a rewrite
-  // turn a greeting or a clarifying question into a product miss.
-  if (
-    brief.kind === "summary" ||
-    brief.kind === "placed" ||
-    brief.kind === "error" ||
-    brief.kind === "greeting" ||
-    brief.kind === "unrelated" ||
-    brief.kind === "ask_product" ||
-    brief.kind === "stale_reset" ||
-    brief.kind === "catalog" ||
-    brief.kind === "suggestions" ||
-    brief.kind === "out_of_stock" ||
-    brief.kind === "product_card"
-  ) {
-    return text;
+function priorTurns(
+  messages: Array<{ role: string; content: unknown }>,
+  current: string,
+): Array<{ role: "user" | "assistant"; text: string }> {
+  const turns: Array<{ role: "user" | "assistant"; text: string }> = [];
+  for (const message of messages) {
+    if (message.role !== "user" && message.role !== "assistant") continue;
+    if (typeof message.content !== "string") continue;
+    const text = message.content.trim();
+    if (!text) continue;
+    turns.push({ role: message.role, text });
   }
-  try {
-    const result = await generateText({
-      model: model ?? createAdminModel(),
-      temperature: 0.3,
-      prompt: [
-        "Rewrite this WhatsApp shop reply so it sounds professional and natural.",
-        `Language code: ${language} (en, ur, or roman_ur).`,
-        "Keep every fact, price, and question exactly. Do not add products or fields.",
-        "No markdown, no slang, no emoji. Keep it under 500 characters.",
-        "",
-        text,
-      ].join("\n"),
-    });
-    const polished = (result.text ?? "").trim();
-    return polished || text;
-  } catch {
-    return text;
-  }
+  const last = turns[turns.length - 1];
+  if (last?.role === "user" && last.text === current.trim()) turns.pop();
+  return turns.slice(-6);
 }
 
 async function upsertTurn(
