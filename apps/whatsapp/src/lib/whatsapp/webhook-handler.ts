@@ -9,6 +9,11 @@ import {
   type WhatsAppInstance,
 } from "@crackastore/db";
 import { phoneFromRemoteJid, phonesMatch, sendTextMessage } from "@crackastore/gateway";
+import { enqueueOrderConfirmationReply } from "@crackastore/shared";
+import {
+  extractOrderNumberHint,
+  findOpenConfirmationForPhone,
+} from "@crackastore/store";
 import { routeInbound } from "@/lib/gateway/gateway";
 import { enqueueAdminAgentTurn } from "@/lib/whatsapp/agent-queue";
 import { mapEvolutionStateToStatus } from "@crackastore/gateway";
@@ -321,6 +326,40 @@ async function persistInboundOrOutbound(
     messageType === "text" ||
     messageType === "buttonsResponseMessage" ||
     messageType === "listResponseMessage";
+
+  // Website order confirmation: customer replies (including media) go to the
+  // worker. This beats supply-chain routing when the phone has an open confirmation.
+  if (!fromMe && participantRole === ChatParticipantRole.customer) {
+    try {
+      const open = await findOpenConfirmationForPhone(instance.tenantId, phone, {
+        preferOrderNumber: body ? extractOrderNumberHint(body) : null,
+      });
+      if (open) {
+        const jobId = await enqueueOrderConfirmationReply({
+          tenantId: instance.tenantId,
+          confirmationId: open.id,
+          messageId: stored.messageId,
+        });
+        whatsappLog.info("webhook.confirmation_reply_enqueued", {
+          instanceName: instance.instanceName,
+          phone,
+          confirmationId: open.id,
+          orderNumber: open.order.number,
+          messageId: stored.messageId,
+          messageType,
+          jobId,
+        });
+        return { saved: true, replied: false };
+      }
+    } catch (error) {
+      whatsappLog.error("webhook.confirmation_lookup_failed", {
+        instanceName: instance.instanceName,
+        phone,
+        messageId: stored.messageId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 
   // A reply on a chat another app last wrote to (a supplier answering a
   // quote request, the owner answering an approval) goes to that app, before

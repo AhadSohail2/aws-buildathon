@@ -1,3 +1,5 @@
+import type { OrderConfirmationStatus } from "@crackastore/db";
+import type { OrderConfirmationSummary } from "@crackastore/store";
 import type { ParcelStatus, ProductStatus, StoreTheme } from "@crackastore/ui";
 import type { DateRange, OrderView } from "../orders/status";
 
@@ -105,6 +107,7 @@ export interface ProductOrder {
   variant: string;
   status: Order["status"];
   packed: boolean;
+  confirmationStatus: OrderConfirmationStatus;
 }
 
 export type ProductView = "all" | "active" | "draft" | "low" | "out";
@@ -161,6 +164,10 @@ export interface Order {
   cityInput: string;
   cityMatch: string | null;
   packed: boolean;
+  /** WhatsApp customer-confirmation progress (drives Confirmed / No reply stages). */
+  confirmationStatus: OrderConfirmationStatus;
+  /** Present when a WhatsApp confirmation thread exists for this order. */
+  confirmation?: OrderConfirmationSummary;
   rider?: { name: string; phoneMasked: string };
   events: ShipmentEvent[];
   eta?: string;

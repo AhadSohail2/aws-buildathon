@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const orderStageSchema = z.enum([
   "to_confirm",
+  "confirmed",
+  "no_reply",
   "packed",
   "booked",
   "picked_up",

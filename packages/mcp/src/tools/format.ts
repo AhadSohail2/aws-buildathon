@@ -14,6 +14,9 @@ export function formatOrderBrief(o: Order) {
     orderNumber: o.number,
     stage: stageOf(o),
     packed: o.packed,
+    confirmationStatus: o.confirmationStatus,
+    needsAttention: o.confirmation?.needsAttention ?? false,
+    escalationReason: o.confirmation?.escalationReason ?? null,
     placedAt: o.placedAt,
     customer: {
       name: o.customer.name,
@@ -35,6 +38,12 @@ export function formatOrderBrief(o: Order) {
       unitPrice: paisaToPkr(l.unitPrice),
     })),
     customerHistory: o.customer.history,
+    confirmationEvents: o.confirmation?.events?.map((e) => ({
+      type: e.type,
+      intent: e.intent ?? null,
+      note: e.note ?? null,
+      at: e.createdAt,
+    })) ?? null,
   };
 }
 

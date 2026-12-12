@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./order-confirmation": "./src/order-confirmation/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

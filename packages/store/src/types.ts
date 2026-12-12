@@ -1,4 +1,9 @@
-import type { ParcelStatus } from "@crackastore/db";
+import type {
+  ConfirmationLanguage,
+  OrderConfirmationEventType,
+  OrderConfirmationStatus,
+  ParcelStatus,
+} from "@crackastore/db";
 
 /** All money fields are integer paisa. All timestamps are ISO-8601 strings. */
 
@@ -53,6 +58,10 @@ export interface Order {
   cityInput: string;
   cityMatch: string | null;
   packed: boolean;
+  /** WhatsApp customer-confirmation progress (drives Confirmed / No reply stages). */
+  confirmationStatus: OrderConfirmationStatus;
+  /** Present when a WhatsApp confirmation thread exists for this order. */
+  confirmation?: OrderConfirmationSummary;
   rider?: { name: string; phoneMasked: string };
   events: ShipmentEvent[];
   eta?: string;
@@ -60,12 +69,37 @@ export interface Order {
   internalNote?: string;
 }
 
+export interface OrderConfirmationEventSummary {
+  id: string;
+  type: OrderConfirmationEventType;
+  intent?: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface OrderConfirmationSummary {
+  id: string;
+  status: OrderConfirmationStatus;
+  needsAttention: boolean;
+  escalationReason?: string;
+  lastCustomerLanguage?: ConfirmationLanguage | null;
+  remindAt?: string;
+  noReplyAt?: string;
+  firstMessageSentAt?: string;
+  reminderSentAt?: string;
+  /** Loaded on order detail; omitted on list rows. */
+  events?: OrderConfirmationEventSummary[];
+}
+
 /**
- * Where an order is in its life, as the merchant sees it. "pending" splits in
- * two: waiting for the store to confirm, and packed (ready to ship).
+ * Where an order is in its life, as the merchant sees it. While the parcel is
+ * still pending and unpacked, confirmationStatus splits To confirm / Confirmed /
+ * No reply; packed means ready to ship.
  */
 export type OrderStage =
   | "to_confirm"
+  | "confirmed"
+  | "no_reply"
   | "packed"
   | "booked"
   | "picked_up"
@@ -80,6 +114,8 @@ export type OrderStage =
 export type OrderView =
   | "all"
   | "to_confirm"
+  | "confirmed"
+  | "no_reply"
   | "ready"
   | "shipping"
   | "problems"

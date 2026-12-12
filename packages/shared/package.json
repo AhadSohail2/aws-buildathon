@@ -7,10 +7,17 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./order-confirmation-queue": {
+      "types": "./src/order-confirmation-queue.ts",
+      "default": "./src/order-confirmation-queue.ts"
     }
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg-boss": "12.40.0"
   },
   "devDependencies": {
     "typescript": "^5"

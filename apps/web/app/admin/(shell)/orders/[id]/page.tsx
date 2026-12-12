@@ -21,6 +21,10 @@ import { OrderActions } from "./order-actions";
 import { CopyButton, OrderLabels, OrderNote } from "./order-extras";
 import { getAdminContext, storeUrl } from "@/lib/data/tenant";
 import { formatDateTime, formatKg, formatTime, formatWhen, orderSubtotal, orderTotal, relativeDay } from "@/lib/format";
+import {
+  CONFIRMATION_EVENT_LABEL,
+  CONFIRMATION_STATUS_LABEL,
+} from "@/lib/orders/confirmation-copy";
 import { STAGE_META, stageOf } from "@/lib/orders/status";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[id]">): Promise<Metadata> {
@@ -107,6 +111,7 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
         <Pill tone={status.tone}>{status.label}</Pill>
         <Pill tone="gold">Cash on delivery · <Money amount={total} variant="inherit" /></Pill>
         {order.trackingNo ? <Pill tone="neutral">{order.trackingNo}</Pill> : null}
+        {order.confirmation?.needsAttention ? <Pill tone="red">Needs attention</Pill> : null}
       </PageHeader>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
@@ -162,6 +167,39 @@ async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
               <p className="mt-4 text-sm text-mute">Book this order from Dispatch to start tracking.</p>
             )}
           </Card>
+
+          {order.confirmation ? (
+            <Card>
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <CardTitle>WhatsApp confirmation</CardTitle>
+                <Pill tone={order.confirmation.needsAttention ? "red" : "neutral"}>
+                  {CONFIRMATION_STATUS_LABEL[order.confirmation.status]}
+                </Pill>
+              </div>
+              {order.confirmation.escalationReason ? (
+                <p className="mt-3 rounded-row bg-red-wash px-3 py-2 text-sm text-ink">
+                  {order.confirmation.escalationReason}
+                </p>
+              ) : null}
+              {order.confirmation.events?.length ? (
+                <ol className="mt-5 flex flex-col gap-3 border-s border-line ps-4">
+                  {[...order.confirmation.events].reverse().map((e) => (
+                    <li key={e.id} className="relative">
+                      <span className="absolute -start-[1.125rem] top-1.5 size-2 rounded-full bg-ink" aria-hidden />
+                      <p className="text-sm font-semibold">
+                        {CONFIRMATION_EVENT_LABEL[e.type]}
+                        {e.intent ? ` · ${e.intent}` : ""}
+                      </p>
+                      {e.note ? <p className="text-xs text-mute">{e.note}</p> : null}
+                      <p className="text-xs text-mute">{formatWhen(e.createdAt, now)}</p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-4 text-sm text-mute">No confirmation events yet.</p>
+              )}
+            </Card>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-5">
