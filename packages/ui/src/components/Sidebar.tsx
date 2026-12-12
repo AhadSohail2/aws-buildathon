@@ -14,15 +14,16 @@ import {
   ShoppingBag,
   Truck,
   Users,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { cx } from "../lib/cx";
 import { Avatar, Logo } from "./Brand";
 import { Meter } from "./Meter";
 import { Badge } from "./Pill";
+
+type NavGlyph = ComponentType<SVGProps<SVGSVGElement>>;
 
 /** Icons are referenced by name so a server layout can pass plain data. */
 export const NAV_ICONS = {
@@ -39,7 +40,7 @@ export const NAV_ICONS = {
   approvals: ClipboardCheck,
   keys: KeyRound,
   whatsapp: MessageCircle,
-} satisfies Record<string, LucideIcon>;
+} satisfies Record<string, NavGlyph>;
 
 export type NavIcon = keyof typeof NAV_ICONS;
 
@@ -124,7 +125,7 @@ export function Sidebar({
         <p className="px-1.5 text-2xs font-medium tracking-label text-paper/50 uppercase">{sectionLabel}</p>
         <ul className="mt-2 flex flex-col gap-1">
           {items.map((item) => {
-            const Icon = NAV_ICONS[item.icon];
+            const Icon = NAV_ICONS[item.icon] ?? Package;
             const active = activeHref ? activeHref === item.href : isActive(pathname, item);
             return (
               <li key={item.href}>

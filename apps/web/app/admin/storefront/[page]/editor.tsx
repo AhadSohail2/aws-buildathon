@@ -725,7 +725,13 @@ function BlockToolbar({
   const btn = "flex size-8 items-center justify-center rounded-segment hover:bg-ink-2 disabled:opacity-30 [&_svg]:size-4";
   return (
     // Inside the zoomed preview: undo the zoom so the toolbar stays readable.
-    <div role="toolbar" aria-label={`${label} actions`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5 rounded-input bg-ink p-1 text-paper shadow-pop" style={{ zoom: 1 / scale }}>
+    <div
+      role="toolbar"
+      aria-label={`${label} actions`}
+      onClick={(e) => e.stopPropagation()}
+      className="flex origin-top-right items-center gap-0.5 rounded-input bg-ink p-1 text-paper shadow-pop"
+      style={scale !== 1 ? { transform: `scale(${1 / scale})` } : undefined}
+    >
       <span className="px-2 text-xs font-semibold whitespace-nowrap">{label}</span>
       <button type="button" className={cx(btn, "lg:hidden")} aria-label={`Edit ${label}`} onClick={onEdit}>
         <Settings2 aria-hidden />

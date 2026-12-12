@@ -254,6 +254,9 @@ export function StoreBlocks({ blocks, products, look, brand, menu, locale = "en"
         const content = renderBlock(block, ctx);
         if (!editing) return content ? <div key={block.id} className="contents">{content}</div> : null;
         const selected = block.id === selectedId;
+        // Thin chrome: sit the toolbar just under the bar so it isn't clipped
+        // by the mockup and doesn't cover logo, search or bag.
+        const toolbarBelow = block.type === "announcement" || block.type === "header";
         return (
           <div
             key={block.id}
@@ -261,7 +264,9 @@ export function StoreBlocks({ blocks, products, look, brand, menu, locale = "en"
             onClick={() => onSelect?.(block.id)}
             className={cx(
               "relative cursor-pointer",
-              block.type === "header" && (block as BlockOf<"header">).sticky && "sticky top-0 z-30",
+              // Sticky only on the live store — in the editor it covers the
+              // announcement and clips the section toolbar.
+              !editing && block.type === "header" && (block as BlockOf<"header">).sticky && "sticky top-0 z-30",
             )}
           >
             {/* Inert: links, forms and menus in the preview never navigate; clicks select the section. */}
@@ -273,7 +278,11 @@ export function StoreBlocks({ blocks, products, look, brand, menu, locale = "en"
                 selected ? "outline-2 outline-gold" : "outline-gold/60 hover:outline-2",
               )}
             />
-            {selected && toolbar ? <div className="absolute end-2 top-2 z-20">{toolbar(block)}</div> : null}
+            {selected && toolbar ? (
+              <div className={cx("absolute z-20", toolbarBelow ? "end-2 top-full mt-1" : "end-2 top-2")}>
+                {toolbar(block)}
+              </div>
+            ) : null}
           </div>
         );
       })}
