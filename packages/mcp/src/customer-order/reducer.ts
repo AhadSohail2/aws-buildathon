@@ -17,52 +17,7 @@ import type {
   SlotExtraction,
 } from "./types";
 import { emptyDraft } from "./types";
-
-function needsVariant(product: ShopProduct): boolean {
-  return (product.colors?.length ?? 0) > 1 || (product.sizes?.length ?? 0) > 1;
-}
-
-function defaultVariant(product: ShopProduct): string {
-  const color =
-    product.colors.length === 1 ? product.colors[0]!.name : product.colors.length === 0 ? null : null;
-  const size = product.sizes.length === 1 ? product.sizes[0]! : product.sizes.length === 0 ? null : null;
-  if (!needsVariant(product)) {
-    return [color, size].filter(Boolean).join(" · ");
-  }
-  return "";
-}
-
-function resolveVariant(product: ShopProduct, raw: string | null | undefined): string | null {
-  if (!needsVariant(product)) return defaultVariant(product);
-  const text = (raw ?? "").trim();
-  if (!text) return null;
-
-  const colors = product.colors.map((c) => c.name);
-  const sizes = product.sizes ?? [];
-  const bits = text.split(/\s*[·|,/]\s*/).map((s) => s.trim()).filter(Boolean);
-
-  let color: string | null = colors.length === 1 ? colors[0]! : null;
-  let size: string | null = sizes.length === 1 ? sizes[0]! : null;
-
-  if (colors.length > 1) {
-    const found =
-      colors.find((c) => c.toLowerCase() === bits[0]?.toLowerCase()) ??
-      colors.find((c) => bits.some((b) => b.toLowerCase() === c.toLowerCase())) ??
-      colors.find((c) => text.toLowerCase().includes(c.toLowerCase()));
-    if (!found) return null;
-    color = found;
-  }
-  if (sizes.length > 1) {
-    const found =
-      sizes.find((s) => s.toLowerCase() === bits[bits.length - 1]?.toLowerCase()) ??
-      sizes.find((s) => bits.some((b) => b.toLowerCase() === s.toLowerCase())) ??
-      sizes.find((s) => text.toLowerCase() === s.toLowerCase());
-    if (!found) return null;
-    size = found;
-  }
-
-  return [color, size].filter(Boolean).join(" · ");
-}
+import { defaultVariant, needsVariant, resolveVariant } from "./variant";
 
 function applyDetails(draft: DraftState, extraction: SlotExtraction): DraftState {
   let next = { ...draft };
@@ -502,7 +457,11 @@ export function reduceCustomerOrder(input: {
   }
 
   if (draft.pendingSlot === "variant" && draft.pendingProductId && facts.pendingProduct) {
-    const variant = resolveVariant(facts.pendingProduct, extraction.variant ?? messageText);
+    // Prefer the raw message so "teal regular" is matched, not only a model field.
+    const variant = resolveVariant(
+      facts.pendingProduct,
+      messageText.trim() || extraction.variant,
+    );
     if (!variant) {
       return {
         draft,

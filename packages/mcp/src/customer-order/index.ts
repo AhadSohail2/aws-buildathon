@@ -7,6 +7,7 @@ export { reduceCustomerOrder, markDraftPlaced } from "./reducer";
 export { extractCustomerSlots, fallbackExtract } from "./extract";
 export { renderReplyBrief } from "./templates";
 export { resolveOrderLanguage } from "./language";
+export { resolveVariant, scoreOptionMatch } from "./variant";
 export {
   matchOrderConfirm,
   matchOrderCancel,
