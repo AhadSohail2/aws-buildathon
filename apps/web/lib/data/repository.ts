@@ -12,23 +12,17 @@ import type {
   ProductFilter,
   ProductOrder,
   ProductView,
-  SettlementDetail,
-  SettlementFilter,
-  SettlementView,
   StorePageSummary,
 } from "./types";
 import type {
   CityMapping,
-  CodSummary,
   DashboardSummary,
-  Dispute,
   DomainView,
   Handover,
   OnboardingState,
   Order,
   Product,
   ScanEvent,
-  SettlementBatch,
   Tenant,
 } from "./types";
 
@@ -69,12 +63,6 @@ export interface Repository {
   listReadyToShip(): Promise<Order[]>;
 
   getDashboard(): Promise<DashboardSummary>;
-  getCodSummary(): Promise<CodSummary | null>;
-  listSettlements(filter?: SettlementFilter, page?: { take: number; skip: number }): Promise<SettlementBatch[]>;
-  countSettlementViews(filter?: Omit<SettlementFilter, "view">): Promise<Record<SettlementView, number>>;
-  getSettlement(batch: string): Promise<SettlementDetail | null>;
-  /** Open (unresolved) disputes. */
-  listDisputes(): Promise<Dispute[]>;
 
   listCityMappings(): Promise<CityMapping[]>;
   listCities(): Promise<string[]>;

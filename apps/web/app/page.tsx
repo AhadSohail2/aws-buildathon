@@ -46,7 +46,7 @@ const MARQUEE = [
   "Urdu storefronts",
   "Bulk booking",
   "4×6 labels",
-  "COD reconciliation",
+  "Dispatch station",
   "Your own domain",
   "WhatsApp-ready",
 ];
@@ -54,15 +54,15 @@ const MARQUEE = [
 const FAQ = [
   {
     q: "Do my customers need a card?",
-    a: "No. Cash on delivery is the default. Customers pay the rider, and the COD ledger shows every rupee on the way.",
+    a: "No. Cash on delivery is the default. Customers pay the rider when the parcel arrives.",
   },
   {
     q: "Can my store be in Urdu?",
     a: "Yes. Switch your store to Urdu and it renders right to left with a Nastaliq font, while your admin stays in English.",
   },
   {
-    q: "What if a remittance is short?",
-    a: "The ledger matches what was delivered against what was remitted, flags the batch, lists the parcels with scan proof and lets you open a dispute.",
+    q: "Can I run the store from WhatsApp?",
+    a: "Yes. Message the admin bot to check orders, pack, book parcels, and look up customers, in Urdu, Roman Urdu, or English.",
   },
   {
     q: "Can I use my own domain?",
@@ -378,7 +378,7 @@ export default function Home() {
                         `${p.products.toLocaleString("en-US")} products`,
                         `${p.stores} store${p.stores === 1 ? "" : "s"}`,
                         "COD dispatch and labels",
-                        "COD ledger and disputes",
+                        "WhatsApp admin",
                       ].map((f) => (
                         <li key={f} className="flex items-center gap-2">
                           <Check aria-hidden className={cx("size-4 shrink-0", featured ? "text-gold" : "text-green")} />

@@ -35,7 +35,6 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/admin/orders", label: "Orders", icon: "orders", badge: dashboard.ordersToday || undefined },
     { href: "/admin/products", label: "Products", icon: "products" },
     { href: "/admin/dispatch", label: "Dispatch", icon: "dispatch", badge: "new" },
-    { href: "/admin/cod", label: "COD ledger", icon: "cod" },
     { href: "/admin/customers", label: "Customers", icon: "customers" },
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp" },
     { href: "/admin/storefront", label: "Storefront", icon: "storefront" },

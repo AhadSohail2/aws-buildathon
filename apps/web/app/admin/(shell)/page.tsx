@@ -7,7 +7,6 @@ import {
   DataRow,
   DataTable,
   Field,
-  Meter,
   Money,
   PageHeader,
   Pill,
@@ -32,19 +31,14 @@ const orderCols = columns(col.fixed(64), col.fill(), col.fixed(150), col.fixed(9
 export default async function DashboardPage() {
   const repo = await adminRepository();
   const now = repo.now();
-  const [user, dash, orders, settlements, onboarding] = await Promise.all([
+  const [user, dash, orders, onboarding] = await Promise.all([
     getAdminUser(),
     repo.getDashboard(),
     repo.listOrders(),
-    repo.listSettlements(),
     repo.getOnboarding(),
   ]);
 
   const latest = orders.filter((o) => o.status !== "pending").slice(0, 5);
-
-  const openBatches = settlements.filter((s) => s.status !== "paid");
-  const ledgerExpected = openBatches.reduce((s, b) => s + b.expected, 0);
-  const ledgerRemitted = openBatches.reduce((s, b) => s + b.remitted, 0);
 
   const stepsDone =
     (onboarding.products > 0 ? 1 : 0) + 1 +
@@ -56,7 +50,7 @@ export default async function DashboardPage() {
       : []),
   ];
 
-  const trendMax = Math.max(...dash.codTrend, 1);
+  const trendMax = Math.max(...dash.orderTrend, 1);
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,26 +73,22 @@ export default async function DashboardPage() {
       <section aria-label="Key numbers" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           variant="hero"
-          label="COD waiting to be collected"
-          value={<Money amount={dash.codWaiting} variant="inherit" />}
-          sub={
-            <>
-              from {dash.codParcels} parcels
-            </>
-          }
+          label="Orders today"
+          value={dash.ordersToday}
+          sub={<Pill tone="green">+{dash.ordersTrendPct}% vs. yesterday</Pill>}
           aside={
             <span aria-hidden className="flex h-11 items-end gap-1">
-              {dash.codTrend.map((v, i) => (
+              {dash.orderTrend.map((v, i) => (
                 <span
                   key={i}
                   className="w-2 rounded-t-badge bg-gold"
-                  style={{ height: `${(v / trendMax) * 100}%`, opacity: 0.35 + (0.65 * (i + 1)) / dash.codTrend.length }}
+                  style={{ height: `${(v / trendMax) * 100}%`, opacity: 0.35 + (0.65 * (i + 1)) / dash.orderTrend.length }}
                 />
               ))}
             </span>
           }
         />
-        <StatCard label="Orders today" value={dash.ordersToday} sub={<Pill tone="green">+{dash.ordersTrendPct}% vs. yesterday</Pill>} />
+        <StatCard label="To confirm" value={dash.toConfirm} sub="Pending, not packed yet" />
         <StatCard label="Out for delivery" value={dash.outForDelivery} sub={<Pill tone="blue">{dash.arrivingTonight} arriving by 8 pm</Pill>} />
         <StatCard label="Returns to review" value={dash.returnsToReview} sub={<Pill tone="red">{dash.returnsNeedCall} need a call</Pill>} />
       </section>
@@ -167,25 +157,6 @@ export default async function DashboardPage() {
         </Card>
 
         <div className="flex flex-col gap-5">
-          <Card>
-            <CardTitle>COD ledger</CardTitle>
-            <ul className="mt-4 flex flex-col gap-4">
-              {(() => {
-                const pct = ledgerExpected ? Math.round((ledgerRemitted / ledgerExpected) * 100) : 0;
-                return (
-                  <li>
-                    <div className="flex items-baseline justify-between text-sm">
-                      <span className="font-medium">Open batches</span>
-                      <Money amount={ledgerExpected} className="text-sm" />
-                    </div>
-                    <Meter className="mt-2" value={ledgerRemitted} max={ledgerExpected || 1} label="COD remitted" valueText={`${pct}% remitted`} />
-                    <p className="mt-1.5 text-xs text-mute">{pct}% remitted to you</p>
-                  </li>
-                );
-              })()}
-            </ul>
-          </Card>
-
           <Card variant="highlight">
             <CardTitle>Needs attention</CardTitle>
             <ul className="mt-4 flex flex-col gap-2.5">

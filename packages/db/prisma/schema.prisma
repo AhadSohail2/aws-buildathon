@@ -64,12 +64,6 @@ enum EventStatus {
   upcoming
 }
 
-enum SettlementStatus {
-  scheduled
-  mismatch
-  paid
-}
-
 enum ScanResult {
   verified
   wrong_courier
@@ -441,57 +435,6 @@ model CityMapping {
 
   @@unique([tenantId, input])
   @@map("city_mappings")
-}
-
-model SettlementBatch {
-  id        String           @id @default(cuid())
-  tenantId  String
-  batch     String
-  /// COD for every parcel in the batch.
-  expected  Int
-  /// Cash reported as collected from customers.
-  collected Int              @default(0)
-  /// Paid out to the merchant.
-  remitted  Int
-  parcels   Int              @default(0)
-  status    SettlementStatus
-  paysOn    String?
-  weekOf    DateTime
-  /// When the merchant recorded the payout, with the bank reference.
-  paidAt    DateTime?
-  reference String?
-  note      String?
-  disputes  Dispute[]
-
-  @@unique([tenantId, batch])
-  @@map("settlement_batches")
-}
-
-model Dispute {
-  id         String          @id @default(cuid())
-  tenantId   String
-  batchId    String
-  openedAt   DateTime?
-  /// The shortfall was paid or written off.
-  resolvedAt DateTime?
-  batch      SettlementBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  parcels    DisputeParcel[]
-
-  @@index([tenantId])
-  @@map("disputes")
-}
-
-model DisputeParcel {
-  id          String   @id @default(cuid())
-  tenantId    String
-  disputeId   String
-  orderNumber Int
-  deliveredAt DateTime
-  amount      Int
-  dispute     Dispute  @relation(fields: [disputeId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId, disputeId])
-  @@map("dispute_parcels")
 }
 
 model ScanEvent {

@@ -1,7 +1,6 @@
 import { ButtonLink, Card, CardDescription, CardTitle, Money, NavTabs, PageHeader, Pill } from "@crackastore/ui";
 import { withTenant } from "@crackastore/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getAdminContext } from "@/lib/data/tenant";
 import { SETTINGS_TABS } from "../tabs";
 import { PayoutForm } from "./payout-form";
@@ -57,13 +56,7 @@ export default async function PaymentsSettingsPage() {
           </Card>
           <Card padding="md" className="text-sm">
             <p className="font-semibold">Card and wallet payments</p>
-            <p className="mt-1 text-mute">
-              JazzCash, Easypaisa and cards are coming. Until then, track COD in the{" "}
-              <Link href="/admin/cod" className="text-blue hover:underline">
-                COD ledger
-              </Link>
-              .
-            </p>
+            <p className="mt-1 text-mute">JazzCash, Easypaisa and cards are coming. Until then, customers pay the rider.</p>
           </Card>
         </div>
       </div>

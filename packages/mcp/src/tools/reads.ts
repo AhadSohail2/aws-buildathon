@@ -1,21 +1,17 @@
 import {
   checkStock,
-  getCodSummary,
   getCustomer,
   getDashboard,
   getOrderByNumber,
-  listDisputes,
   listLowStock,
   listOrders,
   type OrderStage,
 } from "@crackastore/store";
 import type { StoreAgentContext } from "../context";
 import { auditedToolCall } from "../audit";
-import { paisaToPkr, formatRs } from "../money";
 import {
   formatCustomer,
   formatDashboard,
-  formatDispute,
   formatOrderBrief,
   formatStock,
 } from "./format";
@@ -70,35 +66,6 @@ export async function runGetOrder(
     const order = await getOrderByNumber(ctx.storeId, args.orderNumber);
     if (!order) return { ok: false, error: "Order not found" };
     return { ok: true, order: formatOrderBrief(order) };
-  });
-}
-
-export async function runGetCodSummary(ctx: StoreAgentContext) {
-  return auditedToolCall(ctx, "get_cod_summary", {}, async () => {
-    const summary = await getCodSummary(ctx.storeId);
-    if (!summary) return { ok: true, summary: null };
-    return {
-      ok: true,
-      summary: {
-        weekOf: summary.weekOf,
-        currency: "PKR" as const,
-        expected: paisaToPkr(summary.expected),
-        remitted: paisaToPkr(summary.remitted),
-        short: paisaToPkr(summary.short),
-        cashHeld: paisaToPkr(summary.cashHeld),
-        withCustomers: paisaToPkr(summary.withCustomers),
-        parcels: summary.parcels,
-        expectedLabel: formatRs(summary.expected),
-        shortLabel: formatRs(summary.short),
-      },
-    };
-  });
-}
-
-export async function runListDisputes(ctx: StoreAgentContext) {
-  return auditedToolCall(ctx, "list_disputes", {}, async () => {
-    const disputes = await listDisputes(ctx.storeId);
-    return { ok: true, disputes: disputes.map(formatDispute) };
   });
 }
 

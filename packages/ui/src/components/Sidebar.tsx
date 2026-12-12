@@ -14,7 +14,6 @@ import {
   ShoppingBag,
   Truck,
   Users,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,7 +30,6 @@ export const NAV_ICONS = {
   orders: ShoppingBag,
   products: Package,
   dispatch: Truck,
-  cod: Wallet,
   customers: Users,
   storefront: Palette,
   settings: Settings,

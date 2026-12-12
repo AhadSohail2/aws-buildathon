@@ -6,22 +6,18 @@ import {
   bookParcelsSchema,
   checkStockSchema,
   confirmAndPackSchema,
-  getCodSummarySchema,
   getCustomerSchema,
   getDashboardSchema,
   getOrderSchema,
-  listDisputesSchema,
   listLowStockSchema,
   listOrdersSchema,
   sendWhatsappSchema,
 } from "./tools/schemas";
 import {
   runCheckStock,
-  runGetCodSummary,
   runGetCustomer,
   runGetDashboard,
   runGetOrder,
-  runListDisputes,
   runListLowStock,
   runListOrders,
 } from "./tools/reads";
@@ -54,7 +50,7 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
   server.registerTool(
     "get_dashboard",
     {
-      description: "Today's store summary: orders, to-confirm, ready to ship, COD waiting, attention items.",
+      description: "Today's store summary: orders, to-confirm, ready to ship, and attention items.",
       inputSchema: getDashboardSchema,
     },
     async () => {
@@ -91,36 +87,6 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     async (args) => {
       try {
         return jsonToolResult(await runGetOrder(ctx, args));
-      } catch (e) {
-        return jsonToolError(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    "get_cod_summary",
-    {
-      description: "Open COD settlement summary (expected, remitted, short) in PKR.",
-      inputSchema: getCodSummarySchema,
-    },
-    async () => {
-      try {
-        return jsonToolResult(await runGetCodSummary(ctx));
-      } catch (e) {
-        return jsonToolError(e);
-      }
-    },
-  );
-
-  server.registerTool(
-    "list_disputes",
-    {
-      description: "List unresolved COD disputes with parcel amounts in PKR.",
-      inputSchema: listDisputesSchema,
-    },
-    async () => {
-      try {
-        return jsonToolResult(await runListDisputes(ctx));
       } catch (e) {
         return jsonToolError(e);
       }

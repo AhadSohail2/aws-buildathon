@@ -43,9 +43,6 @@ async function reset(slugs: string[]) {
     await db.cart.deleteMany({ where });
     await db.storePage.deleteMany({ where });
     await db.scanEvent.deleteMany({ where });
-    await db.disputeParcel.deleteMany({ where });
-    await db.dispute.deleteMany({ where });
-    await db.settlementBatch.deleteMany({ where });
     await db.cityMapping.deleteMany({ where });
     await db.shipmentEvent.deleteMany({ where });
     await db.orderLine.deleteMany({ where });
@@ -228,33 +225,6 @@ async function main() {
       { tenantId: noor.id, input: "Isb", mappedTo: "Islamabad", auto: true },
       { tenantId: noor.id, input: "Sheikhupura Rd", mappedTo: null },
     ],
-  });
-
-  // -------------------------------------------------------------- money
-  const weekOf = days(-7);
-  const prevWeek = days(-14);
-  await db.settlementBatch.createMany({
-    data: [
-      { tenantId: noor.id, batch: "COD-7741", expected: rs(168900), collected: rs(134700), remitted: rs(104700), parcels: 52, status: "scheduled", paysOn: "Thu", weekOf },
-      { tenantId: noor.id, batch: "COD-2291", expected: rs(212400), collected: rs(107100), remitted: rs(87100), parcels: 60, status: "mismatch", weekOf },
-      { tenantId: noor.id, batch: "COD-5530", expected: rs(101000), collected: rs(93200), remitted: rs(78800), parcels: 35, status: "scheduled", paysOn: "Mon", weekOf },
-      { tenantId: noor.id, batch: "COD-7702", expected: rs(142300), collected: rs(142300), remitted: rs(142300), parcels: 44, status: "paid", weekOf: prevWeek },
-      { tenantId: noor.id, batch: "COD-2260", expected: rs(188700), collected: rs(188700), remitted: rs(188700), parcels: 51, status: "paid", weekOf: prevWeek },
-      { tenantId: noor.id, batch: "COD-5498", expected: rs(96500), collected: rs(96500), remitted: rs(96500), parcels: 30, status: "paid", weekOf: prevWeek },
-    ],
-  });
-  const mismatchBatch = await db.settlementBatch.findFirstOrThrow({ where: { tenantId: noor.id, batch: "COD-2291" } });
-  await db.dispute.create({
-    data: {
-      tenantId: noor.id, batchId: mismatchBatch.id,
-      parcels: {
-        create: [
-          { tenantId: noor.id, orderNumber: 4790, deliveredAt: days(-10), amount: rs(9200) },
-          { tenantId: noor.id, orderNumber: 4783, deliveredAt: days(-11), amount: rs(6400) },
-          { tenantId: noor.id, orderNumber: 4775, deliveredAt: days(-12), amount: rs(2800) },
-        ],
-      },
-    },
   });
 
   // ----------------------------------------------------------- dispatch

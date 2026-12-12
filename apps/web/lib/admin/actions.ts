@@ -126,15 +126,4 @@ export async function retryDomainSetup(host: string): Promise<{ ok: boolean; wai
   return result;
 }
 
-// ----------------------------------------------------------------- money
-
-export async function openDispute(batch: string): Promise<{ ok: boolean }> {
-  await tenantTx(async (tx) => {
-    const b = await tx.settlementBatch.findFirst({ where: { batch } });
-    if (!b) throw new Error("Batch not found");
-    await tx.dispute.updateMany({ where: { batchId: b.id, openedAt: null }, data: { openedAt: new Date() } });
-  });
-  return { ok: true };
-}
-
 // ---------------------------------------------------------- storefront

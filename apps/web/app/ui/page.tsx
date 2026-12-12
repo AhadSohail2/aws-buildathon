@@ -55,7 +55,6 @@ const nav: NavItem[] = [
   { href: "/admin/orders", label: "Orders", icon: "orders", badge: 64 },
   { href: "/admin/products", label: "Products", icon: "products" },
   { href: "/admin/dispatch", label: "Dispatch", icon: "dispatch", badge: "new" },
-  { href: "/admin/cod", label: "COD ledger", icon: "cod" },
   { href: "/admin/customers", label: "Customers", icon: "customers" },
   { href: "/admin/storefront", label: "Storefront", icon: "storefront" },
   { href: "/admin/settings", label: "Settings", icon: "settings" },
@@ -507,7 +506,7 @@ export default function UiPreviewPage() {
           </Card>
           <Card>
             <CardTitle>Where your COD money is</CardTitle>
-            <CardDescription>Money format (COD ledger).</CardDescription>
+            <CardDescription>Money format.</CardDescription>
             <PipelineBar
               className="mt-5"
               format="money"

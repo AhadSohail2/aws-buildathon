@@ -3,7 +3,6 @@ import {
   stageOf,
   type CustomerDetail,
   type DashboardSummary,
-  type Dispute,
   type Order,
   type StockProduct,
 } from "@crackastore/store";
@@ -48,9 +47,6 @@ export function formatDashboard(d: DashboardSummary) {
     readyToShip: d.readyToShip,
     outForDelivery: d.outForDelivery,
     returnsNeedCall: d.returnsNeedCall,
-    codWaiting: paisaToPkr(d.codWaiting),
-    codWaitingLabel: formatRs(d.codWaiting),
-    codParcels: d.codParcels,
     pipeline: d.pipeline,
     attention: d.attention.map((a) => a.text),
   };
@@ -74,20 +70,6 @@ export function formatCustomer(c: CustomerDetail) {
     lastOrderNumber: c.lastOrderNumber,
     lastOrderAt: c.lastOrderAt,
     addresses: c.addresses.slice(0, 3),
-  };
-}
-
-export function formatDispute(d: Dispute) {
-  return {
-    batch: d.batch,
-    openedAt: d.openedAt ?? null,
-    currency: "PKR" as const,
-    parcels: d.parcels.map((p) => ({
-      orderNumber: p.orderNumber,
-      deliveredAt: p.deliveredAt,
-      amount: paisaToPkr(p.amount),
-      amountLabel: formatRs(p.amount),
-    })),
   };
 }
 

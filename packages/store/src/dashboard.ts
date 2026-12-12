@@ -1,5 +1,4 @@
 import { withTenant, type ParcelStatus, type Tx } from "@crackastore/db";
-import { ledgerTotals } from "./ledger";
 import { startOfToday } from "./time";
 import type { DashboardPlanContext, DashboardSummary } from "./types";
 
@@ -14,8 +13,6 @@ export async function getDashboardTx(
     ordersToday,
     ordersYesterday,
     recent,
-    batches,
-    disputes,
     unmatched,
     ready,
     arriving,
@@ -27,11 +24,6 @@ export async function getDashboardTx(
       where: { placedAt: { gte: new Date(today.getTime() - 86_400_000), lt: today } },
     }),
     tx.order.findMany({ where: { placedAt: { gte: sixDaysAgo } }, select: { placedAt: true } }),
-    tx.settlementBatch.findMany({ where: { status: { not: "paid" } } }),
-    tx.disputeParcel.aggregate({
-      where: { dispute: { resolvedAt: null } },
-      _sum: { amount: true },
-    }),
     tx.order.count({ where: { cityMatch: null, status: "pending" } }),
     tx.order.count({ where: { packed: true, status: "pending" } }),
     tx.order.count({
@@ -40,14 +32,11 @@ export async function getDashboardTx(
     tx.order.count({ where: { status: "pending", packed: false } }),
   ]);
   const count = (s: ParcelStatus) => byStatus.find((b) => b.status === s)?._count ?? 0;
-  const short = disputes._sum.amount ?? 0;
-  const ledger = ledgerTotals(batches, short);
-  const trend = Array.from({ length: 6 }, (_, i) => {
+  const orderTrend = Array.from({ length: 6 }, (_, i) => {
     const from = sixDaysAgo.getTime() + i * 86_400_000;
     return recent.filter((r) => r.placedAt.getTime() >= from && r.placedAt.getTime() < from + 86_400_000)
       .length;
   });
-  const shortBatch = batches.find((b) => b.status === "mismatch");
   const attention: DashboardSummary["attention"] = [];
   if (unmatched) {
     attention.push({
@@ -73,19 +62,9 @@ export async function getDashboardTx(
       href: "/admin/settings/billing",
     });
   }
-  if (short && shortBatch) {
-    attention.push({
-      id: "short",
-      tone: "mute",
-      text: `COD short by Rs ${(short / 100).toLocaleString("en-US")} on ${shortBatch.batch}`,
-      href: "/admin/cod",
-    });
-  }
 
   return {
-    codWaiting: ledger.expected - ledger.remitted,
-    codParcels: ledger.parcels,
-    codTrend: trend,
+    orderTrend,
     ordersToday,
     ordersTrendPct: ordersYesterday
       ? Math.round(((ordersToday - ordersYesterday) / ordersYesterday) * 100)

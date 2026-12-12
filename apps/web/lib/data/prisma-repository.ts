@@ -4,22 +4,17 @@ import "server-only";
 import {
   Prisma,
   withTenant,
-  type Dispute as DbDispute,
-  type DisputeParcel as DbDisputeParcel,
   type Product as DbProduct,
-  type SettlementBatch as DbSettlement,
   type Tx,
 } from "@crackastore/db";
 import {
   CITIES,
   findOrders,
   fromJson,
-  getCodSummaryTx,
   getCustomerTx,
   getDashboardTx,
   getOrderByNumberTx,
   iso,
-  listDisputesTx,
   listOrdersTx,
   listReadyToShipTx,
   normalisePkMobile,
@@ -48,10 +43,6 @@ import type {
   ProductArt,
   ProductImage,
   ProductOption,
-  Dispute,
-  SettlementBatch,
-  SettlementFilter,
-  SettlementView,
   Tenant,
 } from "./types";
 
@@ -124,29 +115,6 @@ function customersCte(q?: string | null, exactPhone?: string): Prisma.Sql {
         COALESCE(p.blocked, false) AS blocked
       FROM g LEFT JOIN customer_profiles p ON p.phone = g.phone
     )`;
-}
-
-const SETTLEMENT_VIEWS: SettlementView[] = ["all", "scheduled", "mismatch", "paid"];
-
-function settlementWhere(f: SettlementFilter = {}): Prisma.SettlementBatchWhereInput {
-  return {
-    ...(f.view && f.view !== "all" ? { status: f.view } : {}),
-  };
-}
-
-function toSettlement(b: DbSettlement): SettlementBatch {
-  return {
-    id: b.id, batch: b.batch, expected: b.expected, remitted: b.remitted, status: b.status,
-    paysOn: b.paysOn ?? undefined, collected: b.collected, parcels: b.parcels, weekOf: b.weekOf.toISOString(),
-    paidAt: iso(b.paidAt), reference: b.reference ?? undefined, note: b.note ?? undefined,
-  };
-}
-
-function toDispute(d: DbDispute & { batch: DbSettlement; parcels: DbDisputeParcel[] }): Dispute {
-  return {
-    id: d.id, batch: d.batch.batch, openedAt: iso(d.openedAt), resolvedAt: iso(d.resolvedAt),
-    parcels: d.parcels.map((p) => ({ orderNumber: p.orderNumber, deliveredAt: p.deliveredAt.toISOString(), amount: p.amount })),
-  };
 }
 
 const PRODUCT_ORDER: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> = {
@@ -278,28 +246,6 @@ export function createPrismaRepository(tenant: Tenant): Repository {
         ordersPerMonth: plan.ordersPerMonth,
       });
     }),
-
-    getCodSummary: () => run((tx) => getCodSummaryTx(tx)),
-    listSettlements: (filter, page) => run(async (tx) =>
-      (await tx.settlementBatch.findMany({
-        where: settlementWhere(filter),
-        orderBy: [{ weekOf: "desc" }, { batch: "desc" }],
-        ...(page ? { take: Math.min(page.take, 200), skip: Math.max(page.skip, 0) } : {}),
-      })).map(toSettlement),
-    ),
-    countSettlementViews: (filter) => run(async (tx) => {
-      const counts = await Promise.all(SETTLEMENT_VIEWS.map((view) => tx.settlementBatch.count({ where: settlementWhere({ ...filter, view }) })));
-      return Object.fromEntries(SETTLEMENT_VIEWS.map((v, i) => [v, counts[i]!])) as Record<SettlementView, number>;
-    }),
-    getSettlement: (batch) => run(async (tx) => {
-      const b = await tx.settlementBatch.findFirst({
-        where: { batch },
-        include: { disputes: { include: { parcels: { orderBy: { deliveredAt: "desc" } } } } },
-      });
-      if (!b) return null;
-      return { ...toSettlement(b), disputes: b.disputes.map((d) => toDispute({ ...d, batch: b })) };
-    }),
-    listDisputes: () => run((tx) => listDisputesTx(tx)),
 
     listCityMappings: () => run(async (tx) =>
       (await tx.cityMapping.findMany({ orderBy: [{ auto: "desc" }, { input: "asc" }] })).map((m) => ({ id: m.id, input: m.input, mappedTo: m.mappedTo, auto: m.auto })),

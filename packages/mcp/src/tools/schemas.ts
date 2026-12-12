@@ -27,10 +27,6 @@ export const getOrderSchema = z.object({
   orderNumber: z.number().int().positive(),
 });
 
-export const getCodSummarySchema = z.object({});
-
-export const listDisputesSchema = z.object({});
-
 export const getCustomerSchema = z.object({
   phone: z.string().min(7).max(20),
 });
@@ -61,8 +57,6 @@ export const TOOL_SCHEMAS = {
   get_dashboard: getDashboardSchema,
   list_orders: listOrdersSchema,
   get_order: getOrderSchema,
-  get_cod_summary: getCodSummarySchema,
-  list_disputes: listDisputesSchema,
   get_customer: getCustomerSchema,
   check_stock: checkStockSchema,
   list_low_stock: listLowStockSchema,

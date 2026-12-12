@@ -192,60 +192,6 @@ export interface OrderFilter {
   range?: DateRange;
 }
 
-export type SettlementStatus = "scheduled" | "mismatch" | "paid";
-
-export interface SettlementBatch {
-  id: string;
-  batch: string;
-  expected: number;
-  remitted: number;
-  status: SettlementStatus;
-  /** For scheduled batches, e.g. "Thu". */
-  paysOn?: string;
-  /** Cash reported collected. */
-  collected?: number;
-  parcels?: number;
-  weekOf?: string;
-  paidAt?: string;
-  /** Bank / transfer reference the merchant recorded. */
-  reference?: string;
-  note?: string;
-}
-
-export type SettlementView = "all" | "scheduled" | "mismatch" | "paid";
-
-export interface SettlementFilter {
-  view?: SettlementView;
-}
-
-export interface SettlementDetail extends SettlementBatch {
-  disputes: Dispute[];
-}
-
-export interface ShortParcel {
-  orderNumber: number;
-  deliveredAt: string;
-  amount: number;
-}
-
-export interface Dispute {
-  id?: string;
-  batch: string;
-  resolvedAt?: string;
-  openedAt?: string;
-  parcels: ShortParcel[];
-}
-
-export interface CodSummary {
-  weekOf: string;
-  expected: number;
-  parcels: number;
-  remitted: number;
-  cashHeld: number;
-  withCustomers: number;
-  short: number;
-}
-
 export interface CityMapping {
   id: string;
   input: string;
@@ -282,9 +228,7 @@ export interface Handover {
 }
 
 export interface DashboardSummary {
-  codWaiting: number;
-  codParcels: number;
-  codTrend: number[];
+  orderTrend: number[];
   ordersToday: number;
   ordersTrendPct: number;
   /** Pending and not packed. */

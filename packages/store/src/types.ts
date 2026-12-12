@@ -99,34 +99,8 @@ export interface OrderFilter {
   status?: OrderStage;
 }
 
-export interface CodSummary {
-  weekOf: string;
-  expected: number;
-  parcels: number;
-  remitted: number;
-  cashHeld: number;
-  withCustomers: number;
-  short: number;
-}
-
-export interface ShortParcel {
-  orderNumber: number;
-  deliveredAt: string;
-  amount: number;
-}
-
-export interface Dispute {
-  id?: string;
-  batch: string;
-  resolvedAt?: string;
-  openedAt?: string;
-  parcels: ShortParcel[];
-}
-
 export interface DashboardSummary {
-  codWaiting: number;
-  codParcels: number;
-  codTrend: number[];
+  orderTrend: number[];
   ordersToday: number;
   ordersTrendPct: number;
   /** Pending and not packed. */
