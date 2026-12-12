@@ -82,6 +82,7 @@ export {
   createOrderInTx,
   createManualOrder,
   CreateOrderError,
+  type CreateOrderErrorCode,
   type CreateOrderLineInput,
   type CreateOrderInTxInput,
   type CreateOrderResult,
@@ -89,6 +90,21 @@ export {
   type CreateManualOrderResult,
   type ManualOrderItemInput,
 } from "./orders/create";
+export {
+  placeCodOrder,
+  type PlaceCodOrderInput,
+  type PlaceCodOrderLine,
+  type PlaceCodOrderResult,
+} from "./orders/place";
+export {
+  searchShopProducts,
+  searchShopProductsTx,
+  tokenizeShopQuery,
+  scoreShopProduct,
+  type ShopProduct,
+  type ShopProductColor,
+  type SearchShopProductsResult,
+} from "./shop-search";
 export { unpackOrder, type UnpackOrderResult } from "./orders/unpack";
 export {
   updateOrderDetails,
