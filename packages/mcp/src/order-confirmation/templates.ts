@@ -55,15 +55,15 @@ export function buildInitialConfirmationMessage(ctx: OrderMessageContext): strin
     `Hello ${order.customer.name},`,
     "",
     `Thank you for ordering from ${storeName}.`,
-    `Please confirm order #${order.number}:`,
+    `Order #${order.number}`,
     "",
     lines,
     "",
     totalsBlock(order, "en"),
+    "",
     addressBlock(order, "en"),
     "",
-    `Reply YES to confirm this order.`,
-    `If you need to change the address or cancel, reply here and we will help.`,
+    "Reply YES to confirm this order.",
   ].join("\n");
 }
 
@@ -178,7 +178,14 @@ export function buildAddressUpdatedMessage(
   ].join("\n");
 }
 
-export type QuestionTopic = "total" | "items" | "address" | "payment" | "other";
+export type QuestionTopic =
+  | "total"
+  | "items"
+  | "address"
+  | "payment"
+  | "hold"
+  | "cancel_hint"
+  | "other";
 
 export function buildQuestionAnswer(
   ctx: OrderMessageContext,
@@ -209,6 +216,26 @@ export function buildQuestionAnswer(
     if (language === "ur") return `آرڈر #${order.number} — ${addressBlock(order, "ur")}`;
     if (language === "roman_ur") return `Order #${order.number} — ${addressBlock(order, "roman_ur")}`;
     return `Order #${order.number} — ${addressBlock(order, "en")}`;
+  }
+
+  if (topic === "hold") {
+    if (language === "ur") {
+      return `آرڈر #${order.number} ابھی تصدیق شدہ نہیں ہے۔ YES لکھیں تو ہم تیاری شروع کریں گے۔ ڈیلیوری پیکنگ کے بعد شروع ہوتی ہے۔`;
+    }
+    if (language === "roman_ur") {
+      return `Order #${order.number} abhi confirm nahi hua. YES likhein to hum preparation shuru karenge. Delivery packing ke baad start hoti hai.`;
+    }
+    return `Order #${order.number} is not confirmed yet. Reply YES and we will start preparing it. Delivery starts after it is packed.`;
+  }
+
+  if (topic === "cancel_hint") {
+    if (language === "ur") {
+      return `اگر آرڈر #${order.number} منسوخ کرنا ہے تو CANCEL لکھیں۔ اگر آرڈر چاہیے تو YES لکھیں۔`;
+    }
+    if (language === "roman_ur") {
+      return `Agar order #${order.number} cancel karna hai to CANCEL likhein. Order chahiye to YES likhein.`;
+    }
+    return `To cancel order #${order.number}, reply CANCEL. Reply YES if you still want it.`;
   }
 
   if (language === "ur") {

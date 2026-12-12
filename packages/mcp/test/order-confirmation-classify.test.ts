@@ -126,7 +126,7 @@ describe("classifyCustomerReply", () => {
     expect(result.source).toBe("model");
   });
 
-  it("accepts model confirm for longer yes-style sentences", async () => {
+  it("does not confirm a longer yes sentence; it asks for YES", async () => {
     generateObject.mockResolvedValue({
       object: {
         intent: "confirm",
@@ -139,6 +139,38 @@ describe("classifyCustomerReply", () => {
       message: "yes please go ahead with this order",
       order,
     });
-    expect(result).toMatchObject({ intent: "confirm", source: "model" });
+    expect(result).toMatchObject({
+      intent: "question",
+      questionTopic: "hold",
+      source: "model",
+    });
+  });
+
+  it("answers thanks and delivery timing without calling the model", async () => {
+    const thanks = await classifyCustomerReply({ message: "thanks", order });
+    const timing = await classifyCustomerReply({ message: "when will it come?", order });
+    expect(thanks).toMatchObject({ intent: "question", questionTopic: "hold", source: "phrase" });
+    expect(timing).toMatchObject({ intent: "question", questionTopic: "hold", source: "phrase" });
+    expect(generateObject).not.toHaveBeenCalled();
+  });
+
+  it("does not cancel a long cancel sentence", async () => {
+    generateObject.mockResolvedValue({
+      object: {
+        intent: "cancel",
+        newAddress: null,
+        questionTopic: null,
+        reason: null,
+      },
+    });
+    const result = await classifyCustomerReply({
+      message: "please cancel this order for me",
+      order,
+    });
+    expect(result).toMatchObject({
+      intent: "question",
+      questionTopic: "cancel_hint",
+      source: "model",
+    });
   });
 });

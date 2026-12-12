@@ -54,5 +54,9 @@ describe("confirmation templates", () => {
     expect(total).toContain("Cash on Delivery");
     expect(total).toContain("1001");
     expect(buildQuestionAnswer({ storeName: "Noor", order }, "en", "other")).toBeNull();
+    const hold = buildQuestionAnswer({ storeName: "Noor", order }, "en", "hold");
+    expect(hold).toContain("not confirmed yet");
+    expect(hold).toMatch(/Reply YES/i);
+    expect(hold).toMatch(/packed/i);
   });
 });

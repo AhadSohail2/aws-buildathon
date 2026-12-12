@@ -30,7 +30,15 @@ const modelSchema = z.object({
   intent: z.enum(["confirm", "cancel", "change_address", "question", "escalate"]),
   /** Full new street address only when the customer clearly gave one. Same city assumed. */
   newAddress: z.string().nullable(),
-  questionTopic: z.enum(["total", "items", "address", "payment", "other"]).nullable(),
+  questionTopic: z.enum([
+    "total",
+    "items",
+    "address",
+    "payment",
+    "hold",
+    "cancel_hint",
+    "other",
+  ]).nullable(),
   reason: z.string().nullable(),
 });
 
@@ -56,11 +64,41 @@ function orderFactsBlock(input: {
   ].join("\n");
 }
 
+function normalizeReply(message: string): string {
+  return message
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?؟]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Thanks and delivery-timing questions. These are not a confirm and not an escalation. */
+export function isHoldMessage(message: string): boolean {
+  const value = normalizeReply(message);
+  if (!value || value.length > 120) return false;
+  if (
+    /^(?:thanks|thank you|thankyou|shukriya|jazakallah|ok thanks|thanks a lot|thank you so much)$/.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(?:when will|when does|delivery time|how long|eta|kab aaye|kab aayega|kab ayega|kab tak|kitne din|kab deliver)\b/.test(
+      value,
+    )
+  ) {
+    return !/\b(?:cancel|discount|complaint|another item|wrong item|change the)\b/.test(value);
+  }
+  return false;
+}
+
 /**
  * Classify a customer reply for order confirmation.
- * 1) Exact phrase confirm/cancel
- * 2) Structured model JSON
- * 3) Escalate on failure
+ * Exact YES / CANCEL phrases are the only confirm and cancel.
+ * Thanks and delivery questions get a reply. Item changes, discounts,
+ * complaints, and a new city escalate.
  */
 export async function classifyCustomerReply(input: {
   message: string;
@@ -82,6 +120,15 @@ export async function classifyCustomerReply(input: {
     return { intent: phrase, language, source: "phrase" };
   }
 
+  if (isHoldMessage(input.message)) {
+    return {
+      intent: "question",
+      language,
+      source: "phrase",
+      questionTopic: "hold",
+    };
+  }
+
   try {
     const model = input.model ?? createAdminModel();
     const { object } = await generateObject({
@@ -90,19 +137,22 @@ export async function classifyCustomerReply(input: {
       temperature: 0,
       prompt: [
         "You classify a Pakistani COD shop customer's WhatsApp reply about one order.",
-        "Return only the JSON schema fields.",
+        "Return only the JSON schema fields. Do not write the customer reply.",
         "",
         "Intents:",
-        '- confirm: they accept the order as-is',
-        "- cancel: they want the order cancelled",
-        "- change_address: they give a clear new delivery address (street/house). Do not change city.",
-        "- question: they ask about total, items, address, or payment/COD",
-        "- escalate: anything else (item changes, fees, complaints, unclear, media references, major changes)",
+        "- confirm: only if they clearly accept. The system still confirms only on an exact YES phrase.",
+        "- cancel: only if they clearly want the order cancelled. The system cancels only on an exact CANCEL phrase.",
+        "- change_address: a clear new street address in the same city. A new city is escalate, not change_address.",
+        "- question: total, items, address, payment, delivery timing, or thanks.",
+        "- escalate: a different item, a discount, a complaint, or a new city. Not thanks. Not \"when will it come\".",
         "",
         "Rules:",
-        '- Bare "ok" alone is escalate, not confirm.',
-        "- newAddress: full replacement street address text, or null. Never invent an address.",
-        "- questionTopic: total | items | address | payment | other | null. Use other when the question is not factual about this order.",
+        "- Bare \"ok\" alone is question with topic hold, not confirm.",
+        "- \"when will it come\", \"how long\", and \"thanks\" are question with topic hold.",
+        "- A cancel sentence that is not the single word CANCEL is question with topic cancel_hint.",
+        "- newAddress: full replacement street text in the same city, or null. Never invent an address.",
+        "- questionTopic: total | items | address | payment | hold | cancel_hint | other | null.",
+        "- Use other only for a different item, a discount, a complaint, or a new city.",
         "- reason: short English note when escalate, else null.",
         "- Do not invent order facts. Use only the order block below.",
         "",
@@ -133,6 +183,26 @@ export async function classifyCustomerReply(input: {
       };
     }
 
+    if (object.intent === "confirm") {
+      return {
+        intent: "question",
+        language,
+        source: "model",
+        questionTopic: "hold",
+        reason: "Confirm only on an exact YES phrase",
+      };
+    }
+
+    if (object.intent === "cancel") {
+      return {
+        intent: "question",
+        language,
+        source: "model",
+        questionTopic: "cancel_hint",
+        reason: "Cancel only on an exact CANCEL phrase",
+      };
+    }
+
     if (object.intent === "question") {
       const topic = object.questionTopic ?? "other";
       if (topic === "other") {
@@ -153,7 +223,7 @@ export async function classifyCustomerReply(input: {
       };
     }
 
-    if (object.intent === "confirm" || object.intent === "cancel" || object.intent === "escalate") {
+    if (object.intent === "escalate") {
       return {
         intent: object.intent,
         language,
