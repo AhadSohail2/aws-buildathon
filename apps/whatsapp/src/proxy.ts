@@ -6,7 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * apps (gateway) call its APIs with a shared secret; anything else goes to
  * the WhatsApp page in the Store admin.
  */
-const PUBLIC_API_PREFIXES = ["/api/webhooks/", "/api/gateway/"];
+// /api/cron/ checks CRON_SECRET or INTERNAL_API_SECRET itself.
+const PUBLIC_API_PREFIXES = ["/api/webhooks/", "/api/gateway/", "/api/cron/"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
