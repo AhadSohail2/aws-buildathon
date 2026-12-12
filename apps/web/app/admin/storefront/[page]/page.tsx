@@ -10,20 +10,28 @@ import { readEditorLook } from "@/lib/storefront/editor-data";
 import { PAGE_KIND_LABELS, TEMPLATE_SLUGS, pageKindOf } from "@/lib/storefront/schema";
 import { defaultTemplate } from "@/lib/storefront/templates";
 import { forPage, readBlocks } from "@/lib/storefront/validate";
+import { parsePreviewDevice } from "./device-frame";
 import { StorefrontEditor } from "./editor";
 
 export const metadata: Metadata = { title: "Storefront editor" };
 
-export default function EditorPage({ params }: PageProps<"/admin/storefront/[page]">) {
+export default function EditorPage({ params, searchParams }: PageProps<"/admin/storefront/[page]">) {
   return (
     <Suspense fallback={<div className="flex min-h-dvh items-center justify-center bg-paper text-sm text-mute" aria-busy>Opening the editor…</div>}>
-      <EditorLoader params={params} />
+      <EditorLoader params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function EditorLoader({ params }: { params: Promise<{ page: string }> }) {
-  const { page: slug } = await params;
+async function EditorLoader({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ page: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ page: slug }, sp] = await Promise.all([params, searchParams]);
+  const initialDevice = parsePreviewDevice(sp.device);
   const repo = await adminRepository();
   const { tenant } = repo;
   const [rows, pages, products, look] = await Promise.all([
@@ -109,6 +117,7 @@ async function EditorLoader({ params }: { params: Promise<{ page: string }> }) {
         fontClass: storeFontVariables,
         delivery: tenant.delivery,
       }}
+      initialDevice={initialDevice}
     />
   );
 }

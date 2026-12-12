@@ -32,11 +32,9 @@ import type { Block, BlockType, MenuLink } from "@/lib/storefront/blocks";
 import { storeLookAttrs, storeLookStyle, type StoreLook } from "@/lib/storefront/design";
 import { ADDABLE_BY_KIND, BLOCK_DEFS, REQUIRED_BY_KIND, createBlock, newBlockId, type PageKind } from "@/lib/storefront/schema";
 import { BlockSettings, type FieldContext } from "./block-settings";
+import { BrowserChrome, DEVICE_WIDTH, PhoneBezel, type PreviewDevice } from "./device-frame";
 import { BLOCK_ICONS, SectionsPanel } from "./sections-panel";
 import { ThemePanel } from "./theme-panel";
-
-type Device = "desktop" | "tablet" | "mobile";
-const DEVICE_WIDTH: Record<Device, number> = { desktop: 1280, tablet: 768, mobile: 390 };
 
 type Snapshot = { blocks: Block[]; look: StoreLook };
 type Panel = "sections" | "theme";
@@ -79,6 +77,8 @@ export interface EditorProps {
     fontClass: string;
     delivery: { fee: number; freeOver: number };
   };
+  /** From `?device=` when opening the editor (e.g. Preview on phone). */
+  initialDevice?: PreviewDevice | null;
 }
 
 /**
@@ -92,7 +92,21 @@ export function StorefrontEditor(props: EditorProps) {
   return <Editor key={`${props.page.slug}:${bfcacheId}`} {...props} />;
 }
 
-function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpublished: initiallyUnpublished, products, collections, links, menu, tenant }: EditorProps) {
+function Editor({
+  page,
+  kind,
+  pages,
+  chrome,
+  pageData,
+  look: initialLook,
+  unpublished: initiallyUnpublished,
+  products,
+  collections,
+  links,
+  menu,
+  tenant,
+  initialDevice = null,
+}: EditorProps) {
   const router = useRouter();
   const required = REQUIRED_BY_KIND[kind];
   const addable = ADDABLE_BY_KIND[kind];
@@ -101,7 +115,9 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
   const [selectedId, setSelectedId] = useState<string | undefined>(
     page.blocks.find((b) => b.type === required)?.id ?? page.blocks.find((b) => b.type === "hero")?.id ?? page.blocks[0]?.id,
   );
-  const [device, setDevice] = useState<Device>("desktop");
+  const [device, setDevice] = useState<PreviewDevice>(initialDevice ?? "desktop");
+  /** `?device=` wins over the narrow-viewport auto pick. */
+  const deviceFromQuery = useRef(Boolean(initialDevice));
   const [panel, setPanel] = useState<Panel>("sections");
   /** Below lg the side panels are drawers; this says which one is open. */
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
@@ -368,15 +384,19 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
       const w = entry!.contentRect.width;
       setPaneWidth(w);
       // On a phone or tablet (panels are drawers below 1024px), start with the
-      // matching preview instead of a tiny desktop.
-      if (first && window.innerWidth < 1024) setDevice(window.innerWidth < 640 ? "mobile" : "tablet");
+      // matching preview instead of a tiny desktop — unless the URL asked for one.
+      if (first && !deviceFromQuery.current && window.innerWidth < 1024) {
+        setDevice(window.innerWidth < 640 ? "mobile" : "tablet");
+      }
       first = false;
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
   const width = DEVICE_WIDTH[device];
-  const scale = paneWidth ? Math.min(1, (paneWidth - 8) / width) : 1;
+  // Phone bezel draws a 3px border on each side outside the zoomed store.
+  const bezelPad = device === "mobile" ? 6 : 0;
+  const scale = paneWidth ? Math.min(1, (paneWidth - 8 - bezelPad) / width) : 1;
 
   // Switching pages: let the autosave land first so nothing is lost.
   const [switching, startSwitch] = useTransition();
@@ -437,6 +457,79 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
   const selectedDef = selected ? BLOCK_DEFS[selected.type] : null;
   const SelectedIcon = selected ? BLOCK_ICONS[selected.type] : null;
 
+  const storePreview = (
+    <div
+      lang={tenant.locale}
+      dir={tenant.locale === "ur" ? "rtl" : "ltr"}
+      {...storeLookAttrs(look.design)}
+      style={{ ...storeLookStyle(look), width, zoom: scale }}
+      className="relative bg-store-bg font-sans text-ink"
+    >
+      {kind !== "home" ? (
+        <div inert className="pointer-events-none">
+          <StoreBlocks blocks={chrome.top} products={[]} look={look} brand={tenant.brand} menu={menu} locale={tenant.locale} />
+        </div>
+      ) : null}
+      {kind === "content" && !["hero", "banner"].includes(blocks.find((b) => b.visible)?.type ?? "") ? (
+        <div className="pt-10">
+          <Container className="max-w-3xl">
+            <h1 className="font-display text-heading font-semibold tracking-display-lg">{page.title}</h1>
+          </Container>
+        </div>
+      ) : null}
+      <StoreBlocks
+        blocks={blocks}
+        products={products}
+        page={pageData}
+        look={look}
+        brand={tenant.brand}
+        menu={menu}
+        locale={tenant.locale}
+        whatsapp={tenant.whatsapp}
+        delivery={tenant.delivery}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          select(id, false);
+          setDrawer((d) => (d === "left" ? null : d));
+        }}
+        toolbar={(b) => (
+          <BlockToolbar
+            label={BLOCK_DEFS[b.type].label}
+            pinned={Boolean(BLOCK_DEFS[b.type].singleton)}
+            unique={Boolean(BLOCK_DEFS[b.type].unique)}
+            locked={b.type === required}
+            first={blocks[0]?.id === b.id}
+            last={blocks.at(-1)?.id === b.id}
+            visible={b.visible}
+            onUp={() => move(b.id, -1)}
+            onDown={() => move(b.id, 1)}
+            onDuplicate={() => duplicate(b.id)}
+            onToggle={() => toggle(b.id)}
+            onDelete={() => remove(b.id)}
+            onEdit={() => setDrawer("right")}
+            scale={scale}
+          />
+        )}
+      />
+      {blocks.length === 0 ? (
+        <p className="px-6 py-20 text-center text-sm text-mute">This page has no sections. Add one from the Sections panel.</p>
+      ) : null}
+      {kind !== "home" ? (
+        <div inert className="pointer-events-none">
+          <StoreBlocks blocks={chrome.footer} products={[]} look={look} brand={tenant.brand} menu={menu} locale={tenant.locale} whatsapp={tenant.whatsapp} />
+        </div>
+      ) : null}
+      <WhatsAppButton
+        design={look.design}
+        storeWhatsapp={tenant.whatsapp}
+        brand={tenant.brand}
+        locale={tenant.locale}
+        position="absolute"
+        editing
+      />
+    </div>
+  );
+
   return (
     <div className={cx("flex h-dvh flex-col overflow-hidden bg-paper", tenant.fontClass)}>
       {/* Top bar */}
@@ -463,16 +556,16 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
         </label>
 
         <div className="mx-auto flex items-center gap-1">
-          <Segmented<Device>
+          <Segmented<PreviewDevice>
             aria-label="Preview device"
             variant="onDark"
             size="sm"
             value={device}
             onValueChange={setDevice}
             options={[
-              { value: "desktop", label: <span className="sr-only">Desktop</span>, icon: <Monitor aria-hidden /> },
-              { value: "tablet", label: <span className="sr-only">Tablet</span>, icon: <Tablet aria-hidden /> },
-              { value: "mobile", label: <span className="sr-only">Mobile</span>, icon: <Smartphone aria-hidden /> },
+              { value: "desktop", label: <span className="sr-only md:not-sr-only">Desktop</span>, icon: <Monitor aria-hidden /> },
+              { value: "tablet", label: <span className="sr-only md:not-sr-only">Tablet</span>, icon: <Tablet aria-hidden /> },
+              { value: "mobile", label: <span className="sr-only md:not-sr-only">Phone</span>, icon: <Smartphone aria-hidden /> },
             ]}
           />
           <IconButton label="Undo" tone="onDark" size="sm" icon={<Undo2 aria-hidden />} onClick={undo} disabled={!past.length} />
@@ -555,86 +648,20 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
         <main ref={paneRef} aria-label="Live preview" className="relative min-w-0 flex-1 overflow-y-auto bg-sand/50 px-1 py-4 md:p-6">
           <div
             ref={previewRef}
-            className="mx-auto overflow-hidden rounded-row bg-card shadow-mockup transition-[width]"
-            style={{ width: width * scale }}
+            className={cx(
+              "mx-auto transition-[width]",
+              device === "mobile" ? "" : "overflow-hidden rounded-row bg-card shadow-mockup",
+            )}
+            style={{ width: width * scale + bezelPad }}
           >
-            <div className="flex items-center gap-2 bg-sand/70 px-4 py-2">
-              <span className="size-2.5 rounded-full bg-red" />
-              <span className="size-2.5 rounded-full bg-gold" />
-              <span className="size-2.5 rounded-full bg-green" />
-              <span className="ms-2 truncate rounded-pill bg-card px-3 py-0.5 font-mono text-xs text-mute">{tenant.host}</span>
-              <span className="ms-auto font-mono text-2xs text-mute">{width}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ""}</span>
-            </div>
-            <div
-              lang={tenant.locale}
-              dir={tenant.locale === "ur" ? "rtl" : "ltr"}
-              {...storeLookAttrs(look.design)}
-              style={{ ...storeLookStyle(look), width, zoom: scale }}
-              className="relative bg-store-bg font-sans text-ink"
-            >
-              {kind !== "home" ? (
-                <div inert className="pointer-events-none">
-                  <StoreBlocks blocks={chrome.top} products={[]} look={look} brand={tenant.brand} menu={menu} locale={tenant.locale} />
-                </div>
-              ) : null}
-              {kind === "content" && !["hero", "banner"].includes(blocks.find((b) => b.visible)?.type ?? "") ? (
-                <div className="pt-10">
-                  <Container className="max-w-3xl">
-                    <h1 className="font-display text-heading font-semibold tracking-display-lg">{page.title}</h1>
-                  </Container>
-                </div>
-              ) : null}
-              <StoreBlocks
-                blocks={blocks}
-                products={products}
-                page={pageData}
-                look={look}
-                brand={tenant.brand}
-                menu={menu}
-                locale={tenant.locale}
-                whatsapp={tenant.whatsapp}
-                delivery={tenant.delivery}
-                selectedId={selectedId}
-                onSelect={(id) => {
-                  select(id, false);
-                  setDrawer((d) => (d === "left" ? null : d));
-                }}
-                toolbar={(b) => (
-                  <BlockToolbar
-                    label={BLOCK_DEFS[b.type].label}
-                    pinned={Boolean(BLOCK_DEFS[b.type].singleton)}
-                    unique={Boolean(BLOCK_DEFS[b.type].unique)}
-                    locked={b.type === required}
-                    first={blocks[0]?.id === b.id}
-                    last={blocks.at(-1)?.id === b.id}
-                    visible={b.visible}
-                    onUp={() => move(b.id, -1)}
-                    onDown={() => move(b.id, 1)}
-                    onDuplicate={() => duplicate(b.id)}
-                    onToggle={() => toggle(b.id)}
-                    onDelete={() => remove(b.id)}
-                    onEdit={() => setDrawer("right")}
-                    scale={scale}
-                  />
-                )}
-              />
-              {blocks.length === 0 ? (
-                <p className="px-6 py-20 text-center text-sm text-mute">This page has no sections. Add one from the Sections panel.</p>
-              ) : null}
-              {kind !== "home" ? (
-                <div inert className="pointer-events-none">
-                  <StoreBlocks blocks={chrome.footer} products={[]} look={look} brand={tenant.brand} menu={menu} locale={tenant.locale} whatsapp={tenant.whatsapp} />
-                </div>
-              ) : null}
-              <WhatsAppButton
-                design={look.design}
-                storeWhatsapp={tenant.whatsapp}
-                brand={tenant.brand}
-                locale={tenant.locale}
-                position="absolute"
-                editing
-              />
-            </div>
+            {device === "mobile" ? (
+              <PhoneBezel>{storePreview}</PhoneBezel>
+            ) : (
+              <>
+                <BrowserChrome host={tenant.host} width={width} scale={scale} />
+                {storePreview}
+              </>
+            )}
           </div>
         </main>
 
