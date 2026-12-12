@@ -148,7 +148,7 @@ describe("renderReplyBrief", () => {
     );
     expect(text).toContain("White Lawn Suit");
     expect(text).toContain("3 piece");
-    expect(text).toContain("12 in stock");
+    expect(text).not.toMatch(/in stock/i);
     expect(text).toMatch(/Reply with the name/i);
   });
 });

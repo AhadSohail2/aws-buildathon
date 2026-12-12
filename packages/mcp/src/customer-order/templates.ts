@@ -12,11 +12,15 @@ function productLabel(name: string, variant?: string): string {
   return variant && variant.trim() ? `${name} (${variant})` : name;
 }
 
-function catalogLine(product: { name: string; price: number; stock: number; description: string }): string {
-  const stock = product.stock > 0 ? ` · ${product.stock} in stock` : "";
+function catalogLine(product: { name: string; price: number; description: string }): string {
   const desc = product.description?.trim();
-  const head = `• ${product.name} — ${formatRs(product.price)}${stock}`;
+  const head = `• ${product.name} — ${formatRs(product.price)}`;
   return desc ? `${head}\n  ${desc}` : head;
+}
+
+/** Blank line between products so WhatsApp lists stay readable. */
+function catalogList(products: Array<{ name: string; price: number; description: string }>): string {
+  return products.map(catalogLine).join("\n\n");
 }
 
 function joinLines(...parts: Array<string | false | null | undefined>): string {
@@ -30,14 +34,17 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
       return pick(language, {
         en: joinLines(
           `Hello, thank you for contacting ${brief.storeName}.`,
+          "",
           `I am the store assistant. What would you like to order?`,
         ),
         roman_ur: joinLines(
           `Assalam o Alaikum, ${brief.storeName} mein khush amdeed.`,
+          "",
           `Main store assistant hoon. Aap kya order karna chahte hain?`,
         ),
         ur: joinLines(
           `السلام علیکم، ${brief.storeName} میں خوش آمدید۔`,
+          "",
           `میں اسٹور اسسٹنٹ ہوں۔ آپ کیا آرڈر کرنا چاہتے ہیں؟`,
         ),
       });
@@ -58,14 +65,6 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
       });
 
     case "product_card": {
-      const stock =
-        brief.product.stock > 0
-          ? pick(language, {
-              en: `${brief.product.stock} in stock`,
-              roman_ur: `Stock: ${brief.product.stock}`,
-              ur: `اسٹاک: ${brief.product.stock}`,
-            })
-          : null;
       const detail = brief.product.description?.trim() || null;
       const ask =
         brief.ask === "variant"
@@ -77,26 +76,23 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
             });
       return pick(language, {
         en: joinLines(
-          `${brief.product.name}`,
+          brief.product.name,
           `Price: ${formatRs(brief.product.price)}`,
           detail,
-          stock,
           "",
           ask,
         ),
         roman_ur: joinLines(
-          `${brief.product.name}`,
+          brief.product.name,
           `Qeemat: ${formatRs(brief.product.price)}`,
           detail,
-          stock,
           "",
           ask,
         ),
         ur: joinLines(
-          `${brief.product.name}`,
+          brief.product.name,
           `قیمت: ${formatRs(brief.product.price)}`,
           detail,
-          stock,
           "",
           ask,
         ),
@@ -104,46 +100,55 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
     }
 
     case "out_of_stock": {
-      const alts = brief.alternatives.map(catalogLine).join("\n");
+      const alts = catalogList(brief.alternatives);
       return pick(language, {
         en: joinLines(
-          `${brief.product.name} is currently out of stock.`,
+          `${brief.product.name} is currently unavailable.`,
+          "",
           alts ? "You can choose one of these instead:" : null,
           alts || null,
+          "",
           alts ? "Reply with the name you want." : "Please tell me another product name.",
         ),
         roman_ur: joinLines(
-          `${brief.product.name} abhi stock mein nahi hai.`,
+          `${brief.product.name} abhi available nahi hai.`,
+          "",
           alts ? "In mein se koi choose kar sakte hain:" : null,
           alts || null,
+          "",
           alts ? "Jo chahiye us ka naam likh dein." : "Koi aur product bata dein.",
         ),
         ur: joinLines(
-          `${brief.product.name} فی الحال اسٹاک میں نہیں ہے۔`,
+          `${brief.product.name} فی الحال دستیاب نہیں ہے۔`,
+          "",
           alts ? "ان میں سے کوئی منتخب کر سکتے ہیں:" : null,
           alts || null,
+          "",
           alts ? "جو چاہیے اس کا نام لکھیں۔" : "براہ کرم کوئی اور پروڈکٹ بتائیں۔",
         ),
       });
     }
 
     case "catalog": {
-      const list = brief.products.map(catalogLine).join("\n");
+      const list = catalogList(brief.products);
       return pick(language, {
         en: joinLines(
-          "Here is what we have in stock:",
+          "Here is what we have available:",
+          "",
           list,
           "",
           "Reply with the name you want.",
         ),
         roman_ur: joinLines(
-          "Abhi stock mein yeh available hai:",
+          "Yeh products available hain:",
+          "",
           list,
           "",
           "Jo chahiye us ka naam likh dein.",
         ),
         ur: joinLines(
-          "ابھی اسٹاک میں یہ دستیاب ہے:",
+          "یہ پروڈکٹس دستیاب ہیں:",
+          "",
           list,
           "",
           "جو چاہیے اس کا نام لکھیں۔",
@@ -152,13 +157,14 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
     }
 
     case "suggestions": {
-      const list = brief.products.map(catalogLine).join("\n");
+      const list = catalogList(brief.products);
       const missing = brief.mode === "alternatives";
       return pick(language, {
         en: joinLines(
           missing
             ? `We don't have “${brief.query}”.`
             : `Here are the closest matches for “${brief.query}”:`,
+          "",
           missing ? "You can choose one of these:" : null,
           list,
           "",
@@ -168,6 +174,7 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
           missing
             ? `“${brief.query}” available nahi hai.`
             : `“${brief.query}” ke qareebi options:`,
+          "",
           missing ? "In mein se choose kar sakte hain:" : null,
           list,
           "",
@@ -175,6 +182,7 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
         ),
         ur: joinLines(
           missing ? `“${brief.query}” دستیاب نہیں ہے۔` : `“${brief.query}” کے قریبی آپشنز:`,
+          "",
           missing ? "ان میں سے منتخب کر سکتے ہیں:" : null,
           list,
           "",
@@ -317,6 +325,7 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
           "Please confirm your order:",
           "",
           items,
+          "",
           `Delivery: ${formatRs(brief.deliveryFee)}`,
           `Total (Cash on Delivery): ${formatRs(brief.total)}`,
           "",
@@ -325,12 +334,13 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
           brief.phone,
           `${brief.address}, ${brief.city}`,
           "",
-          'Reply YES to place this order.',
+          "Reply YES to place this order.",
         ),
         roman_ur: joinLines(
           "Barah-e-karam order confirm karein:",
           "",
           items,
+          "",
           `Delivery: ${formatRs(brief.deliveryFee)}`,
           `Total (Cash on Delivery): ${formatRs(brief.total)}`,
           "",
@@ -345,6 +355,7 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
           "براہ کرم اپنے آرڈر کی تصدیق کریں:",
           "",
           items,
+          "",
           `ڈیلیوری: ${formatRs(brief.deliveryFee)}`,
           `کل (کیش آن ڈیلیوری): ${formatRs(brief.total)}`,
           "",
@@ -362,14 +373,17 @@ export function renderReplyBrief(brief: ReplyBrief, language: CustomerLanguage):
       return pick(language, {
         en: joinLines(
           `Thank you. Your order #${brief.orderNumber} has been placed.`,
+          "",
           `Please keep cash ready for the rider on delivery.`,
         ),
         roman_ur: joinLines(
           `Shukriya. Aap ka order #${brief.orderNumber} place ho gaya hai.`,
+          "",
           `Delivery par rider ko cash ready rakhein.`,
         ),
         ur: joinLines(
           `شکریہ۔ آپ کا آرڈر #${brief.orderNumber} ہو گیا ہے۔`,
+          "",
           `ڈیلیوری پر رائیڈر کے لیے کیش تیار رکھیں۔`,
         ),
       });
