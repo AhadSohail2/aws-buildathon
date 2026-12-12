@@ -7,7 +7,10 @@ import { RedirectIfSignedIn } from "../signed-in-redirect";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const next = (await searchParams).next;
+  const signupHref =
+    typeof next === "string" && next ? `/signup?next=${encodeURIComponent(next)}` : "/signup";
   return (
     <>
       <Suspense>
@@ -21,7 +24,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
       </Suspense>
       <p className="mt-6 text-sm text-mute">
         New to CrackAStore?{" "}
-        <Link href="/signup" className="font-semibold text-green hover:underline">
+        <Link href={signupHref} className="font-semibold text-green hover:underline">
           Open a store
         </Link>
       </p>

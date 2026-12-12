@@ -6,11 +6,14 @@ import { RedirectIfSignedIn } from "../signed-in-redirect";
 
 export const metadata: Metadata = { title: "Open a store" };
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const next = (await searchParams).next;
+  const loginHref =
+    typeof next === "string" && next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   return (
     <>
       <Suspense>
-        <RedirectIfSignedIn />
+        <RedirectIfSignedIn searchParams={searchParams} />
       </Suspense>
       <h1 className="font-display text-hero font-semibold tracking-display-lg">Open your store.</h1>
       <p className="mt-2 mb-8 text-md text-mute">Free to start. Cash on delivery built in.</p>
@@ -19,7 +22,7 @@ export default function SignupPage() {
       </Suspense>
       <p className="mt-6 text-sm text-mute">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-green hover:underline">
+        <Link href={loginHref} className="font-semibold text-green hover:underline">
           Sign in
         </Link>
       </p>

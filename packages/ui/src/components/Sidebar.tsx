@@ -1,17 +1,22 @@
 "use client";
 
 import {
+  Brain,
+  Calendar,
   ChevronsUpDown,
   ClipboardCheck,
   Factory,
   FileText,
   House,
   KeyRound,
+  LayoutGrid,
   MessageCircle,
   Package,
+  Share2,
   Palette,
   Settings,
   ShoppingBag,
+  Sparkles,
   Truck,
   Users,
 } from "lucide-react";
@@ -34,11 +39,17 @@ export const NAV_ICONS = {
   customers: Users,
   storefront: Palette,
   settings: Settings,
+  /** Supply Chain app. */
   suppliers: Factory,
   quotes: FileText,
   approvals: ClipboardCheck,
   keys: KeyRound,
   whatsapp: MessageCircle,
+  social: Share2,
+  brand: Brain,
+  posts: LayoutGrid,
+  studio: Sparkles,
+  planner: Calendar,
 } satisfies Record<string, NavGlyph>;
 
 export type NavIcon = keyof typeof NAV_ICONS;

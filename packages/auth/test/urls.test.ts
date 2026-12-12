@@ -4,6 +4,7 @@ import { appUrl, loginUrl, safeReturnTo, trustedAppOrigins } from "../src/urls";
 const env = {
   BETTER_AUTH_URL: "https://app.crackastore.com/",
   WHATSAPP_APP_URL: "https://whatsapp.crackastore.com",
+  SOCIAL_APP_URL: "https://social.crackastore.com",
   AUTH_TRUSTED_ORIGINS: "https://preview-123.vercel.app, not a url",
 };
 
@@ -13,6 +14,7 @@ describe("trustedAppOrigins", () => {
       "https://app.crackastore.com",
       "https://www.app.crackastore.com",
       "https://whatsapp.crackastore.com",
+      "https://social.crackastore.com",
       "https://preview-123.vercel.app",
     ]);
   });

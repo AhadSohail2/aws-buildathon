@@ -1,3 +1,4 @@
+import { appUrl } from "@crackastore/auth/urls";
 import { Logo, NavSidebar, Sidebar, type NavItem } from "@crackastore/ui";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -40,6 +41,7 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/admin/dispatch", label: "Dispatch", icon: "dispatch", badge: "new" },
     { href: "/admin/customers", label: "Customers", icon: "customers" },
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp" },
+    { href: `${appUrl("social")}/dashboard`, label: "Social Sync", icon: "social" },
     { href: "/admin/storefront", label: "Storefront", icon: "storefront" },
     { href: "/admin/settings/store", label: "Settings", icon: "settings", match: ["/admin/settings"] },
   ];

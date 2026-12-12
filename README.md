@@ -11,7 +11,7 @@ sign-in**.
 apps/web            Karobar platform (Next.js): landing page, merchant admin (/admin), storefronts, sign-in   :3000
 apps/worker         Background jobs (pg-boss): daily summary, WhatsApp admin agent
 apps/whatsapp       WhatsApp gateway (Next.js): Evolution connect, chats, webhook → enqueue agent turns      :3001
-(apps/social)       Social Sync: to be added (port 3003, SOCIAL_APP_URL is already reserved)
+apps/autoPost       Social Sync (Karobar Social): Instagram posts from the catalogue            :3003
 
 packages/db         Prisma schema + migrations for the ONE shared database, row-level security, client
 packages/auth       ONE sign-in for every app: Better Auth config, session + active-store helpers, cross-app redirects

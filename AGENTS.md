@@ -25,7 +25,7 @@ Main value: "Other tools confirm the order. We make sure the cash comes back."
     customers, inventory). `apps/worker` runs its background jobs.
   - `apps/whatsapp` — WhatsApp gateway (Evolution API). WhatsApp is the main control channel: the admin will control
     the business by messaging the bot (tool calling / MCP later).
-  - Social Sync — to be added (lowest priority).
+  - `apps/autoPost` — Social Sync (Karobar Social): Instagram posts from the store catalogue.
   - `services/evolution` — Evolution API Docker stack, with its own separate database.
 - ONE database for all apps: `packages/db` (Prisma + Neon PostgreSQL). Every store table has `tenantId` and
   row-level security; query store data only inside `withTenant()`. New tables get an RLS policy in their migration.
