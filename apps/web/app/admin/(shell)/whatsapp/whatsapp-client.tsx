@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Field } from "@crackastore/ui";
-import { RefreshCw } from "lucide-react";
+import { Link2, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { checkConnection, connectWhatsApp, newQrCode, saveAdminPhone, type WhatsAppResult } from "@/lib/admin/whatsapp-actions";
@@ -30,7 +30,7 @@ export function ConnectForm() {
   const [phone, setPhone] = useState("");
   return (
     <form
-      className="flex flex-col gap-3"
+      className="mx-auto flex w-full max-w-sm flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => connectWhatsApp(phone));
@@ -46,11 +46,9 @@ export function ConnectForm() {
         onChange={(e) => setPhone(e.target.value)}
         required
       />
-      <div>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Connecting…" : "Connect WhatsApp"}
-        </Button>
-      </div>
+      <Button type="submit" variant="whatsapp" icon={<Link2 aria-hidden />} disabled={pending} fullWidth>
+        {pending ? "Connecting…" : "Connect WhatsApp"}
+      </Button>
       {message}
     </form>
   );
@@ -87,17 +85,25 @@ export function AdminPhoneForm({ current }: { current: string }) {
   );
 }
 
-export function QrActions() {
+export function QrActions({ showConnect }: { showConnect?: boolean } = {}) {
   const { run, pending, message } = useAction();
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" icon={<RefreshCw aria-hidden />} disabled={pending} onClick={() => run(newQrCode)}>
-          New QR code
-        </Button>
-        <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(checkConnection)}>
-          I scanned it
-        </Button>
+        {showConnect ? (
+          <Button variant="whatsapp" icon={<Link2 aria-hidden />} disabled={pending} onClick={() => run(newQrCode)}>
+            {pending ? "Generating…" : "Connect WhatsApp"}
+          </Button>
+        ) : (
+          <>
+            <Button size="sm" variant="secondary" icon={<RefreshCw aria-hidden />} disabled={pending} onClick={() => run(newQrCode)}>
+              New QR code
+            </Button>
+            <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(checkConnection)}>
+              I scanned it
+            </Button>
+          </>
+        )}
       </div>
       {message}
     </div>
