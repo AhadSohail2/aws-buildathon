@@ -1,0 +1,51 @@
+# ============================================================
+# AutoPost AI - local environment variables
+# NEVER commit this file. It is listed in .gitignore.
+# ============================================================
+
+# ---------- REQUIRED: the app will not work without these ----------
+# Public URL of the app (used in emails, OAuth redirects, approval links).
+NEXT_PUBLIC_APP_URL="https://dissuade-vowed-sprinkler.ngrok-free.dev"
+
+# 32-byte key (64 hex chars) that encrypts Instagram tokens in the DB.
+# Randomly generated for you. If you change it, existing saved tokens become unreadable.
+ENCRYPTION_KEY="3db02b4c8206e94c6d6316b7041fd4772c23250ac456dd47692ee292276efff7"
+
+# ---------- AI: brand analysis, content plans, captions, images ----------
+# AI_PROVIDER: "gemini" (default) or "openai".
+AI_PROVIDER="gemini"
+# Google AI Studio key (https://aistudio.google.com/apikey).
+GEMINI_API_KEY="AQ.Ab8RN6I8kM9wu2h-VwUH1lHbdSIeyhnoSNYz02f0yiR1NldQ-w"
+# Optional model overrides (defaults: gemini-3.5-flash / gemini-3.1-flash-image).
+# GEMINI_TEXT_MODEL=""
+# GEMINI_IMAGE_MODEL=""
+# Only used when AI_PROVIDER="openai".
+OPENAI_API_KEY="sk-REPLACE_ME"
+
+# ---------- AWS S3: needed for logo/image uploads ----------
+AWS_ACCESS_KEY_ID="AKIARL5M4RVHJ7XDWKVQ"
+AWS_SECRET_ACCESS_KEY="nYrTrHa1r7zXcz7v/CaTp3oO/5ZPuF4DdkR3/WKX"
+AWS_REGION="ap-southeast-1"
+AWS_S3_BUCKET="autopost-media-kaif"
+
+# ---------- Email (Resend): verification, password reset, approvals ----------
+# Without it, emails silently fail but sign-up still works.
+RESEND_API_KEY="re_REPLACE_ME"
+
+# ---------- Instagram (Meta) - Instagram API with Facebook Login for Business ----------
+# App ID and App secret come from Meta app -> App settings -> Basic.
+# Config ID comes from Facebook Login for Business -> Configurations.
+INSTAGRAM_APP_ID="1175365855142728"
+INSTAGRAM_APP_SECRET="aa5768332fb4271d9415c78aa2ddb9aa"
+INSTAGRAM_LOGIN_CONFIG_ID="4669577119986515"
+# Any random string; you paste the same value into the Meta webhook settings.
+# Randomly generated for you.
+INSTAGRAM_WEBHOOK_VERIFY_TOKEN="87536acce962435260b610298f9e15074f01d8d775a7bcc4"
+
+# ---------- Trigger.dev - background jobs (daily check, auto-publish, approval timer) ----------
+TRIGGER_PROJECT_REF="proj_lqaqtiexpkesurjvoawk"
+TRIGGER_SECRET_KEY="tr_dev_sk_3HV39EjcBd5U62M91FhDWzTz"
+
+# ---------- OPTIONAL: LinkedIn analysis (third-party scraper API) ----------
+LINKEDIN_SCRAPER_API_URL=""
+LINKEDIN_SCRAPER_API_KEY=""

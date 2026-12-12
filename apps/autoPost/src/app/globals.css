@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@crackastore/ui/styles.css";
+
+/*
+ * Map leftover AutoPost class names onto Karobar tokens so inner pages
+ * (sage-deep, cream, glass) pick up the platform look.
+ */
+@theme inline {
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-sage: var(--green);
+  --color-sage-deep: var(--ink);
+  --color-cream: var(--paper);
+  --color-cream-soft: var(--sand);
+  --color-glow: var(--gold);
+  --color-border: var(--line);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--paper);
+  --color-secondary: var(--sand);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--sand);
+  --color-muted-foreground: var(--mute);
+  --color-accent: var(--gold-wash);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--red);
+  --color-destructive-foreground: var(--paper);
+  --color-input: var(--line);
+  --color-ring: var(--ink);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--ink);
+}
+
+@layer base {
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+}
+
+.glass {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--depth-card);
+}
+
+.glass-dark {
+  background: var(--ink-2);
+  border: 1px solid color-mix(in srgb, var(--paper) 12%, transparent);
+}
+
+.halo {
+  background: radial-gradient(60% 80% at 50% 100%, color-mix(in srgb, var(--gold) 35%, transparent) 0%, transparent 70%);
+}

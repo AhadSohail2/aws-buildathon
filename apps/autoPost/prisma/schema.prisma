@@ -1,0 +1,657 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Platform {
+  LINKEDIN
+  INSTAGRAM
+  FACEBOOK
+  TWITTER
+  TIKTOK
+}
+
+enum PostStatus {
+  DRAFT
+  GENERATED
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  UPLOADED
+  FAILED
+  DELETED
+}
+
+enum ApprovalMode {
+  AUTO_UPLOAD
+  NOTIFY_AND_WAIT
+  DRAFT_ONLY
+}
+
+enum GenerationReason {
+  MISSED_POST
+  MANUAL_GENERATION
+  CONTENT_PLAN
+  REGENERATION
+}
+
+enum FeedbackType {
+  WRONG_TONE
+  WRONG_TOPIC
+  BAD_IMAGE
+  TOO_GENERIC
+  NOT_MY_BRAND
+  OTHER
+}
+
+enum NotificationType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  APPROVAL_REQUIRED
+  POST_UPLOADED
+  UPLOAD_FAILED
+  ACCOUNT_RECONNECT
+  DRAFT_CREATED
+}
+
+enum PlanStatus {
+  PENDING
+  GENERATED
+  POSTED
+  COMPLETED
+  SKIPPED
+}
+
+enum AccountState {
+  ACTIVE
+  TOKEN_EXPIRED
+  DISCONNECTED
+  ERROR
+}
+
+enum AgentAction {
+  NONE
+  DETECTED_EXISTING
+  GENERATED
+  AUTO_POSTED
+  NOTIFY_SENT
+  DRAFT_SENT
+  SKIPPED
+  FAILED
+}
+
+enum ApprovalAction {
+  APPROVED
+  REJECTED
+}
+
+enum TrackedPostSource {
+  MANUAL
+  AGENT
+}
+
+enum PostSource {
+  AI
+  MANUAL
+}
+
+model User {
+  id            String   @id
+  email         String?  @unique
+  name          String?
+  emailVerified Boolean?
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  brandProfile        BrandProfile?
+  connectedAccounts   ConnectedAccount[]
+  contentPlans        ContentPlan[]
+  generatedPosts      GeneratedPost[]
+  generationHistories GenerationHistory[]
+  postFeedbacks       PostFeedback[]
+  postEdits           PostEdit[]
+  aiMemories          AIMemory[]
+  missEvents          MissEvent[]
+  notifications       Notification[]
+  emailLogs           EmailLog[]
+  sessions            Session[]
+  accounts            Account[]
+  agentRunLogs        AgentRunLog[]
+  notificationPreference NotificationPreference?
+
+  @@map("users")
+}
+
+model NotificationPreference {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  approvalRequests Boolean  @default(true)
+  uploadSuccesses  Boolean  @default(true)
+  uploadFailures   Boolean  @default(true)
+  accountIssues    Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_preferences")
+}
+
+model BrandProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  brandName        String?
+  brandDescription String?
+  niche            String?
+  globalTone       String?
+  logoUrl          String?
+  primaryColor     String?
+  secondaryColor   String?
+  visualStyle      String?
+  colorConfidence  String?
+  contentStyles    Json?
+  aiSummary        String?
+  onboardingStep   Int      @default(1)
+  onboardingBranch String?
+  isFinalized      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("brand_profiles")
+}
+
+model ConnectedAccount {
+  id             String    @id @default(uuid())
+  userId         String   
+  platform       Platform
+  platformUserId String?
+  username       String?
+  displayName    String?
+  profileImage   String?
+  accessToken    String?
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  isConnected    Boolean      @default(true)
+  accountState   AccountState @default(ACTIVE)
+  lastSyncAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user            User                  @relation(fields: [userId], references: [id])
+  brandAnalysis   AccountBrandAnalysis?
+  schedules       AccountSchedule[]
+  settings        AccountSetting?
+  contentPlans    ContentPlan[]
+  generatedPosts  GeneratedPost[]
+  aiMemories      AIMemory[]
+  missEvents      MissEvent[]
+  platformMetrics PlatformMetric[]
+  refreshJobs     RefreshJob[]
+  agentRunLogs    AgentRunLog[]
+  trackedPosts    TrackedPost[]
+  postingStreak   PostingStreak?
+
+  @@map("connected_accounts")
+}
+
+model AccountBrandAnalysis {
+  id                   String    @id @default(uuid())
+  accountId            String    @unique
+  inferredTone         String?
+  audienceType         String?
+  visualStyle          String?
+  captionStyle         String?
+  averageCaptionLength Int?
+  averageHashtagCount  Int?
+  postingFrequency     String?
+  ctaStyle             String?
+  contentPillars       Json?
+  commonHashtags       Json?
+  colorPalette         Json?
+  brandColors          Json?
+  colorConfidence      String?
+  colorAnalysisNote    String?
+  designElements       Json?
+  feedGridUrl          String?
+  analysisSummary      String?
+  rawAnalysis          Json?
+  userOverrideTone     String?
+  userOverrideStyle    String?
+  lastAnalyzedAt       DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@map("account_brand_analyses")
+}
+
+model AccountSchedule {
+  id            String   @id @default(uuid())
+  accountId     String  
+  dayOfWeek     Int
+  scheduledTime String
+  timezone      String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  account    ConnectedAccount @relation(fields: [accountId], references: [id])
+  missEvents MissEvent[]
+
+  @@map("account_schedules")
+}
+
+model AccountSetting {
+  id                  String       @id @default(uuid())
+  accountId           String       @unique
+  approvalMode        ApprovalMode
+  autoGenerateEnabled Boolean      @default(false)
+  waitDurationMinutes Int?         @default(120)
+  notificationEmail   String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@map("account_settings")
+}
+
+model ContentPlan {
+  id           String   @id @default(uuid())
+  userId       String  
+  accountId    String  
+  title        String?
+  durationDays Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id])
+  account ConnectedAccount  @relation(fields: [accountId], references: [id])
+  items   ContentPlanItem[]
+
+  @@map("content_plans")
+}
+
+model ContentPlanItem {
+  id            String     @id @default(uuid())
+  planId        String    
+  topic         String?
+  goal          String?
+  description   String?
+  contentType   String?
+  caption       String?
+  hashtags      Json?
+  suggestedCTA  String?
+  scheduledDate DateTime?  @db.Date
+  status        PlanStatus @default(PENDING)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  plan           ContentPlan     @relation(fields: [planId], references: [id])
+  generatedPosts GeneratedPost[]
+
+  @@index([planId])
+  @@index([scheduledDate])
+  @@index([status])
+  @@map("content_plan_items")
+}
+
+model GeneratedPost {
+  id               String           @id @default(uuid())
+  userId           String          
+  accountId        String          
+  planItemId       String?         
+  status           PostStatus
+  generationReason GenerationReason
+  source           PostSource       @default(AI)
+  title            String?
+  caption          String?
+  description      String?
+  hashtags         Json?
+  cta              String?
+  imageUrl         String?
+  imagePrompt      String?
+  imageStyle       String?
+  imageProvider    String?
+  platformPostId   String?
+  scheduledFor     DateTime?
+  publishedAt      DateTime?
+  approvalSentAt   DateTime?
+  approvalExpiresAt DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user              User                   @relation(fields: [userId], references: [id])
+  account           ConnectedAccount       @relation(fields: [accountId], references: [id])
+  planItem          ContentPlanItem?       @relation(fields: [planItemId], references: [id])
+  metadata          GeneratedPostMetadata?
+  generationHistory GenerationHistory[]
+  feedbacks         PostFeedback[]
+  edits             PostEdit[]
+  media             UploadedMedia[]
+  approvalTokens    ApprovalToken[]
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("generated_posts")
+}
+
+model GeneratedPostMetadata {
+  id                    String   @id @default(uuid())
+  postId                String   @unique
+  provider              String?
+  model                 String?
+  tokensUsed            Int?
+  latencyMs             Int?
+  brandConfidenceScore  Float?
+  generationExplanation String?
+  createdAt             DateTime @default(now())
+
+  post GeneratedPost @relation(fields: [postId], references: [id])
+
+  @@map("generated_post_metadata")
+}
+
+model GenerationHistory {
+  id         String   @id @default(uuid())
+  userId     String  
+  postId     String? 
+  provider   String?
+  model      String?
+  prompt     String?
+  response   String?
+  tokensUsed Int?
+  latencyMs  Int?
+  createdAt  DateTime @default(now())
+
+  user User           @relation(fields: [userId], references: [id])
+  post GeneratedPost? @relation(fields: [postId], references: [id])
+
+  @@map("generation_histories")
+}
+
+model PostFeedback {
+  id           String       @id @default(uuid())
+  postId       String      
+  userId       String      
+  feedbackType FeedbackType
+  comment      String?
+  createdAt    DateTime     @default(now())
+
+  post GeneratedPost @relation(fields: [postId], references: [id])
+  user User          @relation(fields: [userId], references: [id])
+
+  @@map("post_feedback")
+}
+
+model PostEdit {
+  id               String   @id @default(uuid())
+  postId           String  
+  userId           String  
+  originalCaption  String?
+  editedCaption    String?
+  originalHashtags Json?
+  editedHashtags   Json?
+  createdAt        DateTime @default(now())
+
+  post GeneratedPost @relation(fields: [postId], references: [id])
+  user User          @relation(fields: [userId], references: [id])
+
+  @@map("post_edits")
+}
+
+model AIMemory {
+  id          String   @id @default(uuid())
+  userId      String  
+  accountId   String? 
+  memoryType  String?
+  memoryValue String?
+  confidence  Float?
+  source      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User              @relation(fields: [userId], references: [id])
+  account ConnectedAccount? @relation(fields: [accountId], references: [id])
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([memoryType])
+  @@map("ai_memories")
+}
+
+model MissEvent {
+  id         String    @id @default(uuid())
+  userId     String   
+  accountId  String   
+  scheduleId String   
+  status     String?
+  missedAt   DateTime?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user     User             @relation(fields: [userId], references: [id])
+  account  ConnectedAccount @relation(fields: [accountId], references: [id])
+  schedule AccountSchedule  @relation(fields: [scheduleId], references: [id])
+
+  @@index([accountId])
+  @@index([missedAt])
+  @@index([status])
+  @@map("miss_events")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String          
+  type      NotificationType
+  title     String?
+  message   String?
+  isRead    Boolean          @default(false)
+  sentAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model PlatformMetric {
+  id                String    @id @default(uuid())
+  accountId         String   
+  totalPosts        Int?
+  aiPosts           Int?
+  manualPosts       Int?
+  currentStreak     Int?
+  lastPostAt        DateTime?
+  nextScheduledPost DateTime?
+  pendingApprovals  Int?
+  recordedAt        DateTime?
+
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@map("platform_metrics")
+}
+
+model UploadedMedia {
+  id        String   @id @default(uuid())
+  postId    String  
+  url       String?
+  mimeType  String?
+  size      BigInt?
+  provider  String?
+  createdAt DateTime @default(now())
+
+  post GeneratedPost @relation(fields: [postId], references: [id])
+
+  @@map("uploaded_media")
+}
+
+model RefreshJob {
+  id           String    @id @default(uuid())
+  accountId    String   
+  startedAt    DateTime?
+  completedAt  DateTime?
+  status       String?
+  errorMessage String?
+
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@map("refresh_jobs")
+}
+
+model EmailLog {
+  id       String           @id @default(uuid())
+  userId   String          
+  type     NotificationType
+  email    String?
+  subject  String?
+  status   String?
+  provider String?
+  sentAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("email_logs")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String   
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String    @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("verifications")
+}
+
+model AnalysisJob {
+  id        String   @id
+  userId    String  
+  status    String   @default("pending") // "pending" | "processing" | "complete" | "failed"
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("analysis_jobs")
+}
+
+/// One-time token emitted for NOTIFY_AND_WAIT approval emails (Feature 5.2).
+model ApprovalToken {
+  id          String          @id @default(uuid())
+  token       String          @unique
+  postId      String         
+  expiresAt   DateTime
+  usedAt      DateTime?
+  actionTaken ApprovalAction?
+  createdAt   DateTime        @default(now())
+
+  post GeneratedPost @relation(fields: [postId], references: [id])
+
+  @@index([postId])
+  @@index([expiresAt])
+  @@map("approval_tokens")
+}
+
+/// Audit + idempotency log for each agent run per account (Feature 8.3).
+/// Duplicate-run prevention queries this by accountId + DATE(runAt) where actionTaken != NONE.
+model AgentRunLog {
+  id          String      @id @default(uuid())
+  userId      String     
+  accountId   String     
+  runAt       DateTime    @default(now())
+  actionTaken AgentAction @default(NONE)
+  skipReason  String?
+  postId      String?    
+  detail      Json?
+  error       String?
+  createdAt   DateTime    @default(now())
+
+  user    User             @relation(fields: [userId], references: [id])
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([runAt])
+  @@index([actionTaken])
+  @@map("agent_run_logs")
+}
+
+/// Records of posts that exist on a platform (user-posted or agent-posted),
+/// used for miss detection and streak calculation (Feature 8.4).
+model TrackedPost {
+  id              String            @id @default(uuid())
+  accountId       String           
+  platformPostId  String?
+  source          TrackedPostSource
+  postedAt        DateTime
+  generatedPostId String?          
+  detectedAt      DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+  @@index([postedAt])
+  @@map("tracked_posts")
+}
+
+/// Per-account posting streak state (Feature 16 streak widget).
+model PostingStreak {
+  id             String    @id @default(uuid())
+  accountId      String    @unique
+  currentStreak  Int       @default(0)
+  longestStreak  Int       @default(0)
+  lastPostedDate DateTime? @db.Date
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  account ConnectedAccount @relation(fields: [accountId], references: [id])
+
+  @@map("posting_streaks")
+}
