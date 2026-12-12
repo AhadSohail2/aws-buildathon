@@ -64,6 +64,8 @@ export {
 export { getDashboard, getDashboardTx } from "./dashboard";
 export { getCustomer, getCustomerTx } from "./customers";
 export { checkStock, checkStockTx, listLowStock, listLowStockTx } from "./stock";
+export { createProduct, nextProductSku } from "./products";
+export type { CreateProductInput, CreateProductResult, CreatedProduct } from "./products";
 
 export type {
   ProductArt,

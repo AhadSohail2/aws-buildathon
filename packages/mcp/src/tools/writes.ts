@@ -3,7 +3,7 @@ import type { StoreAgentContext } from "../context";
 import { auditedToolCall } from "../audit";
 import { upsertPendingAction } from "../confirm";
 import { formatRs } from "../money";
-import type { bookParcelsSchema, confirmAndPackSchema, sendWhatsappSchema } from "./schemas";
+import type { addProductSchema, bookParcelsSchema, confirmAndPackSchema, sendWhatsappSchema } from "./schemas";
 import type { z } from "zod";
 
 export async function runConfirmAndPack(
@@ -104,6 +104,37 @@ export async function runSendWhatsapp(
     await upsertPendingAction(ctx, {
       toolName: "send_whatsapp",
       arguments: { to: args.to, text: args.text },
+      summary,
+    });
+
+    return {
+      status: "confirmation_required" as const,
+      summary,
+    };
+  });
+}
+
+export async function runAddProduct(
+  ctx: StoreAgentContext,
+  args: z.infer<typeof addProductSchema>,
+) {
+  return auditedToolCall(ctx, "add_product", args, async () => {
+    const name = args.name.trim();
+    const description = args.description?.trim();
+    const priceLabel = formatRs(Math.round(args.price * 100));
+    const summary =
+      `Add "${name}" at ${priceLabel}, stock ${args.stock}.` +
+      (description ? ` ${description}` : "") +
+      ` A SKU will be assigned automatically. Reply YES to confirm.`;
+
+    await upsertPendingAction(ctx, {
+      toolName: "add_product",
+      arguments: {
+        name,
+        price: args.price,
+        stock: args.stock,
+        ...(description ? { description } : {}),
+      },
       summary,
     });
 

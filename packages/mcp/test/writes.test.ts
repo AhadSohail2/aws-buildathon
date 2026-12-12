@@ -37,7 +37,7 @@ vi.mock("../src/confirm", async (importOriginal) => {
   };
 });
 
-const { runConfirmAndPack, runBookParcels, runSendWhatsapp } = await import("../src/tools/writes");
+const { runConfirmAndPack, runBookParcels, runSendWhatsapp, runAddProduct } = await import("../src/tools/writes");
 
 const ctx: StoreAgentContext = {
   storeId: "store_1",
@@ -111,5 +111,25 @@ describe("write tools require confirmation", () => {
     expect(result).toMatchObject({ status: "confirmation_required" });
     expect(upsertPendingAction).toHaveBeenCalledOnce();
     expect(sendWhatsApp).not.toHaveBeenCalled();
+  });
+
+  it("add_product stores pending and does not choose a SKU", async () => {
+    const result = await runAddProduct(ctx, {
+      name: "Cotton kurta",
+      price: 2490,
+      stock: 12,
+      description: "Soft cotton, unstitched",
+    });
+
+    expect(result).toMatchObject({ status: "confirmation_required" });
+    expect(String((result as { summary: string }).summary)).toMatch(/YES/i);
+    expect(String((result as { summary: string }).summary)).toMatch(/SKU/i);
+    const pending = upsertPendingAction.mock.calls[0]![1] as {
+      toolName: string;
+      arguments: Record<string, unknown>;
+    };
+    expect(pending.toolName).toBe("add_product");
+    expect(pending.arguments).toMatchObject({ name: "Cotton kurta", price: 2490, stock: 12 });
+    expect(pending.arguments).not.toHaveProperty("sku");
   });
 });

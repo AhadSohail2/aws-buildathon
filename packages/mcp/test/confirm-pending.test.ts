@@ -5,6 +5,7 @@ const findUniquePending = vi.fn();
 const deleteManyPending = vi.fn();
 const packOrder = vi.fn();
 const bookParcelsForStore = vi.fn();
+const createProduct = vi.fn();
 const sendWhatsApp = vi.fn();
 
 vi.mock("@crackastore/db", () => ({
@@ -22,6 +23,7 @@ vi.mock("@crackastore/db", () => ({
 vi.mock("@crackastore/store", () => ({
   packOrder: (...args: unknown[]) => packOrder(...args),
   bookParcelsForStore: (...args: unknown[]) => bookParcelsForStore(...args),
+  createProduct: (...args: unknown[]) => createProduct(...args),
 }));
 
 const { handlePendingOnInbound } = await import("../src/confirm");
@@ -51,6 +53,13 @@ describe("handlePendingOnInbound", () => {
     packOrder.mockResolvedValue({ ok: true, orderNumber: 1042 });
     bookParcelsForStore.mockResolvedValue({ booked: [10] });
     sendWhatsApp.mockResolvedValue(undefined);
+    createProduct.mockResolvedValue({
+      ok: true,
+      name: "Cotton kurta",
+      sku: "P-0003",
+      price: 2490,
+      stock: 12,
+    });
   });
 
   it("returns none when nothing is pending", async () => {
@@ -108,5 +117,40 @@ describe("handlePendingOnInbound", () => {
     expect(result).toMatchObject({ status: "committed", toolName: "send_whatsapp" });
     expect(sendWhatsApp).toHaveBeenCalledWith({ to: "923009998887", text: "Salam" });
     expect(packOrder).not.toHaveBeenCalled();
+  });
+
+  it("creates the product only after YES", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "add_product",
+        arguments: { name: "Cotton kurta", price: 2490, stock: 12, description: "Soft cotton" },
+        summary: "Add Cotton kurta",
+      }),
+    );
+
+    const result = await handlePendingOnInbound(ctx, "YES");
+
+    expect(result).toMatchObject({ status: "committed", toolName: "add_product" });
+    expect(createProduct).toHaveBeenCalledWith("store_1", {
+      name: "Cotton kurta",
+      priceRupees: 2490,
+      stock: 12,
+      description: "Soft cotton",
+    });
+  });
+
+  it("does not create a product when the admin has not confirmed", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "add_product",
+        arguments: { name: "Cotton kurta", price: 2490, stock: 12 },
+        summary: "Add Cotton kurta",
+      }),
+    );
+
+    const result = await handlePendingOnInbound(ctx, "add another one");
+
+    expect(result).toEqual({ status: "none" });
+    expect(createProduct).not.toHaveBeenCalled();
   });
 });

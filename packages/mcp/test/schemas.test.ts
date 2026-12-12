@@ -24,6 +24,8 @@ describe("tool input schemas", () => {
     expect(confirmKeys("confirm_and_pack")).not.toContain("confirmed");
     expect(confirmKeys("book_parcels")).not.toContain("confirmed");
     expect(confirmKeys("send_whatsapp")).not.toContain("confirmed");
+    expect(confirmKeys("add_product")).not.toContain("confirmed");
+    expect(confirmKeys("add_product")).not.toContain("sku");
     // Extra keys must not slip confirmation past Zod.
     expect(confirmAndPackSchema.safeParse({ orderNumber: 1, confirmed: true }).success).toBe(true);
     expect(

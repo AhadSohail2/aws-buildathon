@@ -1,5 +1,5 @@
 import { withTenant, type AgentPendingAction, type Prisma } from "@crackastore/db";
-import { bookParcelsForStore, packOrder } from "@crackastore/store";
+import { bookParcelsForStore, createProduct, packOrder } from "@crackastore/store";
 import type { StoreAgentContext } from "./context";
 import { auditedToolCall } from "./audit";
 
@@ -22,7 +22,7 @@ export function classifyConfirmation(message: string): ConfirmationIntent {
   return "other";
 }
 
-export type PendingToolName = "confirm_and_pack" | "book_parcels" | "send_whatsapp";
+export type PendingToolName = "confirm_and_pack" | "book_parcels" | "send_whatsapp" | "add_product";
 
 export async function getPendingAction(
   ctx: Pick<StoreAgentContext, "storeId" | "sessionId">,
@@ -151,6 +151,14 @@ async function executePending(
       const text = String(args.text ?? "");
       await ctx.sendWhatsApp({ to, text });
       return { ok: true, to, sent: true };
+    }
+    case "add_product": {
+      return createProduct(ctx.storeId, {
+        name: String(args.name ?? ""),
+        priceRupees: Number(args.price),
+        stock: Number(args.stock),
+        description: args.description == null ? undefined : String(args.description),
+      });
     }
     default: {
       const _exhaustive: never = toolName;

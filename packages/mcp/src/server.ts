@@ -3,6 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { StoreAgentContext } from "./context";
 import {
+  addProductSchema,
   bookParcelsSchema,
   checkStockSchema,
   confirmAndPackSchema,
@@ -21,7 +22,7 @@ import {
   runListLowStock,
   runListOrders,
 } from "./tools/reads";
-import { runBookParcels, runConfirmAndPack, runSendWhatsapp } from "./tools/writes";
+import { runAddProduct, runBookParcels, runConfirmAndPack, runSendWhatsapp } from "./tools/writes";
 
 function jsonToolResult(data: unknown) {
   return {
@@ -164,6 +165,22 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     async (args) => {
       try {
         return jsonToolResult(await runBookParcels(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "add_product",
+    {
+      description:
+        "Propose adding a catalog product from name, price in PKR rupees, stock, and an optional description. Does not save until the admin replies YES. Do not pass a SKU; the system assigns one.",
+      inputSchema: addProductSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runAddProduct(ctx, args));
       } catch (e) {
         return jsonToolError(e);
       }
