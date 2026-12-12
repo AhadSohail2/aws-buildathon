@@ -104,6 +104,7 @@ describe("renderReplyBrief", () => {
     expect(text).toContain("Noor Textiles");
     expect(text).toMatch(/Hello/i);
     expect(text).toMatch(/order/i);
+    expect(text).toContain("\n\n");
   });
 
   it("renders a structured English order summary", () => {
@@ -125,6 +126,7 @@ describe("renderReplyBrief", () => {
     expect(text).toContain("White Lawn Suit");
     expect(text).toContain("Cash on Delivery");
     expect(text).toMatch(/Reply YES/i);
+    expect(text).toContain("\n\nDeliver to:\n");
   });
 
   it("lists up to five products with a reply prompt", () => {
@@ -142,6 +144,16 @@ describe("renderReplyBrief", () => {
             colors: [],
             sizes: [],
           },
+          {
+            id: "p2",
+            name: "Blue Lawn",
+            sku: "BL",
+            price: 290_000,
+            stock: 4,
+            description: "2 piece",
+            colors: [],
+            sizes: [],
+          },
         ],
       },
       "en",
@@ -150,5 +162,7 @@ describe("renderReplyBrief", () => {
     expect(text).toContain("3 piece");
     expect(text).not.toMatch(/in stock/i);
     expect(text).toMatch(/Reply with the name/i);
+    expect(text).toContain("White Lawn Suit —");
+    expect(text).toMatch(/3 piece\n\n• Blue Lawn/);
   });
 });
