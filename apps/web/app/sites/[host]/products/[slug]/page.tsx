@@ -86,6 +86,7 @@ async function ProductContent({ params }: { params: Promise<{ host: string; slug
         menu={menu}
         locale={tenant.settings.language}
         whatsapp={tenant.settings.whatsapp}
+        delivery={tenant.delivery}
         page={{ host, product, cities: [...CITIES] }}
       />
     </>

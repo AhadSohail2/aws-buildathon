@@ -196,13 +196,22 @@ export const BLOCK_DEFS: Defs = {
         options: [{ value: "grid", label: "Grid" }, { value: "carousel", label: "Swipe row" }],
       },
       columns,
-      { kind: "toggle", key: "showViewAll", label: "Show “View all” link" },
+      {
+        kind: "choice", key: "cta", label: "Section button", display: "select", group: "Products",
+        options: [
+          { value: "view-all", label: "View all" },
+          { value: "whatsapp", label: "WhatsApp chat" },
+          { value: "none", label: "None" },
+        ],
+      },
+      { kind: "toggle", key: "showStock", label: "Show stock left when low", group: "Badges" },
+      { kind: "toggle", key: "showCod", label: "Show COD badge on products", group: "Badges" },
       color,
       spacing,
     ],
     defaults: () => ({
       title: "New this week", subtitle: "", source: "newest", collection: "", limit: 4, columns: "4", layout: "grid",
-      showViewAll: true, color: "background", spacing: "md",
+      cta: "view-all", showStock: false, showCod: false, color: "background", spacing: "md",
     }),
   },
   collections: {
@@ -309,6 +318,40 @@ export const BLOCK_DEFS: Defs = {
         { icon: "refresh", title: "Easy exchanges", text: "Not right? Exchange within 7 days." },
       ],
       columns: "3", color: "card", spacing: "md",
+    }),
+  },
+  trust: {
+    type: "trust",
+    label: "Trust badges",
+    description: "COD, free shipping, returns and WhatsApp — copy that stays true to your store settings.",
+    fields: [
+      { kind: "text", key: "title", label: "Title", max: 60, hint: "Leave empty to hide it." },
+      {
+        kind: "choice", key: "layout", label: "Layout", display: "segmented",
+        options: [{ value: "strip", label: "Strip" }, { value: "cards", label: "Cards" }],
+      },
+      { kind: "toggle", key: "showCod", label: "Cash on delivery", group: "Badges" },
+      { kind: "toggle", key: "showShipping", label: "Shipping (from Settings → Store)", group: "Badges" },
+      { kind: "toggle", key: "showReturns", label: "Easy returns", group: "Badges" },
+      {
+        kind: "text", key: "returnsText", label: "Returns text", max: 80,
+        showIf: (b) => Boolean(b.showReturns),
+        hint: "Shown when Easy returns is on.",
+      },
+      { kind: "toggle", key: "showWhatsapp", label: "WhatsApp support", group: "Badges" },
+      color,
+      spacing,
+    ],
+    defaults: () => ({
+      title: "",
+      layout: "strip",
+      showCod: true,
+      showShipping: true,
+      showReturns: true,
+      showWhatsapp: true,
+      returnsText: "Easy exchanges within 7 days",
+      color: "card",
+      spacing: "sm",
     }),
   },
   reviews: {
@@ -501,10 +544,14 @@ export const BLOCK_DEFS: Defs = {
       { kind: "text", key: "title", label: "Title", max: 60 },
       { kind: "count", key: "limit", label: "How many", options: [2, 3, 4, 6, 8] },
       columns,
+      { kind: "toggle", key: "showStock", label: "Show stock left when low", group: "Badges" },
+      { kind: "toggle", key: "showCod", label: "Show COD badge on products", group: "Badges" },
       color,
       spacing,
     ],
-    defaults: () => ({ title: "You may also like", limit: 4, columns: "4", color: "background", spacing: "md" }),
+    defaults: () => ({
+      title: "You may also like", limit: 4, columns: "4", showStock: false, showCod: false, color: "background", spacing: "md",
+    }),
   },
   "collection-main": {
     type: "collection-main",
@@ -515,8 +562,10 @@ export const BLOCK_DEFS: Defs = {
       { kind: "toggle", key: "showTabs", label: "Tabs for your other collections" },
       { kind: "toggle", key: "showToolbar", label: "Sort and “in stock only” filter" },
       columns,
+      { kind: "toggle", key: "showStock", label: "Show stock left when low", group: "Badges" },
+      { kind: "toggle", key: "showCod", label: "Show COD badge on products", group: "Badges" },
     ],
-    defaults: () => ({ showTabs: true, showToolbar: true, columns: "4" }),
+    defaults: () => ({ showTabs: true, showToolbar: true, columns: "4", showStock: false, showCod: false }),
   },
 };
 
@@ -540,7 +589,7 @@ export const PAGE_KIND_LABELS: Record<PageKind, string> = {
 };
 
 const GENERAL: BlockType[] = [
-  "hero", "featured", "collections", "banner", "imagetext", "features", "reviews", "faq", "gallery", "cta", "richtext", "spacer",
+  "hero", "featured", "collections", "banner", "imagetext", "features", "trust", "reviews", "faq", "gallery", "cta", "richtext", "spacer",
 ];
 
 /** Section types merchants can add on each kind of page, in picker order. */

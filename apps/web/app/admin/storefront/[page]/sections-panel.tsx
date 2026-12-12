@@ -2,6 +2,7 @@
 
 import { IconButton, cx } from "@crackastore/ui";
 import {
+  BadgeCheck,
   Columns3,
   Copy,
   Eye,
@@ -43,6 +44,7 @@ export const BLOCK_ICONS: Record<BlockType, ComponentType<{ className?: string; 
   banner: ImageIcon,
   imagetext: Columns3,
   features: Sparkles,
+  trust: BadgeCheck,
   reviews: Quote,
   faq: HelpCircle,
   gallery: GalleryHorizontal,
@@ -68,6 +70,7 @@ function summary(b: Block): string {
     case "faq":
     case "gallery":
     case "features":
+    case "trust":
     case "imagetext":
     case "banner":
     case "cta":

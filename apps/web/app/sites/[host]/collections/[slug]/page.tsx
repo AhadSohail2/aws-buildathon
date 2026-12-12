@@ -54,6 +54,7 @@ async function Collection({ params }: { params: Promise<{ host: string; slug: st
       menu={menu}
       locale={locale}
       whatsapp={tenant.settings.whatsapp}
+      delivery={tenant.delivery}
       page={{ host, collection: { slug, title: titleFor(slug, found, locale), products: found.products, tabs: collectionTabs(products, locale) } }}
     />
   );

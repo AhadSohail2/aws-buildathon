@@ -64,6 +64,7 @@ async function Content({ params }: { params: Promise<{ host: string; slug: strin
         menu={menu}
         locale={tenant.settings.language}
         whatsapp={tenant.settings.whatsapp}
+        delivery={tenant.delivery}
       />
     </article>
   );

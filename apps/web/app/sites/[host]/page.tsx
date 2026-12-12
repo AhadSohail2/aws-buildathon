@@ -46,6 +46,7 @@ async function Home({ params }: { params: Promise<{ host: string }> }) {
       menu={menu}
       locale={tenant.settings.language}
       whatsapp={tenant.settings.whatsapp}
+      delivery={tenant.delivery}
     />
   );
 }

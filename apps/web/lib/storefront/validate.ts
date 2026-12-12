@@ -110,8 +110,16 @@ function upgrade(type: BlockType, raw: Obj): Obj {
   if (type === "reviews" && Array.isArray(raw.reviews)) {
     return { ...raw, reviews: raw.reviews.map((r) => (isObj(r) && r.rating === undefined ? { ...r, rating: 5 } : r)) };
   }
-  if (type === "featured" && typeof raw.columns === "undefined" && typeof raw.limit === "number") {
-    return { ...raw, columns: raw.limit % 3 === 0 && raw.limit !== 12 ? "3" : "4" };
+  if (type === "featured") {
+    let next = raw;
+    if (typeof raw.columns === "undefined" && typeof raw.limit === "number") {
+      next = { ...next, columns: raw.limit % 3 === 0 && raw.limit !== 12 ? "3" : "4" };
+    }
+    // Older featured sections had a boolean “View all” toggle.
+    if (typeof raw.cta === "undefined") {
+      next = { ...next, cta: raw.showViewAll === false ? "none" : "view-all" };
+    }
+    return next;
   }
   return raw;
 }

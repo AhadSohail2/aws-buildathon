@@ -95,6 +95,9 @@ export interface HeroBlock extends Base {
 
 export type ProductSource = "newest" | "bestsellers" | "sale" | "collection";
 
+/** Section button under a featured product grid. */
+export type FeaturedCta = "view-all" | "whatsapp" | "none";
+
 export interface FeaturedCollectionBlock extends Base {
   type: "featured";
   title: string;
@@ -106,7 +109,12 @@ export interface FeaturedCollectionBlock extends Base {
   limit: number;
   columns: "2" | "3" | "4";
   layout: "grid" | "carousel";
-  showViewAll: boolean;
+  /** Button under the heading: view all products, WhatsApp, or none. */
+  cta: FeaturedCta;
+  /** Show “Only n left” when stock is low (1–5). */
+  showStock: boolean;
+  /** Show a COD badge on each product card. */
+  showCod: boolean;
   color: SectionColor;
   spacing: SectionSpacing;
 }
@@ -158,6 +166,21 @@ export interface FeaturesBlock extends Base {
   title: string;
   items: Array<{ icon: FeatureIcon; title: string; text: string }>;
   columns: "2" | "3" | "4";
+  color: SectionColor;
+  spacing: SectionSpacing;
+}
+
+/** Ready-made COD trust badges; shipping and WhatsApp read live store settings. */
+export interface TrustBlock extends Base {
+  type: "trust";
+  title: string;
+  layout: "strip" | "cards";
+  showCod: boolean;
+  showShipping: boolean;
+  showReturns: boolean;
+  showWhatsapp: boolean;
+  /** Short returns line when showReturns is on. */
+  returnsText: string;
   color: SectionColor;
   spacing: SectionSpacing;
 }
@@ -248,6 +271,10 @@ export interface RelatedProductsBlock extends Base {
   title: string;
   limit: number;
   columns: "2" | "3" | "4";
+  /** Show “Only n left” when stock is low (1–5). */
+  showStock: boolean;
+  /** Show a COD badge on each product card. */
+  showCod: boolean;
   color: SectionColor;
   spacing: SectionSpacing;
 }
@@ -258,6 +285,10 @@ export interface CollectionMainBlock extends Base {
   showTabs: boolean;
   showToolbar: boolean;
   columns: "2" | "3" | "4";
+  /** Show “Only n left” when stock is low (1–5). */
+  showStock: boolean;
+  /** Show a COD badge on each product card. */
+  showCod: boolean;
 }
 
 export type Block =
@@ -269,6 +300,7 @@ export type Block =
   | ImageBannerBlock
   | ImageTextBlock
   | FeaturesBlock
+  | TrustBlock
   | ReviewsBlock
   | FaqBlock
   | GalleryBlock

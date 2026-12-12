@@ -1,4 +1,4 @@
-import { cx } from "@crackastore/ui";
+import { cx, formatMoney } from "@crackastore/ui";
 import {
   BadgeCheck,
   Banknote,
@@ -216,6 +216,8 @@ export interface StoreBlocksProps {
   locale?: Locale;
   /** Store WhatsApp number from settings, for WhatsApp buttons. */
   whatsapp?: string | null;
+  /** Delivery fee and free-shipping threshold from Settings → Store. */
+  delivery?: { fee: number; freeOver: number } | null;
   /** Product and collection templates. */
   page?: PageData;
   /** Editor only: highlight and select blocks; content is inert. */
@@ -233,13 +235,27 @@ interface Ctx {
   locale: Locale;
   menu: { header: MenuLink[]; footer: MenuLink[] };
   whatsapp: string | null;
+  delivery: { fee: number; freeOver: number } | null;
   editing: boolean;
   /** First visible block: its image loads eagerly. */
   first: boolean;
   page: PageData;
 }
 
-export function StoreBlocks({ blocks, products, look, brand, menu, locale = "en", whatsapp = null, page = {}, selectedId, onSelect, toolbar }: StoreBlocksProps) {
+export function StoreBlocks({
+  blocks,
+  products,
+  look,
+  brand,
+  menu,
+  locale = "en",
+  whatsapp = null,
+  delivery = null,
+  page = {},
+  selectedId,
+  onSelect,
+  toolbar,
+}: StoreBlocksProps) {
   const editing = Boolean(onSelect);
   const visible = blocks.filter((b) => b.visible);
   const firstContent = visible.find((b) => b.type !== "announcement" && b.type !== "header");
@@ -248,7 +264,7 @@ export function StoreBlocks({ blocks, products, look, brand, menu, locale = "en"
     <div className="@container bg-store-bg text-ink">
       {visible.map((block) => {
         const ctx: Ctx = {
-          products, look, design: look.design ?? DEFAULT_DESIGN, brand, locale, whatsapp,
+          products, look, design: look.design ?? DEFAULT_DESIGN, brand, locale, whatsapp, delivery,
           menu: menu ?? { header: [], footer: [] }, editing, first: block.id === firstContent?.id, page,
         };
         const content = renderBlock(block, ctx);
@@ -353,6 +369,8 @@ function renderBlock(block: Block, ctx: Ctx): ReactNode {
       return <ImageText block={block} ctx={ctx} />;
     case "features":
       return <Features block={block} />;
+    case "trust":
+      return <Trust block={block} ctx={ctx} />;
     case "reviews":
       return <Reviews block={block} />;
     case "faq":
@@ -417,7 +435,7 @@ function Related({ block, ctx }: { block: BlockOf<"related">; ctx: Ctx }) {
         <ul className={cx("grid gap-x-4 gap-y-8 @3xl:gap-x-6", block.columns === "2" ? "grid-cols-2" : gridCols[block.columns])}>
           {items.map((p) => (
             <li key={p.id}>
-              <ProductCard product={p} design={ctx.design} locale={ctx.locale} />
+              <ProductCard product={p} design={ctx.design} locale={ctx.locale} showStock={block.showStock} showCod={block.showCod} />
             </li>
           ))}
         </ul>
@@ -450,7 +468,15 @@ function CollectionMain({ block, ctx }: { block: BlockOf<"collection-main">; ctx
         </nav>
       ) : null}
       <div className="mt-6">
-        <ProductGrid products={c.products} design={ctx.design} locale={ctx.locale} columns={block.columns} toolbar={block.showToolbar} />
+        <ProductGrid
+          products={c.products}
+          design={ctx.design}
+          locale={ctx.locale}
+          columns={block.columns}
+          toolbar={block.showToolbar}
+          showStock={block.showStock}
+          showCod={block.showCod}
+        />
       </div>
     </Container>
   );
@@ -705,14 +731,19 @@ function ViewAll({ href, label }: { href: string; label: string }) {
 function Featured({ block, ctx }: { block: BlockOf<"featured">; ctx: Ctx }) {
   const items = productsFor(ctx.products, block.source, block.collection, block.limit);
   if (!items.length && !ctx.editing) return null;
+  const wa = block.cta === "whatsapp" ? whatsappHref(ctx.whatsapp, `Hi ${ctx.brand}, I want to place an order.`) : null;
+  const action =
+    block.cta === "view-all" ? (
+      <ViewAll href={sourceHref(block.source, block.collection)} label={t(ctx.locale, "viewAll")} />
+    ) : block.cta === "whatsapp" ? (
+      wa || ctx.editing ? (
+        <ViewAll href={wa ?? "/"} label={t(ctx.locale, "chatOnWhatsapp")} />
+      ) : undefined
+    ) : undefined;
   return (
     <Section color={block.color} spacing={block.spacing}>
       <Container>
-        <SectionHeading
-          title={block.title}
-          subtitle={block.subtitle}
-          action={block.showViewAll ? <ViewAll href={sourceHref(block.source, block.collection)} label={t(ctx.locale, "viewAll")} /> : undefined}
-        />
+        <SectionHeading title={block.title} subtitle={block.subtitle} action={action} />
         {!items.length ? (
           <p className="rounded-row border border-dashed border-current/25 px-4 py-8 text-center text-sm opacity-75">
             No products match yet. Add active products{block.source === "sale" ? " with a compare-at price" : ""} and they appear here.
@@ -721,7 +752,7 @@ function Featured({ block, ctx }: { block: BlockOf<"featured">; ctx: Ctx }) {
           <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 @3xl:-mx-8 @3xl:px-8 [scrollbar-width:thin]">
             {items.map((p) => (
               <li key={p.id} className="w-[46%] shrink-0 snap-start @3xl:w-[31%] @5xl:w-[23.5%]">
-                <ProductCard product={p} design={ctx.design} locale={ctx.locale} />
+                <ProductCard product={p} design={ctx.design} locale={ctx.locale} showStock={block.showStock} showCod={block.showCod} />
               </li>
             ))}
           </ul>
@@ -729,7 +760,7 @@ function Featured({ block, ctx }: { block: BlockOf<"featured">; ctx: Ctx }) {
           <ul className={cx("grid gap-x-4 gap-y-8 @3xl:gap-x-6", block.columns === "2" ? "grid-cols-2" : gridCols[block.columns])}>
             {items.map((p) => (
               <li key={p.id}>
-                <ProductCard product={p} design={ctx.design} locale={ctx.locale} />
+                <ProductCard product={p} design={ctx.design} locale={ctx.locale} showStock={block.showStock} showCod={block.showCod} />
               </li>
             ))}
           </ul>
@@ -875,6 +906,155 @@ function Features({ block }: { block: BlockOf<"features"> }) {
               </div>
             </li>
           ))}
+        </ul>
+      </Container>
+    </Section>
+  );
+}
+
+type TrustBadge = {
+  key: string;
+  icon: FeatureIcon;
+  title: string;
+  text?: string;
+  href?: string | null;
+  placeholder?: boolean;
+};
+
+function Trust({ block, ctx }: { block: BlockOf<"trust">; ctx: Ctx }) {
+  const badges: TrustBadge[] = [];
+  if (block.showCod) {
+    badges.push({
+      key: "cod",
+      icon: "banknote",
+      title: t(ctx.locale, "cashOnDelivery"),
+      text: t(ctx.locale, "payRiderOnArrival"),
+    });
+  }
+  if (block.showShipping) {
+    if (ctx.delivery && ctx.delivery.freeOver > 0) {
+      badges.push({
+        key: "shipping",
+        icon: "truck",
+        title: t(ctx.locale, "freeShippingOver", { amount: formatMoney(ctx.delivery.freeOver) }),
+      });
+    } else if (ctx.delivery && ctx.delivery.fee > 0) {
+      badges.push({
+        key: "shipping",
+        icon: "truck",
+        title: t(ctx.locale, "deliveryFeeAmount", { amount: formatMoney(ctx.delivery.fee) }),
+      });
+    } else if (ctx.editing) {
+      badges.push({
+        key: "shipping",
+        icon: "truck",
+        title: "Free shipping",
+        text: "Set a free-shipping threshold in Settings → Store.",
+        placeholder: true,
+      });
+    }
+  }
+  if (block.showReturns && block.returnsText.trim()) {
+    badges.push({
+      key: "returns",
+      icon: "refresh",
+      title: block.returnsText.trim(),
+    });
+  }
+  if (block.showWhatsapp) {
+    const href = whatsappHref(ctx.whatsapp, `Hi ${ctx.brand}!`);
+    if (href) {
+      badges.push({
+        key: "whatsapp",
+        icon: "message",
+        title: t(ctx.locale, "chatOnWhatsapp"),
+        href,
+      });
+    } else if (ctx.editing) {
+      badges.push({
+        key: "whatsapp",
+        icon: "message",
+        title: t(ctx.locale, "chatOnWhatsapp"),
+        text: "Add a WhatsApp number in Settings → Store.",
+        placeholder: true,
+      });
+    }
+  }
+  if (!badges.length) return null;
+
+  if (block.layout === "strip") {
+    return (
+      <Section color={block.color} spacing={block.spacing}>
+        <Container>
+          <SectionHeading title={block.title} center />
+          <ul className="flex flex-wrap items-stretch justify-center gap-3 @3xl:gap-4">
+            {badges.map((badge) => {
+              const body = (
+                <span
+                  className={cx(
+                    "inline-flex h-full items-center gap-2.5 rounded-row px-4 py-3 text-sm",
+                    badge.placeholder ? "border border-dashed border-current/30 opacity-70" : "bg-current/6",
+                  )}
+                >
+                  <FeatureIconGlyph icon={badge.icon} className="size-4 shrink-0 stroke-[1.75]" />
+                  <span className="min-w-0">
+                    <span dir="auto" className="block font-semibold">{badge.title}</span>
+                    {badge.text ? <span dir="auto" className="mt-0.5 block text-xs opacity-75">{badge.text}</span> : null}
+                  </span>
+                </span>
+              );
+              return (
+                <li key={badge.key} className="min-w-0">
+                  {badge.href && !badge.placeholder ? (
+                    <SmartLink href={badge.href} className="block hover:opacity-90">
+                      {body}
+                    </SmartLink>
+                  ) : (
+                    body
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Container>
+      </Section>
+    );
+  }
+
+  return (
+    <Section color={block.color} spacing={block.spacing}>
+      <Container>
+        <SectionHeading title={block.title} center />
+        <ul className={cx("grid gap-6 @3xl:gap-8", badges.length === 1 ? "" : badges.length === 2 ? "@2xl:grid-cols-2" : "@2xl:grid-cols-2 @4xl:grid-cols-4")}>
+          {badges.map((badge) => {
+            const body = (
+              <div className={cx("flex gap-4 @2xl:flex-col @2xl:items-center @2xl:text-center", badge.placeholder && "opacity-70")}>
+                <span
+                  className={cx(
+                    "flex size-12 shrink-0 items-center justify-center rounded-full",
+                    badge.placeholder ? "border border-dashed border-current/30" : "bg-current/8",
+                  )}
+                >
+                  <FeatureIconGlyph icon={badge.icon} className="size-5 stroke-[1.75]" />
+                </span>
+                <div>
+                  <h3 dir="auto" className="text-md font-semibold">{badge.title}</h3>
+                  {badge.text ? <p dir="auto" className="mt-1 text-sm opacity-75">{badge.text}</p> : null}
+                </div>
+              </div>
+            );
+            return (
+              <li key={badge.key}>
+                {badge.href && !badge.placeholder ? (
+                  <SmartLink href={badge.href} className="block hover:opacity-90">
+                    {body}
+                  </SmartLink>
+                ) : (
+                  body
+                )}
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </Section>

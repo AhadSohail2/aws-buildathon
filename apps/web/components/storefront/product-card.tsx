@@ -6,6 +6,9 @@ import type { StoreDesign } from "@/lib/storefront/design";
 import { t, type Locale } from "@/lib/i18n/messages";
 import { ProductMedia } from "../product-media";
 
+/** Stock at or below this shows “Only n left” when the section asks for it. */
+export const LOW_STOCK = 5;
+
 const cardAspect: Record<StoreDesign["cardAspect"], string> = {
   square: "aspect-square",
   portrait: "aspect-[4/5]",
@@ -18,16 +21,23 @@ export function ProductCard({
   locale,
   sizes = "(min-width: 1024px) 25vw, 50vw",
   headingLevel = "h3",
+  showStock = false,
+  showCod = false,
 }: {
   product: Product;
   design: StoreDesign;
   locale: Locale;
   sizes?: string;
   headingLevel?: "h2" | "h3";
+  /** Show “Only n left” when stock is 1–5. */
+  showStock?: boolean;
+  /** Show a COD badge on the card. */
+  showCod?: boolean;
 }) {
   const sale = isOnSale(product);
   const off = sale ? Math.round((1 - product.price / product.compareAtPrice!) * 100) : 0;
   const soldOut = product.stock <= 0;
+  const lowStock = showStock && !soldOut && product.stock > 0 && product.stock <= LOW_STOCK;
   const Heading = headingLevel;
   const second = product.images[1];
   return (
@@ -52,9 +62,16 @@ export function ProductCard({
         <div className="absolute start-2 top-2 flex flex-col items-start gap-1">
           {soldOut ? (
             <span className="rounded-badge bg-ink px-2 py-0.5 text-2xs font-semibold text-paper">{t(locale, "soldOut")}</span>
-          ) : sale && design.saleBadge ? (
-            <span className="rounded-badge bg-store-primary px-2 py-0.5 text-2xs font-semibold text-store-on-primary">−{off}%</span>
-          ) : null}
+          ) : (
+            <>
+              {sale && design.saleBadge ? (
+                <span className="rounded-badge bg-store-primary px-2 py-0.5 text-2xs font-semibold text-store-on-primary">−{off}%</span>
+              ) : null}
+              {showCod ? (
+                <span className="rounded-badge bg-green-soft px-2 py-0.5 text-2xs font-semibold text-green">{t(locale, "codBadge")}</span>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
       <Heading dir="auto" className="mt-2.5 line-clamp-2 text-sm font-semibold @3xl:text-md group-hover:underline group-hover:underline-offset-2">
@@ -68,6 +85,7 @@ export function ProductCard({
           </s>
         ) : null}
       </p>
+      {lowStock ? <p className="mt-1 text-2xs font-medium text-gold">{t(locale, "onlyLeft", { n: product.stock })}</p> : null}
     </Link>
   );
 }

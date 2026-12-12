@@ -107,6 +107,7 @@ async function EditorLoader({ params }: { params: Promise<{ page: string }> }) {
         whatsapp: tenant.settings.whatsapp,
         locale: tenant.settings.language,
         fontClass: storeFontVariables,
+        delivery: tenant.delivery,
       }}
     />
   );

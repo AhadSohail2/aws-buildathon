@@ -69,7 +69,15 @@ export interface EditorProps {
   collections: string[];
   links: FieldContext["links"];
   menu: { header: MenuLink[]; footer: MenuLink[] };
-  tenant: { host: string; brand: string; url: string; whatsapp: string | null; locale: Locale; fontClass: string };
+  tenant: {
+    host: string;
+    brand: string;
+    url: string;
+    whatsapp: string | null;
+    locale: Locale;
+    fontClass: string;
+    delivery: { fee: number; freeOver: number };
+  };
 }
 
 /**
@@ -584,6 +592,7 @@ function Editor({ page, kind, pages, chrome, pageData, look: initialLook, unpubl
                 menu={menu}
                 locale={tenant.locale}
                 whatsapp={tenant.whatsapp}
+                delivery={tenant.delivery}
                 selectedId={selectedId}
                 onSelect={(id) => {
                   select(id, false);

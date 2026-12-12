@@ -27,14 +27,19 @@ describe("parseBlocks", () => {
   });
 
   it("upgrades blocks saved by the old editor", () => {
-    const [hero, reviews, header] = parseBlocks([
+    const [hero, reviews, header, featuredOn, featuredOff] = parseBlocks([
       { id: "h", type: "hero", visible: true, headline: "Old", layout: "text-left", color: "primary", image: { name: "a.webp", sizeKb: 84 } },
       { id: "r", type: "reviews", visible: true, title: "Says", reviews: [{ name: "Hira", city: "Lahore", text: "Great" }] },
       { id: "x", type: "header", visible: true, links: [{ label: "Shawls", href: "/collections/shawls" }] },
+      { id: "f1", type: "featured", visible: true, title: "New", showViewAll: true, limit: 4 },
+      { id: "f2", type: "featured", visible: true, title: "Sale", showViewAll: false, limit: 3 },
     ]);
     expect(hero).toMatchObject({ headline: "Old", image: null, height: "md", secondaryLabel: "" });
     expect(reviews).toMatchObject({ reviews: [{ name: "Hira", city: "Lahore", text: "Great", rating: 5 }], spacing: "md" });
     expect(header).toMatchObject({ links: [{ label: "Shawls", href: "/collections/shawls" }], sticky: true, layout: "left" });
+    expect(featuredOn).toMatchObject({ cta: "view-all", showStock: false, showCod: false, columns: "4" });
+    expect(featuredOff).toMatchObject({ cta: "none", columns: "3" });
+    expect(featuredOn).not.toHaveProperty("showViewAll");
   });
 
   it("drops unknown types, bad ids, duplicates and second singletons", () => {

@@ -20,12 +20,16 @@ export function ProductGrid({
   locale,
   columns = "4",
   toolbar = true,
+  showStock = false,
+  showCod = false,
 }: {
   products: Product[];
   design: StoreDesign;
   locale: Locale;
   columns?: "2" | "3" | "4";
   toolbar?: boolean;
+  showStock?: boolean;
+  showCod?: boolean;
 }) {
   const tr = translator(locale);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -58,7 +62,7 @@ export function ProductGrid({
         <ul className={cx("mt-6 grid grid-cols-2 gap-x-4 gap-y-8 @3xl:gap-x-6", COLS[columns])}>
           {list.map((p) => (
             <li key={p.id}>
-              <ProductCard product={p} design={design} locale={locale} headingLevel="h2" />
+              <ProductCard product={p} design={design} locale={locale} headingLevel="h2" showStock={showStock} showCod={showCod} />
             </li>
           ))}
         </ul>
