@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <ThemeToggle className="login-theme" />
         <div className="login-form-slot">{children}</div>
         <div className="login-form-footer">
-          <span>© {new Date().getFullYear()} CrackAStore</span>
+          <span>© 2026 CrackAStore</span>
           <span>PK</span>
         </div>
       </div>

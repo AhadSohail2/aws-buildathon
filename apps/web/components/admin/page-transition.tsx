@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 type SweepVariant = "wipe" | "rise" | "bands" | "iris";
 const SWEEPS: SweepVariant[] = ["wipe", "rise", "bands", "iris"];
 
-const NAV = [
+const NAV: { href: string; label: string; exact?: boolean }[] = [
   { href: "/admin", label: "Today", exact: true },
   { href: "/admin/get-started", label: "Today" },
   { href: "/admin/orders", label: "Orders" },
@@ -15,7 +15,7 @@ const NAV = [
   { href: "/admin/whatsapp", label: "WhatsApp" },
   { href: "/admin/storefront", label: "Storefront" },
   { href: "/admin/settings", label: "Settings" },
-] as const;
+];
 
 /** Sidebar order, so moving down the nav sweeps forward and up sweeps back. */
 const ORDER = [

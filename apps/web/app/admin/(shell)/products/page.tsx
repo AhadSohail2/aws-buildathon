@@ -54,41 +54,37 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         </p>
       ) : null}
       <ProductsFilters key={productsHref(query)} query={query} counts={counts} collections={collections} />
-      {rows.length ? (
-        <ProductsTable rows={rows} collections={collections} tags={tags} />
-      ) : (
-        <Card>
-          {counts.all === 0 ? (
-            <EmptyState
-              title="Add your first product"
-              action={
-                <ButtonLink href="/admin/products/new" icon={<Plus aria-hidden />}>
-                  Add product
-                </ButtonLink>
-              }
-            >
-              Or import a spreadsheet from Shopify, Daraz or Excel.
-            </EmptyState>
-          ) : (
-            <EmptyState
-              title="No products here"
-              action={hasProductFilters(query) ? <ButtonLink href={productsHref({ view })} variant="secondary">Clear filters</ButtonLink> : undefined}
-            >
-              {hasProductFilters(query) ? "Nothing matches these filters." : `No products are “${viewLabel}”.`}
-            </EmptyState>
-          )}
-        </Card>
-      )}
-      {total > 0 ? (
+      <Card>
+        {rows.length ? (
+          <ProductsTable rows={rows} collections={collections} tags={tags} />
+        ) : counts.all === 0 ? (
+          <EmptyState
+            title="Add your first product"
+            action={
+              <ButtonLink href="/admin/products/new" icon={<Plus aria-hidden />}>
+                Add product
+              </ButtonLink>
+            }
+          >
+            Or import a spreadsheet from Shopify, Daraz or Excel.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="No products here"
+            action={hasProductFilters(query) ? <ButtonLink href={productsHref({ view })} variant="secondary">Clear filters</ButtonLink> : undefined}
+          >
+            {hasProductFilters(query) ? "Nothing matches these filters." : `No products are “${viewLabel}”.`}
+          </EmptyState>
+        )}
         <Pagination
-          className="mt-2"
+          className="mt-4"
           page={page}
           perPage={PRODUCTS_PER_PAGE}
           total={total}
           prevHref={page > 1 ? productsHref(query, { page: page - 1 }) : undefined}
           nextHref={page < pages ? productsHref(query, { page: page + 1 }) : undefined}
         />
-      ) : null}
+      </Card>
     </div>
   );
 }
