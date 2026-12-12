@@ -1,9 +1,11 @@
 "use server";
 
 import { withTenant } from "@crackastore/db";
+import { updateTag } from "next/cache";
 import { getAdminContext } from "../data/tenant";
+import { tags } from "../storefront/data";
 
-/** Where COD payouts land. Owners only; RLS scopes the row to the store. */
+/** Merchant bank account shown at checkout. Owners only; RLS scopes the row. */
 
 export interface PayoutState {
   errors?: Partial<Record<"bankName" | "accountTitle" | "iban" | "form", string>>;
@@ -44,5 +46,6 @@ export async function savePayoutAccount(_prev: PayoutState, form: FormData): Pro
       update: { bankName, accountTitle, ...(iban ? { iban } : {}) },
     }),
   );
+  updateTag(tags.store(tenant.id));
   return { saved: true };
 }

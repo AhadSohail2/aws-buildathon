@@ -4,7 +4,7 @@ import { Button, Field } from "@crackastore/ui";
 import { useActionState, useState } from "react";
 import { savePayoutAccount, type PayoutState } from "@/lib/admin/payment-actions";
 
-/** Payout bank account. The saved IBAN is never sent back to the browser in full. */
+/** Bank account shown at checkout. Admin screens keep the saved IBAN masked. */
 export function PayoutForm({
   values,
   canEdit,
@@ -56,11 +56,11 @@ export function PayoutForm({
             </span>
           ) : null}
           <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save payout account"}
+            {pending ? "Saving…" : "Save bank account"}
           </Button>
         </div>
       ) : (
-        <p className="text-sm text-mute">Only owners can change the payout account.</p>
+        <p className="text-sm text-mute">Only owners can change the bank account.</p>
       )}
     </form>
   );

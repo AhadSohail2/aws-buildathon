@@ -99,6 +99,15 @@ async function main() {
     },
   });
 
+  await db.paymentSettings.create({
+    data: {
+      tenantId: noor.id,
+      bankName: "Meezan Bank",
+      accountTitle: "Noor Textiles",
+      iban: "PK36SCBL0000001123456702",
+    },
+  });
+
   // --------------------------------------------------------- demo user
   const userId = "usr_demo";
   await db.user.create({

@@ -5,6 +5,9 @@ import { AccountMenu } from "@/components/admin/account-menu";
 import { AdminStoreSwitcher } from "@/components/admin/store-switcher";
 import { getAdminContext } from "@/lib/data/tenant";
 
+/** Session and dashboard counts are per-request; do not prerender the shell. */
+export const instant = false;
+
 /** The session read happens inside the boundary so the shell never blocks the route. */
 export default function AdminShellLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -38,7 +41,7 @@ async function Shell({ children }: { children: ReactNode }) {
     { href: "/admin/customers", label: "Customers", icon: "customers" },
     { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp" },
     { href: "/admin/storefront", label: "Storefront", icon: "storefront" },
-    { href: "/admin/settings/delivery", label: "Settings", icon: "settings", match: ["/admin/settings"] },
+    { href: "/admin/settings/store", label: "Settings", icon: "settings", match: ["/admin/settings"] },
   ];
 
   const sidebarProps = {

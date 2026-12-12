@@ -21,7 +21,7 @@ export default async function DeliverySettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Settings · Delivery" title="Cities and your domain" />
+      <PageHeader eyebrow="Settings · Delivery" title="Cities and domain" />
       <NavTabs label="Settings sections" tabs={SETTINGS_TABS} current="/admin/settings/delivery" />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_29rem]">

@@ -16,7 +16,23 @@ type Errors = Partial<Record<"phone" | "name" | "city" | "address", string>>;
 /** Pakistani mobile: 3XX XXXXXXX (10 digits after +92). */
 const PHONE = /^3\d{9}$/;
 
-export function CheckoutForm({ host, cart, cities, locale }: { host: string; locale: Locale; cart: StoreCart; cities: string[] }) {
+const formatIban = (iban: string) => iban.replace(/(.{4})/g, "$1 ").trim();
+
+export type CheckoutBank = { bankName: string; accountTitle: string; iban: string };
+
+export function CheckoutForm({
+  host,
+  cart,
+  cities,
+  locale,
+  bank,
+}: {
+  host: string;
+  locale: Locale;
+  cart: StoreCart;
+  cities: string[];
+  bank: CheckoutBank | null;
+}) {
   const tr = translator(locale);
   const [city, setCity] = useState("");
   const [clientErrors, setClientErrors] = useState<Errors>({});
@@ -95,6 +111,17 @@ export function CheckoutForm({ host, cart, cities, locale }: { host: string; loc
           <legend className="text-sm font-semibold">{tr("payment")}</legend>
           <div className="mt-2 flex flex-col gap-2.5">
             <RadioCard tone="store" name="payment" value="cod" defaultChecked title={tr("cashOnDelivery")} description={tr("payRiderShort")} />
+            {bank ? (
+              <div className="rounded-card border border-line bg-card p-4">
+                <p className="text-sm font-semibold">{tr("bankTransfer")}</p>
+                <p className="mt-1 text-xs opacity-75">{tr("bankTransferHint")}</p>
+                <dl className="mt-3 flex flex-col gap-2.5 text-sm">
+                  <BankRow label={tr("bankName")} value={bank.bankName} copyLabel={tr("copy")} copiedLabel={tr("copied")} />
+                  <BankRow label={tr("accountTitle")} value={bank.accountTitle} copyLabel={tr("copy")} copiedLabel={tr("copied")} />
+                  <BankRow label={tr("iban")} value={formatIban(bank.iban)} copyValue={bank.iban} mono copyLabel={tr("copy")} copiedLabel={tr("copied")} />
+                </dl>
+              </div>
+            ) : null}
             <RadioCard tone="store" name="payment" value="online" disabled title={tr("payOnline")} description={tr("payOnlineSoon")} />
           </div>
         </fieldset>
@@ -147,5 +174,48 @@ export function CheckoutForm({ host, cart, cities, locale }: { host: string; loc
         </div>
       </aside>
     </form>
+  );
+}
+
+function BankRow({
+  label,
+  value,
+  copyValue,
+  mono,
+  copyLabel,
+  copiedLabel,
+}: {
+  label: string;
+  value: string;
+  copyValue?: string;
+  mono?: boolean;
+  copyLabel: string;
+  copiedLabel: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <dt className="text-xs text-mute">{label}</dt>
+        <dd dir="ltr" className={mono ? "truncate font-mono text-sm" : "truncate font-medium"}>
+          {value}
+        </dd>
+      </div>
+      <button
+        type="button"
+        className="shrink-0 text-xs font-semibold text-green hover:underline"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(copyValue ?? value);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          } catch {
+            /* clipboard can fail on insecure origins */
+          }
+        }}
+      >
+        {copied ? copiedLabel : copyLabel}
+      </button>
+    </div>
   );
 }

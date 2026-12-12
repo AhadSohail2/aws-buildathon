@@ -54,6 +54,18 @@ export async function loadStore(host: string) {
   return { tenant, base: "" };
 }
 
+export type StoreBankAccount = { bankName: string; accountTitle: string; iban: string };
+
+/** Bank account the merchant publishes at checkout for COD transfers. */
+export async function getStoreBank(tenantId: string): Promise<StoreBankAccount | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(tags.store(tenantId));
+  const row = await withTenant(tenantId, (tx) => tx.paymentSettings.findFirst());
+  if (!row?.bankName?.trim() || !row.accountTitle?.trim() || !row.iban) return null;
+  return { bankName: row.bankName.trim(), accountTitle: row.accountTitle.trim(), iban: row.iban };
+}
+
 /**
  * What shoppers may see of a product. Cached results end up in page data
  * sent to the browser, so merchant-only fields (cost price, barcode, exact

@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CITIES } from "@/lib/data/cities";
 import { getCart } from "@/lib/storefront/cart";
-import { loadStore } from "@/lib/storefront/data";
+import { getStoreBank, loadStore } from "@/lib/storefront/data";
 import { CheckoutForm } from "./checkout-form";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -21,10 +21,10 @@ async function Checkout({ params }: { params: Promise<{ host: string }> }) {
   await connection();
   const { host } = await params;
   const { tenant } = await loadStore(host);
-  const cart = await getCart(tenant);
+  const [cart, bank] = await Promise.all([getCart(tenant), getStoreBank(tenant.id)]);
   return (
     <div className="max-lg:pb-40">
-      <CheckoutForm host={host} cart={cart} cities={[...CITIES]} locale={tenant.settings.language} />
+      <CheckoutForm host={host} cart={cart} cities={[...CITIES]} locale={tenant.settings.language} bank={bank} />
     </div>
   );
 }
