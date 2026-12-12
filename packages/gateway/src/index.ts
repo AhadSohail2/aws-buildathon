@@ -1,6 +1,7 @@
 export {
   EvolutionClient,
   createEvolutionClient,
+  normalizeMediaPayload,
   EVOLUTION_WEBHOOK_EVENTS,
   WEBHOOK_SECRET_HEADER,
   getEvolutionApiConfig,
@@ -14,6 +15,8 @@ export {
   type CreateInstanceInput,
   type CreateInstanceResult,
   type FindMessagesInput,
+  type SendMediaInput,
+  type SendMediaResult,
   type SendTextInput,
   type SendTextResult,
 } from "./evolution/index";
@@ -26,12 +29,19 @@ export {
 } from "./phone";
 
 export { getStoreInstance } from "./instance";
-export { sendTextMessage } from "./send";
+export { sendTextMessage, sendImageMessage, type SendImageMessageInput } from "./send";
 export { instanceNameForStore, mapEvolutionStateToStatus } from "./status";
 export {
   connectForQr,
+  countChatSessions,
   createOrGetInstance,
+  getChatSession,
+  listChatSessions,
   listRecentMessages,
   refreshConnection,
   updateAdminPhone,
+  type ChatSessionCounts,
+  type ChatSessionLastMessage,
+  type ChatSessionListItem,
+  type ChatSessionRoleFilter,
 } from "./admin";

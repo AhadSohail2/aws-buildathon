@@ -11,6 +11,8 @@ import {
   type CreateInstanceInput,
   type CreateInstanceResult,
   type FindMessagesInput,
+  type SendMediaInput,
+  type SendMediaResult,
   type SendTextInput,
   type SendTextResult,
 } from "./types";
@@ -126,18 +128,34 @@ export class EvolutionClient {
         text: input.text,
       },
     );
-    const key = asRecord(raw.key);
-    return {
-      key: key
-        ? {
-            remoteJid: optionalString(key.remoteJid) ?? undefined,
-            fromMe: typeof key.fromMe === "boolean" ? key.fromMe : undefined,
-            id: optionalString(key.id) ?? undefined,
-          }
-        : undefined,
-      message: raw.message,
-      raw,
+    return parseSendResult(raw);
+  }
+
+  /**
+   * Send an image / video / document / audio via Evolution.
+   * `media` may be a public URL or base64 (data: prefix is stripped).
+   */
+  async sendMedia(instanceName: string, input: SendMediaInput): Promise<SendMediaResult> {
+    const media = normalizeMediaPayload(input.media);
+    if (!media) {
+      throw new EvolutionApiError("Media URL or base64 is required", 400, null);
+    }
+
+    const body: Record<string, string> = {
+      number: input.number,
+      mediatype: input.mediatype,
+      media,
     };
+    if (input.mimetype?.trim()) body.mimetype = input.mimetype.trim();
+    if (input.fileName?.trim()) body.fileName = input.fileName.trim();
+    if (input.caption?.trim()) body.caption = input.caption.trim();
+
+    const raw = await this.request<Record<string, unknown>>(
+      "POST",
+      `/message/sendMedia/${encodeURIComponent(instanceName)}`,
+      body,
+    );
+    return parseSendResult(raw);
   }
 
   async findMessages(instanceName: string, input: FindMessagesInput): Promise<unknown> {
@@ -192,6 +210,30 @@ export class EvolutionClient {
 
 export function createEvolutionClient() {
   return new EvolutionClient();
+}
+
+function parseSendResult(raw: Record<string, unknown>): SendTextResult {
+  const key = asRecord(raw.key);
+  return {
+    key: key
+      ? {
+          remoteJid: optionalString(key.remoteJid) ?? undefined,
+          fromMe: typeof key.fromMe === "boolean" ? key.fromMe : undefined,
+          id: optionalString(key.id) ?? undefined,
+        }
+      : undefined,
+    message: raw.message,
+    raw,
+  };
+}
+
+/** Strip a data: URL prefix so Evolution receives raw base64. Leave https URLs alone. */
+export function normalizeMediaPayload(media: string): string {
+  const value = media.trim();
+  if (!value) return "";
+  const dataUrl = /^data:[^;]+;base64,([\s\S]+)$/i.exec(value);
+  if (dataUrl?.[1]) return dataUrl[1].replace(/\s+/g, "");
+  return value;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

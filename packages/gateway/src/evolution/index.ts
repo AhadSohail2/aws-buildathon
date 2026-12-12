@@ -1,4 +1,4 @@
-export { EvolutionClient, createEvolutionClient } from "./client";
+export { EvolutionClient, createEvolutionClient, normalizeMediaPayload } from "./client";
 export {
   EVOLUTION_WEBHOOK_EVENTS,
   WEBHOOK_SECRET_HEADER,
@@ -15,6 +15,8 @@ export {
   type CreateInstanceInput,
   type CreateInstanceResult,
   type FindMessagesInput,
+  type SendMediaInput,
+  type SendMediaResult,
   type SendTextInput,
   type SendTextResult,
 } from "./types";

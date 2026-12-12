@@ -51,6 +51,19 @@ export type SendTextResult = {
   raw: unknown;
 };
 
+/** Evolution POST /message/sendMedia/{instance} — image, video, document, or audio. */
+export type SendMediaInput = {
+  number: string;
+  mediatype: "image" | "document" | "video" | "audio";
+  /** Public HTTPS URL or base64 (with or without a data: URL prefix). */
+  media: string;
+  mimetype?: string;
+  fileName?: string;
+  caption?: string;
+};
+
+export type SendMediaResult = SendTextResult;
+
 export type FindMessagesInput = {
   remoteJid: string;
   page?: number;
