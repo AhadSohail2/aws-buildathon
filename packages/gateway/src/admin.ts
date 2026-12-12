@@ -176,6 +176,17 @@ export async function connectForQr(tenantId: string): Promise<WhatsAppInstance> 
   const client = createEvolutionClient();
   const config = getEvolutionConfig();
 
+  // Relinking while open: drop the current Linked Device session first.
+  if (instance.status === WhatsAppConnectionStatus.open) {
+    try {
+      await client.logout(instance.instanceName);
+    } catch (error) {
+      if (!(error instanceof EvolutionApiError && (error.status === 404 || error.status === 400))) {
+        throw error;
+      }
+    }
+  }
+
   await client.setWebhook(instance.instanceName, {
     url: config.webhookUrl,
     webhookSecret: config.webhookSecret,
@@ -192,6 +203,32 @@ export async function connectForQr(tenantId: string): Promise<WhatsAppInstance> 
           ? WhatsAppConnectionStatus.qr
           : WhatsAppConnectionStatus.connecting,
         qrCodeBase64,
+        connectedPhone: null,
+      },
+    }),
+  );
+}
+
+/** Log out the Linked Device session so the store can scan a new QR later. */
+export async function disconnectInstance(tenantId: string): Promise<WhatsAppInstance> {
+  const instance = await requireInstance(tenantId);
+  const client = createEvolutionClient();
+  try {
+    await client.logout(instance.instanceName);
+  } catch (error) {
+    // Already logged out is fine — still mark closed in our DB.
+    if (!(error instanceof EvolutionApiError && (error.status === 404 || error.status === 400))) {
+      throw error;
+    }
+  }
+
+  return withTenant(tenantId, (tx) =>
+    tx.whatsAppInstance.update({
+      where: { id: instance.id },
+      data: {
+        status: WhatsAppConnectionStatus.close,
+        qrCodeBase64: null,
+        connectedPhone: null,
       },
     }),
   );

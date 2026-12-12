@@ -99,6 +99,11 @@ export class EvolutionClient {
     };
   }
 
+  /** End the WhatsApp session (Linked Devices). Instance stays so a new QR can be issued. */
+  async logout(instanceName: string): Promise<unknown> {
+    return this.request("DELETE", `/instance/logout/${encodeURIComponent(instanceName)}`);
+  }
+
   async setWebhook(
     instanceName: string,
     input: {

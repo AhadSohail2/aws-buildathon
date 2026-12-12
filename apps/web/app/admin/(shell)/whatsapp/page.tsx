@@ -15,9 +15,9 @@ import { Info, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { getAdminContext } from "@/lib/data/tenant";
 import { formatShortDate, formatWhen } from "@/lib/format";
-import { CHATS_PER_PAGE, CHAT_VIEWS, parseWhatsAppQuery, whatsappHref } from "@/lib/whatsapp/query";
-import { ChatsFilters, ChatsTable, previewMessage, type ChatRow } from "./chats-table";
-import { AdminPhoneForm, ConnectForm, LiveConnection, QrActions } from "./whatsapp-client";
+import { CHATS_PER_PAGE, CHAT_VIEWS, parseWhatsAppQuery, previewMessage, whatsappHref } from "@/lib/whatsapp/query";
+import { ChatsFilters, ChatsTable, type ChatRow } from "./chats-table";
+import { AdminPhoneForm, ConnectForm, ConnectionToggle, LiveConnection, QrScanActions } from "./whatsapp-client";
 
 export const metadata: Metadata = { title: "WhatsApp" };
 
@@ -143,33 +143,8 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
             </div>
           </div>
 
-          <div className="flex flex-1 flex-col gap-4 p-6">
-            {connected && instance ? (
-              <>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                  <dt className="text-mute">Linked number</dt>
-                  <dd className="font-mono">{instance.connectedPhone ? `+${instance.connectedPhone.replace(/^\+/, "")}` : "—"}</dd>
-                  <dt className="text-mute">Last connected</dt>
-                  <dd>{instance.lastConnectedAt ? formatShortDate(instance.lastConnectedAt.toISOString()) : "—"}</dd>
-                </dl>
-                <p className="text-sm text-mute">No QR needed. Messages are flowing.</p>
-                {canManage ? <AdminPhoneForm current={instance.adminPhone ?? ""} /> : null}
-              </>
-            ) : showQr && instance ? (
-              <div className="flex flex-col items-center gap-4 text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a data URL from Evolution, not an optimisable asset */}
-                <img
-                  src={`data:image/png;base64,${instance.qrCodeBase64}`}
-                  alt="WhatsApp QR code"
-                  width={240}
-                  height={240}
-                  className="rounded-card bg-white p-2 ring-1 ring-line"
-                />
-                <p className="max-w-sm text-sm text-mute">Scan with WhatsApp → Linked Devices → Link a device. The code refreshes about once a minute.</p>
-                <LiveConnection active={waiting} />
-                {canManage ? <QrActions /> : null}
-              </div>
-            ) : !instance ? (
+          <div className="flex flex-1 flex-col gap-5 p-6">
+            {!instance ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-5 py-4 text-center">
                 <MessageCircle aria-hidden className="size-16 text-whatsapp/25" strokeWidth={1.25} />
                 <div className="max-w-sm">
@@ -185,28 +160,51 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
                 )}
               </div>
             ) : (
-              <div className="flex flex-1 flex-col items-center justify-center gap-5 py-4 text-center">
-                <MessageCircle aria-hidden className="size-16 text-whatsapp/25" strokeWidth={1.25} />
-                <div className="max-w-sm">
-                  <p className="font-semibold text-ink">Connect the store WhatsApp</p>
-                  <p className="mt-1 text-sm text-mute">
-                    Generate a QR code, then scan it from WhatsApp on the store phone.
-                  </p>
-                </div>
-                <LiveConnection active={waiting} />
-                {canManage ? (
-                  <div className="flex flex-col items-center gap-4">
-                    <QrActions showConnect />
-                    <AdminPhoneForm current={instance.adminPhone ?? ""} />
+              <>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                  <dt className="text-mute">Linked number</dt>
+                  <dd className="font-mono">{instance.connectedPhone ? `+${instance.connectedPhone.replace(/^\+/, "")}` : "—"}</dd>
+                  <dt className="text-mute">Last connected</dt>
+                  <dd>{instance.lastConnectedAt ? formatShortDate(instance.lastConnectedAt.toISOString()) : "—"}</dd>
+                </dl>
+
+                {showQr ? (
+                  <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a data URL from Evolution, not an optimisable asset */}
+                    <img
+                      src={`data:image/png;base64,${instance.qrCodeBase64}`}
+                      alt="WhatsApp QR code"
+                      width={220}
+                      height={220}
+                      className="rounded-card bg-white p-2 ring-1 ring-line"
+                    />
+                    <p className="max-w-sm text-sm text-mute">
+                      Scan with WhatsApp → Linked Devices → Link a device. The code refreshes about once a minute.
+                    </p>
+                    <LiveConnection active={waiting} />
+                    {canManage ? <QrScanActions /> : null}
                   </div>
                 ) : (
-                  <p className="text-sm text-mute">Ask a store owner to generate a QR code.</p>
+                  <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+                    <p className="max-w-sm text-sm text-mute">
+                      {connected
+                        ? "Messages are flowing on this number."
+                        : "Not linked right now. Use Connect to generate a QR code."}
+                    </p>
+                    {canManage ? <ConnectionToggle connected={connected} /> : null}
+                  </div>
                 )}
-              </div>
+              </>
             )}
           </div>
         </Card>
       </div>
+
+      {canManage && instance ? (
+        <Card className="flex flex-col gap-3">
+          <AdminPhoneForm current={instance.adminPhone ?? ""} />
+        </Card>
+      ) : null}
 
       <section className="flex flex-col gap-4">
         <div>

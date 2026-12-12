@@ -35,6 +35,7 @@ export {
   connectForQr,
   countChatSessions,
   createOrGetInstance,
+  disconnectInstance,
   getChatSession,
   listChatSessions,
   listRecentMessages,

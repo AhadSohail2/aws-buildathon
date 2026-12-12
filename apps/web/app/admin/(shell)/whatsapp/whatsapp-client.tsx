@@ -1,10 +1,17 @@
 "use client";
 
 import { Button, Field } from "@crackastore/ui";
-import { Link2, RefreshCw } from "lucide-react";
+import { Link2, RefreshCw, Unplug } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { checkConnection, connectWhatsApp, newQrCode, saveAdminPhone, type WhatsAppResult } from "@/lib/admin/whatsapp-actions";
+import {
+  checkConnection,
+  connectWhatsApp,
+  disconnectWhatsApp,
+  newQrCode,
+  saveAdminPhone,
+  type WhatsAppResult,
+} from "@/lib/admin/whatsapp-actions";
 
 function useAction() {
   const router = useRouter();
@@ -54,12 +61,13 @@ export function ConnectForm() {
   );
 }
 
+/** Admin number editor — sits below the connection divider. */
 export function AdminPhoneForm({ current }: { current: string }) {
   const { run, pending, message } = useAction();
   const [phone, setPhone] = useState(current);
   return (
     <form
-      className="flex flex-col gap-3 border-t border-line pt-4"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => saveAdminPhone(phone));
@@ -85,25 +93,47 @@ export function AdminPhoneForm({ current }: { current: string }) {
   );
 }
 
-export function QrActions({ showConnect }: { showConnect?: boolean } = {}) {
+/** Connect (green) or Disconnect (red) — centered, width fits the label. */
+export function ConnectionToggle({ connected }: { connected: boolean }) {
   const { run, pending, message } = useAction();
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {showConnect ? (
-          <Button variant="whatsapp" icon={<Link2 aria-hidden />} disabled={pending} onClick={() => run(newQrCode)}>
-            {pending ? "Generating…" : "Connect WhatsApp"}
-          </Button>
-        ) : (
-          <>
-            <Button size="sm" variant="secondary" icon={<RefreshCw aria-hidden />} disabled={pending} onClick={() => run(newQrCode)}>
-              New QR code
-            </Button>
-            <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(checkConnection)}>
-              I scanned it
-            </Button>
-          </>
-        )}
+    <div className="flex flex-col items-center gap-2">
+      {connected ? (
+        <Button
+          variant="danger"
+          icon={<Unplug aria-hidden />}
+          disabled={pending}
+          onClick={() => run(disconnectWhatsApp)}
+        >
+          {pending ? "Disconnecting…" : "Disconnect"}
+        </Button>
+      ) : (
+        <Button
+          variant="whatsapp"
+          icon={<Link2 aria-hidden />}
+          disabled={pending}
+          onClick={() => run(newQrCode)}
+        >
+          {pending ? "Connecting…" : "Connect WhatsApp"}
+        </Button>
+      )}
+      {message ? <div className="text-center">{message}</div> : null}
+    </div>
+  );
+}
+
+/** Small helpers while a QR is on screen (inside the connect card). */
+export function QrScanActions() {
+  const { run, pending, message } = useAction();
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button size="sm" variant="secondary" icon={<RefreshCw aria-hidden />} disabled={pending} onClick={() => run(newQrCode)}>
+          New QR code
+        </Button>
+        <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(checkConnection)}>
+          I scanned it
+        </Button>
       </div>
       {message}
     </div>

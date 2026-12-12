@@ -88,12 +88,3 @@ export function ChatsTable({ rows, query }: { rows: ChatRow[]; query: WhatsAppQu
     </div>
   );
 }
-
-function previewMessage(body: string | null | undefined, messageType: string): string {
-  const text = body?.trim();
-  if (text) return text.length > 80 ? `${text.slice(0, 77)}…` : text;
-  if (messageType && messageType !== "text") return `(${messageType})`;
-  return "—";
-}
-
-export { previewMessage };

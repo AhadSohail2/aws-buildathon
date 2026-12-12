@@ -2,6 +2,14 @@ import type { ChatSessionRoleFilter } from "@crackastore/gateway";
 
 export const CHATS_PER_PAGE = 25;
 
+/** Short last-message label for the chats table (safe for server or client). */
+export function previewMessage(body: string | null | undefined, messageType: string): string {
+  const text = body?.trim();
+  if (text) return text.length > 80 ? `${text.slice(0, 77)}…` : text;
+  if (messageType && messageType !== "text") return `(${messageType})`;
+  return "—";
+}
+
 export const CHAT_VIEWS: Array<{ id: ChatSessionRoleFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "customer", label: "Customers" },

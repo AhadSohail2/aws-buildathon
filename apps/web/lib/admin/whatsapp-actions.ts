@@ -1,6 +1,13 @@
 "use server";
 
-import { connectForQr, createOrGetInstance, EvolutionApiError, refreshConnection, updateAdminPhone } from "@crackastore/gateway";
+import {
+  connectForQr,
+  createOrGetInstance,
+  disconnectInstance,
+  EvolutionApiError,
+  refreshConnection,
+  updateAdminPhone,
+} from "@crackastore/gateway";
 import { revalidatePath } from "next/cache";
 import { getAdminContext } from "../data/tenant";
 
@@ -72,5 +79,13 @@ export async function saveAdminPhone(adminPhone: string): Promise<WhatsAppResult
   return run(async (tenantId) => {
     await updateAdminPhone(tenantId, phone);
     return "Admin phone saved.";
+  });
+}
+
+/** Log out the store WhatsApp from Linked Devices. */
+export async function disconnectWhatsApp(): Promise<WhatsAppResult> {
+  return run(async (tenantId) => {
+    await disconnectInstance(tenantId);
+    return "WhatsApp disconnected. Generate a QR code to link again.";
   });
 }
