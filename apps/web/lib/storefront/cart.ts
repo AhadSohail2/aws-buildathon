@@ -1,6 +1,7 @@
 import "server-only";
 
 import { withTenant, type Tx } from "@crackastore/db";
+import { deliveryFor as storeDeliveryFor } from "@crackastore/store";
 import { cookies } from "next/headers";
 import { fromJson } from "../data/json";
 import type { Cart, CartLine, ProductArt, ProductImage, ProductOption, Tenant } from "../data/types";
@@ -54,6 +55,5 @@ export async function getCart(tenant: Tenant): Promise<StoreCart> {
 
 /** Delivery fee after the free-delivery rule. */
 export function deliveryFor(subtotal: number, tenant: Pick<Tenant, "delivery">): number {
-  if (subtotal === 0) return 0;
-  return tenant.delivery.freeOver > 0 && subtotal >= tenant.delivery.freeOver ? 0 : tenant.delivery.fee;
+  return storeDeliveryFor(subtotal, tenant.delivery);
 }

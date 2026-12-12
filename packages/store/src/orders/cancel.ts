@@ -112,3 +112,92 @@ export async function cancelPendingOrder(
 ): Promise<CancelPendingResult> {
   return withTenant(tenantId, (tx) => cancelPendingOrderInTx(tx, input));
 }
+
+export type CancelOrderResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Cancel a pending or booked order and restock. In-transit parcels stay until
+ * they are marked returned.
+ */
+export async function cancelOrderInTx(
+  tx: Tx,
+  number: number,
+  reason?: string | null,
+): Promise<CancelOrderResult> {
+  const o = await tx.order.findFirst({ where: { number }, select: { status: true } });
+  if (!o) return { ok: false, error: "Order not found" };
+  if (o.status === "pending") {
+    const r = await cancelPendingOrderInTx(tx, {
+      number,
+      cancelledBy: "store",
+      note: reason ?? null,
+    });
+    return r.ok ? { ok: true } : r;
+  }
+  if (o.status !== "booked") {
+    return {
+      ok: false,
+      error: "The parcel is already in transit. Mark it returned once it comes back.",
+    };
+  }
+
+  const full = await tx.order.findFirst({ where: { number }, include: { lines: true } });
+  if (!full) return { ok: false, error: "Order not found" };
+  const note = [full.trackingNo ? `booking ${full.trackingNo} cancelled` : null, reason?.trim() || null]
+    .filter(Boolean)
+    .join("; ");
+
+  for (const line of full.lines) {
+    if (!line.productId) continue;
+    await adjustStock(tx, {
+      tenantId: full.tenantId,
+      productId: line.productId,
+      delta: line.qty,
+      reason: "cancelled",
+      orderNumber: full.number,
+      actor: "store",
+      note: reason ?? null,
+    });
+    await tx.product.updateMany({
+      where: { id: line.productId, sold30d: { gte: line.qty } },
+      data: { sold30d: { decrement: line.qty } },
+    });
+  }
+
+  await tx.order.update({
+    where: { id: full.id },
+    data: { status: "cancelled", packed: false, eta: null, confirmationStatus: "cancelled" },
+  });
+  await tx.shipmentEvent.deleteMany({
+    where: { orderId: full.id, status: { in: ["current", "upcoming"] } },
+  });
+  const position = await tx.shipmentEvent.count({ where: { orderId: full.id } });
+  await tx.shipmentEvent.create({
+    data: {
+      tenantId: full.tenantId,
+      orderId: full.id,
+      position,
+      title: "Cancelled by the store",
+      at: new Date(),
+      note: note || null,
+      status: "done",
+    },
+  });
+  await closeConfirmationForOrderTx(tx, {
+    orderId: full.id,
+    status: "cancelled",
+    note: "Store cancelled the order",
+  });
+  return { ok: true };
+}
+
+export async function cancelOrder(
+  tenantId: string,
+  number: number,
+  reason: string,
+): Promise<CancelOrderResult> {
+  const text = String(reason ?? "").trim();
+  if (!text) return { ok: false, error: "Give a reason for cancelling." };
+  if (!Number.isInteger(number) || number <= 0) return { ok: false, error: "Order not found" };
+  return withTenant(tenantId, (tx) => cancelOrderInTx(tx, number, text));
+}

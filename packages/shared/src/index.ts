@@ -13,7 +13,7 @@ export {
   enqueueOrderConfirmationReply,
 } from "./order-confirmation-queue";
 
-export type OrderSource = "whatsapp" | "website";
+export type OrderSource = "website" | "whatsapp" | "manual";
 
 export type OrderStatus =
   | "pending"

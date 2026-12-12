@@ -1,5 +1,16 @@
 import { withTenant, type AgentPendingAction, type Prisma } from "@crackastore/db";
-import { bookParcelsForStore, createProduct, packOrder } from "@crackastore/store";
+import {
+  adjustCatalogStock,
+  archiveCatalogProduct,
+  bookParcelsForStore,
+  cancelOrder,
+  createManualOrder,
+  createProduct,
+  packOrder,
+  unpackOrder,
+  updateCatalogProduct,
+  updateOrderDetails,
+} from "@crackastore/store";
 import type { StoreAgentContext } from "./context";
 import { auditedToolCall } from "./audit";
 
@@ -22,7 +33,18 @@ export function classifyConfirmation(message: string): ConfirmationIntent {
   return "other";
 }
 
-export type PendingToolName = "confirm_and_pack" | "book_parcels" | "send_whatsapp" | "add_product";
+export type PendingToolName =
+  | "confirm_and_pack"
+  | "book_parcels"
+  | "send_whatsapp"
+  | "add_product"
+  | "update_product"
+  | "archive_product"
+  | "update_stock"
+  | "create_order"
+  | "update_order_status"
+  | "update_order_details"
+  | "cancel_order";
 
 export async function getPendingAction(
   ctx: Pick<StoreAgentContext, "storeId" | "sessionId">,
@@ -98,7 +120,6 @@ export async function handlePendingOnInbound(
     if (intent === "confirm") {
       return { status: "expired", summary: pending.summary };
     }
-    // expired + non-confirm: treat like clearing stale state
     if (intent === "cancel") {
       return { status: "cancelled", summary: pending.summary };
     }
@@ -115,7 +136,6 @@ export async function handlePendingOnInbound(
     return { status: "none" };
   }
 
-  // confirm
   const args = pending.arguments as Record<string, unknown>;
   const result = await auditedToolCall(
     ctx,
@@ -159,6 +179,62 @@ async function executePending(
         stock: Number(args.stock),
         description: args.description == null ? undefined : String(args.description),
       });
+    }
+    case "update_product": {
+      return updateCatalogProduct(ctx.storeId, String(args.sku ?? ""), {
+        name: args.name !== undefined ? String(args.name) : undefined,
+        price: args.pricePaisa !== undefined ? Number(args.pricePaisa) : undefined,
+        description: args.description !== undefined ? String(args.description) : undefined,
+        lowStockAt: args.lowStockAt !== undefined ? Number(args.lowStockAt) : undefined,
+        status:
+          args.status === "active" || args.status === "draft"
+            ? (args.status as "active" | "draft")
+            : undefined,
+      });
+    }
+    case "archive_product": {
+      return archiveCatalogProduct(ctx.storeId, String(args.sku ?? ""));
+    }
+    case "update_stock": {
+      return adjustCatalogStock(ctx.storeId, {
+        sku: String(args.sku ?? ""),
+        mode: args.mode as "add" | "remove" | "set",
+        qty: Number(args.qty),
+        reason: args.reason as "received" | "correction" | "damaged" | "returned",
+        note: args.note ? String(args.note) : undefined,
+        actor: args.actor ? String(args.actor) : null,
+      });
+    }
+    case "create_order": {
+      return createManualOrder(ctx.storeId, {
+        phone: String(args.phone ?? ""),
+        name: String(args.name ?? ""),
+        city: String(args.city ?? ""),
+        address: String(args.address ?? ""),
+        notes: args.notes ? String(args.notes) : null,
+        source: args.source === "manual" ? "manual" : "whatsapp",
+        items: (args.items as Array<{ product: string; qty: number; variant?: string }>) ?? [],
+      });
+    }
+    case "update_order_status": {
+      const orderNumber = Number(args.orderNumber);
+      const to = String(args.to);
+      if (to === "packed") return packOrder(ctx.storeId, orderNumber);
+      if (to === "booked") return bookParcelsForStore(ctx.storeId, [orderNumber]);
+      if (to === "to_confirm") return unpackOrder(ctx.storeId, orderNumber);
+      throw new Error(`Unsupported status target: ${to}`);
+    }
+    case "update_order_details": {
+      return updateOrderDetails(ctx.storeId, Number(args.orderNumber), {
+        name: args.name !== undefined ? String(args.name) : undefined,
+        phone: args.phone !== undefined ? String(args.phone) : undefined,
+        address: args.address !== undefined ? String(args.address) : undefined,
+        city: args.city !== undefined ? String(args.city) : undefined,
+        notes: args.notes !== undefined ? String(args.notes) : undefined,
+      });
+    }
+    case "cancel_order": {
+      return cancelOrder(ctx.storeId, Number(args.orderNumber), String(args.reason ?? ""));
     }
     default: {
       const _exhaustive: never = toolName;

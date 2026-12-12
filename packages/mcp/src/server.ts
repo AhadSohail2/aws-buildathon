@@ -4,25 +4,46 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { StoreAgentContext } from "./context";
 import {
   addProductSchema,
+  archiveProductSchema,
   bookParcelsSchema,
+  cancelOrderSchema,
   checkStockSchema,
   confirmAndPackSchema,
+  createOrderSchema,
   getCustomerSchema,
   getDashboardSchema,
   getOrderSchema,
+  getOrdersByPhoneSchema,
   listLowStockSchema,
   listOrdersSchema,
   sendWhatsappSchema,
+  updateOrderDetailsSchema,
+  updateOrderStatusSchema,
+  updateProductSchema,
+  updateStockSchema,
 } from "./tools/schemas";
 import {
   runCheckStock,
   runGetCustomer,
   runGetDashboard,
   runGetOrder,
+  runGetOrdersByPhone,
   runListLowStock,
   runListOrders,
 } from "./tools/reads";
-import { runAddProduct, runBookParcels, runConfirmAndPack, runSendWhatsapp } from "./tools/writes";
+import {
+  runAddProduct,
+  runArchiveProduct,
+  runBookParcels,
+  runCancelOrder,
+  runConfirmAndPack,
+  runCreateOrder,
+  runSendWhatsapp,
+  runUpdateOrderDetails,
+  runUpdateOrderStatus,
+  runUpdateProduct,
+  runUpdateStock,
+} from "./tools/writes";
 
 function jsonToolResult(data: unknown) {
   return {
@@ -67,7 +88,7 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     "list_orders",
     {
       description:
-        "List orders filtered by merchant stage, phone, order number, or free-text query. Money is PKR.",
+        "List orders filtered by merchant stage, phone, order number, or free-text query. Money is PKR. Prefer get_orders_by_phone for a customer phone.",
       inputSchema: listOrdersSchema,
     },
     async (args) => {
@@ -88,6 +109,21 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     async (args) => {
       try {
         return jsonToolResult(await runGetOrder(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_orders_by_phone",
+    {
+      description: "Recent orders for a customer phone (newest first). Use during confirmation flows.",
+      inputSchema: getOrdersByPhoneSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runGetOrdersByPhone(ctx, args));
       } catch (e) {
         return jsonToolError(e);
       }
@@ -142,8 +178,7 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
   server.registerTool(
     "confirm_and_pack",
     {
-      description:
-        "Propose packing a pending order. Does not pack until the admin replies YES in chat.",
+      description: "Propose packing a pending order. Does not pack until the admin replies YES in chat.",
       inputSchema: confirmAndPackSchema,
     },
     async (args) => {
@@ -203,12 +238,121 @@ export function createAdminMcpServer(ctx: StoreAgentContext): McpServer {
     },
   );
 
+  server.registerTool(
+    "update_product",
+    {
+      description: "Propose updating a product by SKU (name, price, description, low stock, status). Requires YES.",
+      inputSchema: updateProductSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runUpdateProduct(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "archive_product",
+    {
+      description:
+        "Propose hiding a product (draft). Stock kept. Requires YES. Already-draft returns without confirmation.",
+      inputSchema: archiveProductSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runArchiveProduct(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "update_stock",
+    {
+      description: "Propose a stock add/remove/set by SKU with reason. Requires YES.",
+      inputSchema: updateStockSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runUpdateStock(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "create_order",
+    {
+      description:
+        "Propose creating a COD order (phone + items; also needs name, city, address). Requires YES. Source whatsapp or manual.",
+      inputSchema: createOrderSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runCreateOrder(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "update_order_status",
+    {
+      description:
+        "Propose packed, booked, or back to_confirm only. Not courier stages. Cancel via cancel_order. Requires YES.",
+      inputSchema: updateOrderStatusSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runUpdateOrderStatus(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "update_order_details",
+    {
+      description: "Propose updating name/phone/address/city/notes on a pending order. Requires YES.",
+      inputSchema: updateOrderDetailsSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runUpdateOrderDetails(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "cancel_order",
+    {
+      description:
+        "Propose cancelling an order with a reason. YES cancels; NO keeps it. Stock goes back on the shelf.",
+      inputSchema: cancelOrderSchema,
+    },
+    async (args) => {
+      try {
+        return jsonToolResult(await runCancelOrder(ctx, args));
+      } catch (e) {
+        return jsonToolError(e);
+      }
+    },
+  );
+
   return server;
 }
 
 /**
  * Connect an in-memory MCP client to a freshly built admin server.
- * Useful for tests and for runAdminTurn (todo 5).
+ * Useful for tests and for runAdminTurn.
  */
 export async function connectAdminMcpClient(ctx: StoreAgentContext): Promise<{
   server: McpServer;

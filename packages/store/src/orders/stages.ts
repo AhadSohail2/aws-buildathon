@@ -1,5 +1,4 @@
-import type { Order } from "../types";
-import type { OrderStage } from "../types";
+import type { Order, OrderStage } from "../types";
 
 /** Which stages each orders-list tab shows. */
 export const VIEW_STAGES: Record<
@@ -17,6 +16,28 @@ export const VIEW_STAGES: Record<
   cancelled: ["cancelled"],
 };
 
+/**
+ * Allowed moves. Before booking the store drives the order.
+ */
+export const NEXT_STAGES: Record<OrderStage, OrderStage[]> = {
+  to_confirm: ["confirmed", "no_reply", "packed", "cancelled"],
+  confirmed: ["packed", "to_confirm", "cancelled"],
+  no_reply: ["confirmed", "packed", "to_confirm", "cancelled"],
+  packed: ["booked", "to_confirm", "cancelled"],
+  booked: ["picked_up", "in_transit", "out_for_delivery", "delivered", "attempt_failed", "returned", "cancelled"],
+  picked_up: ["in_transit", "out_for_delivery", "delivered", "attempt_failed", "returned"],
+  in_transit: ["out_for_delivery", "delivered", "attempt_failed", "returned"],
+  out_for_delivery: ["delivered", "attempt_failed", "returned"],
+  attempt_failed: ["out_for_delivery", "delivered", "returned"],
+  delivered: ["returned"],
+  returned: [],
+  cancelled: [],
+};
+
+/** Merchant status moves the WhatsApp admin agent may propose. */
+export const AGENT_STATUS_TARGETS = ["packed", "booked", "to_confirm"] as const;
+export type AgentStatusTarget = (typeof AGENT_STATUS_TARGETS)[number];
+
 export type StageInput = Pick<Order, "status" | "packed" | "confirmationStatus">;
 
 /**
@@ -31,4 +52,8 @@ export function stageOf(o: StageInput): OrderStage {
     return "to_confirm";
   }
   return o.status;
+}
+
+export function canMove(from: OrderStage, to: OrderStage): boolean {
+  return NEXT_STAGES[from].includes(to);
 }

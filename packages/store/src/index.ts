@@ -1,15 +1,40 @@
 export { normalisePkMobile, toWhatsAppDigits, phonesEqual } from "./phone";
 export { startOfToday, iso } from "./time";
 export { fromJson, toJson } from "./json";
-export { CITIES } from "./cities";
+export { CITIES, matchCity, suggestCity } from "./cities";
 export { stockState } from "./stock";
-export { adjustStock } from "./inventory";
-export { stageOf, VIEW_STAGES } from "./orders/stages";
+export { adjustStock, changeStock } from "./inventory";
+export { deliveryFor } from "./delivery";
+export { PLANS, planFor, productLimitError, type Plan } from "./plans";
+export {
+  MANUAL_STOCK_REASONS,
+  createCatalogProduct,
+  updateCatalogProduct,
+  archiveCatalogProduct,
+  setCatalogProductStatus,
+  adjustCatalogStock,
+  slugifyProductName,
+  deriveSkuFromName,
+  type ManualStockReason,
+  type CatalogWriteResult,
+  type ArchiveCatalogResult,
+  type AdjustStockResult,
+  type CreateCatalogResult,
+  type UpdateCatalogResult,
+} from "./catalog";
+export {
+  stageOf,
+  VIEW_STAGES,
+  NEXT_STAGES,
+  AGENT_STATUS_TARGETS,
+  canMove,
+  type AgentStatusTarget,
+} from "./orders/stages";
 export { stageWhere, viewWhere, rangeStart, searchWhere, orderWhere } from "./orders/filter";
 export { findOrders, toOrder, orderTotal, type DbOrder } from "./orders/mappers";
 export { packOrder } from "./orders/pack";
 export { bookParcelsForStore } from "./orders/book";
-export { cancelPendingOrder, cancelPendingOrderInTx } from "./orders/cancel";
+export { cancelPendingOrder, cancelPendingOrderInTx, cancelOrder, cancelOrderInTx } from "./orders/cancel";
 export {
   createOrderConfirmation,
   createOrderConfirmationInTx,
@@ -54,6 +79,23 @@ export {
   canPackParcel,
 } from "./orders/confirmation";
 export {
+  createOrderInTx,
+  createManualOrder,
+  CreateOrderError,
+  type CreateOrderLineInput,
+  type CreateOrderInTxInput,
+  type CreateOrderResult,
+  type CreateManualOrderInput,
+  type CreateManualOrderResult,
+  type ManualOrderItemInput,
+} from "./orders/create";
+export { unpackOrder, type UnpackOrderResult } from "./orders/unpack";
+export {
+  updateOrderDetails,
+  type UpdateOrderDetailsPatch,
+  type UpdateOrderDetailsResult,
+} from "./orders/update-details";
+export {
   listOrders,
   listOrdersTx,
   getOrderByNumber,
@@ -91,5 +133,5 @@ export type {
   BookResult,
   PackResult,
 } from "./types";
-export type { CancelPendingResult, CancelledBy } from "./orders/cancel";
+export type { CancelPendingResult, CancelledBy, CancelOrderResult } from "./orders/cancel";
 export type { ConfirmationResult } from "./orders/confirmation";

@@ -62,6 +62,7 @@ enum ParcelStatus {
 enum OrderSource {
   website
   whatsapp
+  manual
 }
 
 /// Customer WhatsApp confirmation progress (mirrored on Order for list filters).
