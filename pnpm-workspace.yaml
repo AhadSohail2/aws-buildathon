@@ -9,7 +9,7 @@ allowBuilds:
   prisma: true
   "@prisma/engines": true
   "@prisma/client": true
-  '@depot/cli': set this to true or false
+  '@depot/cli': false
 
 minimumReleaseAgeExclude:
   - "@trigger.dev/build@4.9.7"
