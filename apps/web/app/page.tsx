@@ -10,6 +10,7 @@ import { ArrowRight, Check, ChevronDown, Palette, ShieldCheck } from "lucide-rea
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/admin/theme-toggle";
 import { appUrl } from "@/lib/config";
 import { PLANS } from "@/lib/plans";
 import { notoNastaliq } from "./fonts-urdu";
@@ -43,7 +44,7 @@ const FAQ = [
   },
   {
     q: "Can I run the store from WhatsApp?",
-    a: "Yes. Message the admin bot to check orders, pack, book parcels, and look up customers, in Urdu, Roman Urdu, or English.",
+    a: "Yes. The admin bot checks orders, packs, books parcels, and looks up customers, in Urdu, Roman Urdu, or English. Buyers also get an automatic WhatsApp confirmation when they order.",
   },
   {
     q: "Can I use my own domain?",
@@ -51,7 +52,7 @@ const FAQ = [
   },
 ];
 
-const INDEX = ["Cash on delivery", "Urdu storefronts", "4×6 labels", "Dispatch", "Your own domain", "WhatsApp"];
+const INDEX = ["Store builder", "WhatsApp bot", "Automated confirmation", "Cash on delivery", "Urdu storefronts", "Your own domain"];
 
 function Feature({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
@@ -72,16 +73,18 @@ export default function Home() {
 
       <header className="landing-header">
         <Link href="/" aria-label="CrackAStore home">
-          <Logo onDark />
+          <Logo />
         </Link>
-        <nav aria-label="Main" className="landing-nav ms-auto hidden items-center gap-6 md:flex">
+        <nav aria-label="Main" className="landing-nav ms-auto hidden items-center gap-6 lg:flex">
+          <a href="#product">Product</a>
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href="#contact">Contact</a>
         </nav>
-        <div className="ms-auto flex items-center gap-2 md:ms-0">
+        <div className="ms-auto flex items-center gap-2 lg:ms-0">
+          <ThemeToggle />
           <Link href={appUrl("/login")} className="landing-btn ghost hidden sm:inline-flex">
             Sign in
           </Link>
@@ -129,7 +132,32 @@ export default function Home() {
           ))}
         </div>
 
-        <section id="features" className="landing-section">
+        <section id="product" className="landing-section">
+          <div className="landing-wrap">
+            <Reveal>
+              <p className="landing-kicker">The product</p>
+              <h2>Build the store. Run it from WhatsApp.</h2>
+              <p className="intro">
+                CrackAStore is the store builder, the admin bot, and the message that confirms the order. One shop, not three tools.
+              </p>
+            </Reveal>
+            <ol className="steps">
+              {[
+                ["01", "Store builder", "Choose sections, rewrite the words, and set the colours with a live preview. Publish in Urdu or English, on yourname.crackastore.com or your own domain."],
+                ["02", "WhatsApp bot", "Message the admin bot for today’s orders, packing, parcel booking, and a customer lookup. It answers in Urdu, Roman Urdu, or English."],
+                ["03", "Automated confirmation", "A new order sends the buyer a WhatsApp confirmation on its own. Their reply lands back on the order, so you are not chasing screenshots."],
+              ].map(([n, title, body], i) => (
+                <Reveal as="li" key={n} delay={i * 90}>
+                  <span>{n}</span>
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="features" className="landing-section border-t border-line">
           <div className="landing-wrap">
             <Reveal>
               <p className="landing-kicker">Everything after the order</p>
@@ -210,7 +238,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="how" className="landing-section border-t border-[oklch(0.95_0.01_220/8%)]">
+        <section id="how" className="landing-section border-t border-line">
           <div className="landing-wrap">
             <Reveal>
               <p className="landing-kicker">How it works</p>
@@ -240,7 +268,7 @@ export default function Home() {
               ["No card data", "COD by default. When you add online payments, they run on your gateway’s hosted checkout."],
             ].map(([title, body]) => (
               <li key={title} className="flex gap-3">
-                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-[oklch(0.78_0.08_195)]" />
+                <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
                 <div>
                   <p className="font-medium">{title}</p>
                   <p className="mt-1 text-sm text-[color:var(--mute)]">{body}</p>
@@ -250,7 +278,7 @@ export default function Home() {
           </ul>
         </section>
 
-        <section id="pricing" className="landing-section border-t border-[oklch(0.95_0.01_220/8%)]">
+        <section id="pricing" className="landing-section border-t border-line">
           <div className="landing-wrap">
             <Reveal>
               <p className="landing-kicker">Pricing</p>
@@ -264,19 +292,20 @@ export default function Home() {
                     <article className={cx("price", featured && "featured")}>
                       <div className="flex items-baseline justify-between gap-3">
                         <h3 className="font-medium">{p.name.replace(" plan", "")}</h3>
-                        {featured ? <span className="text-xs tracking-wide text-[oklch(0.78_0.08_195)] uppercase">Most stores</span> : null}
+                        {featured ? <span className="text-xs tracking-[0.12em] text-brand uppercase">Most stores</span> : null}
                       </div>
                       <p className="amount">
                         {p.price ? <Money amount={p.price} variant="inherit" /> : "Free"}
-                        {p.price ? <span className="ms-1 font-sans text-base text-[color:var(--mute)]">/ month</span> : null}
+                        <span className="per">{p.price ? "per month" : "to open your store"}</span>
                       </p>
+                      <p className="includes">Store builder · WhatsApp bot · Automated confirmation</p>
                       <ul>
                         {[
                           `${p.ordersPerMonth.toLocaleString("en-US")} orders a month`,
                           `${p.products.toLocaleString("en-US")} products`,
                           `${p.stores} store${p.stores === 1 ? "" : "s"}`,
                           "COD dispatch and labels",
-                          "WhatsApp admin",
+                          "WhatsApp bot and order confirmation",
                         ].map((f) => (
                           <li key={f} className="flex items-center gap-2">
                             <Check aria-hidden className="size-3.5 shrink-0" />
@@ -295,7 +324,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="faq" className="landing-section border-t border-[oklch(0.95_0.01_220/8%)]">
+        <section id="faq" className="landing-section border-t border-line">
           <div className="landing-wrap split">
             <div className="faq">
               <Reveal>
@@ -334,16 +363,16 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="landing-foot border-t border-[oklch(0.95_0.01_220/8%)] px-6 py-8">
+      <footer className="landing-foot border-t border-line px-6 py-8">
         <div className="landing-wrap flex flex-wrap items-center justify-between gap-4 text-sm text-[color:var(--mute)]">
-          <Logo onDark />
+          <Logo />
           <p>The store builder for Pakistan · Cash on delivery</p>
           <nav aria-label="Footer" className="flex gap-4">
-            <a href="#pricing" className="hover:text-white">Pricing</a>
-            <a href="#faq" className="hover:text-white">FAQ</a>
-            <a href="#contact" className="hover:text-white">Contact</a>
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
+            <a href="#pricing" className="hover:text-ink">Pricing</a>
+            <a href="#faq" className="hover:text-ink">FAQ</a>
+            <a href="#contact" className="hover:text-ink">Contact</a>
+            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink">Terms</Link>
           </nav>
         </div>
       </footer>
