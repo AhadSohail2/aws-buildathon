@@ -34,6 +34,24 @@ export async function getOrderByNumberTx(tx: Tx, number: number): Promise<Order 
     returned: count("returned"),
     refused: count("attempt_failed"),
   };
+
+  if (order.confirmation) {
+    const events = await tx.orderConfirmationEvent.findMany({
+      where: { confirmationId: order.confirmation.id },
+      orderBy: { createdAt: "asc" },
+    });
+    order.confirmation = {
+      ...order.confirmation,
+      events: events.map((e) => ({
+        id: e.id,
+        type: e.type,
+        intent: e.intent ?? undefined,
+        note: e.note ?? undefined,
+        createdAt: e.createdAt.toISOString(),
+      })),
+    };
+  }
+
   return order;
 }
 

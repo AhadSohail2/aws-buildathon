@@ -10,7 +10,15 @@ describe("order filters", () => {
 
   it("maps tabs to stages", () => {
     expect(viewWhere("ready")).toEqual({ OR: [{ status: "pending", packed: true }] });
-    expect(viewWhere("to_confirm")).toEqual({ OR: [{ status: "pending", packed: false }] });
+    expect(viewWhere("to_confirm")).toEqual({
+      OR: [{ status: "pending", packed: false, confirmationStatus: { notIn: ["confirmed", "no_reply"] } }],
+    });
+    expect(viewWhere("confirmed")).toEqual({
+      OR: [{ status: "pending", packed: false, confirmationStatus: "confirmed" }],
+    });
+    expect(viewWhere("no_reply")).toEqual({
+      OR: [{ status: "pending", packed: false, confirmationStatus: "no_reply" }],
+    });
     expect(viewWhere("shipping")).toEqual({
       OR: [
         { status: "booked" },

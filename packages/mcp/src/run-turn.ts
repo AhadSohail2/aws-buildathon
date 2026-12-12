@@ -6,11 +6,9 @@ import type { StoreAgentContext } from "./context";
 import { handlePendingOnInbound, type CommitPendingResult } from "./confirm";
 import { loadSessionMessages } from "./history";
 import { createAdminModel } from "./model";
+import { fallbackReply, replyLanguage } from "./language";
 import { buildAdminSystemPrompt } from "./prompt";
 import { createAdminMcpServer } from "./server";
-
-const FALLBACK_REPLY =
-  "Maaf kijiye — abhi jawab nahi de saka. Thori der baad dobara try karein. / Sorry, I couldn’t do that just now. Please try again shortly.";
 
 export type RunAdminTurnInput = {
   storeId: string;
@@ -95,10 +93,11 @@ export async function runAdminTurn(input: RunAdminTurnInput): Promise<RunAdminTu
 
   const server = createAdminMcpServer(ctx);
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  // Server must connect before the client, or InMemoryTransport / tools() can hang.
+  await server.connect(serverTransport);
   const mcpClient = await createMCPClient({ transport: clientTransport });
 
   try {
-    await server.connect(serverTransport);
     const tools = await mcpClient.tools();
     const history = await loadSessionMessages(input.storeId, input.sessionId);
     const messages = buildModelMessages(history, pending);
@@ -111,7 +110,7 @@ export async function runAdminTurn(input: RunAdminTurnInput): Promise<RunAdminTu
       stopWhen: stepCountIs(5),
     });
 
-    const text = (result.text ?? "").trim() || fallbackForPending(pending);
+    const text = (result.text ?? "").trim() || fallbackForPending(pending, input.messageText);
     await input.replyToAdmin(text);
     await upsertTurn(input, AgentTurnStatus.replied);
     return { status: "replied", text, pending };
@@ -126,7 +125,7 @@ export async function runAdminTurn(input: RunAdminTurnInput): Promise<RunAdminTu
       }),
     );
     try {
-      await input.replyToAdmin(FALLBACK_REPLY);
+      await input.replyToAdmin(fallbackReply(input.messageText));
       await upsertTurn(input, AgentTurnStatus.failed, message);
     } catch (replyError) {
       const replyMsg = replyError instanceof Error ? replyError.message : String(replyError);
@@ -157,7 +156,9 @@ function buildModelMessages(
       role: "user",
       content:
         `[System] The merchant confirmed. Action "${pending.toolName}" already ran. ` +
-        `Result: ${JSON.stringify(pending.result)}. Summarize briefly. Do not call that write tool again.`,
+        `Result: ${JSON.stringify(pending.result)}. Summarize briefly in the merchant's language. ` +
+        `If the result includes a sku, tell them that SKU. If ok is false, explain the error and do not say it was saved. ` +
+        `Do not call that write tool again.`,
     });
   } else if (pending.status === "cancelled") {
     messages.push({
@@ -175,22 +176,25 @@ function buildModelMessages(
   return messages;
 }
 
-function fallbackForPending(pending: CommitPendingResult): string {
+function fallbackForPending(pending: CommitPendingResult, message: string): string {
+  const urdu = replyLanguage(message) === "ur";
   if (pending.status === "committed") {
-    return "Done — action completed.";
+    return urdu ? "Ho gaya." : "Done. The action is complete.";
   }
   if (pending.status === "cancelled") {
-    return "Theek hai — cancelled.";
+    return urdu ? "Theek hai. Yeh cancel ho gaya." : "Understood. That action was cancelled.";
   }
   if (pending.status === "expired") {
-    return "Confirmation expired. Please ask again.";
+    return urdu
+      ? "Confirmation ki muddat khatam ho gayi. Dobara likh dein."
+      : "That confirmation has expired. Please ask again.";
   }
-  return FALLBACK_REPLY;
+  return fallbackReply(message);
 }
 
 async function failAndReply(input: RunAdminTurnInput, error: string): Promise<void> {
   try {
-    await input.replyToAdmin(FALLBACK_REPLY);
+    await input.replyToAdmin(fallbackReply(input.messageText));
   } catch {
     // ignore secondary failure
   }

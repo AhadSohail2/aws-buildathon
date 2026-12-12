@@ -15,7 +15,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@crackastore/db": "workspace:*"
+    "@crackastore/db": "workspace:*",
+    "resend": "6.41.0"
   },
   "devDependencies": {
     "@eslint/js": "^9",

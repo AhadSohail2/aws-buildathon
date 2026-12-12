@@ -1,6 +1,7 @@
 "use server";
 
 import { withTenant, type Tx } from "@crackastore/db";
+import { cancelPendingOrderInTx } from "@crackastore/store";
 import { updateTag } from "next/cache";
 import { changeStock } from "../catalog/inventory";
 import { getAdminContext } from "../data/tenant";
@@ -31,34 +32,75 @@ async function tenantTx<T>(fn: (tx: Tx, tenantId: string) => Promise<T>) {
   return withTenant(tenant.id, (tx) => fn(tx, tenant.id));
 }
 
-const stageOfRow = (o: { status: string; packed: boolean }): OrderStage =>
-  o.status === "pending" ? (o.packed ? "packed" : "to_confirm") : (o.status as OrderStage);
+const stageOfRow = (o: {
+  status: string;
+  packed: boolean;
+  confirmationStatus?: string;
+}): OrderStage => {
+  if (o.status === "pending") {
+    if (o.packed) return "packed";
+    if (o.confirmationStatus === "confirmed") return "confirmed";
+    if (o.confirmationStatus === "no_reply") return "no_reply";
+    return "to_confirm";
+  }
+  return o.status as OrderStage;
+};
 
 const cleanNumbers = (numbers: number[]) => [...new Set(numbers.filter((n) => Number.isInteger(n) && n > 0))].slice(0, MAX_BULK);
 
 // ------------------------------------------------------------ status
 
 /**
- * Cancel an order: before pickup it's local. Stock goes back either way.
+ * Cancel an order: pending uses the shared store cancel (restock + confirmation
+ * close). Booked parcels cancel locally before pickup. Stock goes back either way.
  */
 async function cancelInTx(tx: Tx, number: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const o = await tx.order.findFirst({ where: { number }, include: { lines: true } });
   if (!o) return { ok: false, error: "Order not found" };
-  if (o.status !== "pending" && o.status !== "booked") {
+  if (o.status === "pending") {
+    const r = await cancelPendingOrderInTx(tx, { number, cancelledBy: "store" });
+    return r.ok ? { ok: true } : r;
+  }
+  if (o.status !== "booked") {
     return { ok: false, error: "The parcel is already in transit. Mark it returned once it comes back." };
   }
-  const note = o.status === "booked" && o.trackingNo ? `booking ${o.trackingNo} cancelled` : null;
+  const note = o.trackingNo ? `booking ${o.trackingNo} cancelled` : null;
   for (const l of o.lines) {
     if (!l.productId) continue;
     await changeStock(tx, { tenantId: o.tenantId, productId: l.productId, delta: l.qty, reason: "cancelled", orderNumber: o.number });
     await tx.product.updateMany({ where: { id: l.productId, sold30d: { gte: l.qty } }, data: { sold30d: { decrement: l.qty } } });
   }
-  await tx.order.update({ where: { id: o.id }, data: { status: "cancelled", packed: false, eta: null } });
+  await tx.order.update({
+    where: { id: o.id },
+    data: { status: "cancelled", packed: false, eta: null, confirmationStatus: "cancelled" },
+  });
   await tx.shipmentEvent.deleteMany({ where: { orderId: o.id, status: { in: ["current", "upcoming"] } } });
   const position = await tx.shipmentEvent.count({ where: { orderId: o.id } });
   await tx.shipmentEvent.create({
     data: { tenantId: o.tenantId, orderId: o.id, position, title: "Cancelled by the store", at: new Date(), note, status: "done" },
   });
+  const confirmation = await tx.orderConfirmation.findUnique({ where: { orderId: o.id } });
+  if (confirmation && confirmation.status !== "cancelled") {
+    await tx.orderConfirmation.update({
+      where: { id: confirmation.id },
+      data: {
+        status: "cancelled",
+        needsAttention: false,
+        remindAt: null,
+        noReplyAt: null,
+        closedAt: new Date(),
+      },
+    });
+    await tx.orderConfirmationEvent.create({
+      data: {
+        tenantId: o.tenantId,
+        confirmationId: confirmation.id,
+        type: "status_changed",
+        note: "Store cancelled the order",
+        meta: { from: confirmation.status, to: "cancelled" },
+      },
+    });
+  }
   return { ok: true };
 }
 
@@ -85,7 +127,9 @@ async function setParcelStageInTx(tx: Tx, tenantId: string, orderId: string, to:
 export async function changeOrderStatus(number: number, to: OrderStage): Promise<ActionResult> {
   if (!Number.isInteger(number) || !isOrderStage(to)) return { ok: false, error: "Unknown status" };
 
-  const current = await tenantTx((tx) => tx.order.findFirst({ where: { number }, select: { status: true, packed: true } }));
+  const current = await tenantTx((tx) =>
+    tx.order.findFirst({ where: { number }, select: { status: true, packed: true, confirmationStatus: true } }),
+  );
   if (!current) return { ok: false, error: "Order not found" };
   const from = stageOfRow(current);
   if (!canMove(from, to)) return { ok: false, error: `Can’t go from “${STAGE_META[from].label}” to “${STAGE_META[to].label}”.` };
@@ -111,10 +155,29 @@ export async function changeOrderStatus(number: number, to: OrderStage): Promise
   if (to === "to_confirm") {
     await tenantTx(async (tx) => {
       const o = await tx.order.findFirstOrThrow({ where: { number } });
-      await tx.order.update({ where: { id: o.id }, data: { packed: false } });
+      await tx.order.update({
+        where: { id: o.id },
+        data: { packed: false, confirmationStatus: "none" },
+      });
       await tx.shipmentEvent.updateMany({ where: { orderId: o.id, title: { startsWith: "Packed" } }, data: { status: "current", at: null } });
     });
     return { ok: true, message: "Moved back to “To confirm”." };
+  }
+  if (to === "confirmed" || to === "no_reply") {
+    const r = await tenantTx(async (tx) => {
+      const o = await tx.order.findFirst({ where: { number } });
+      if (!o) return { ok: false as const, error: "Order not found" };
+      if (o.status !== "pending" || o.packed) {
+        return { ok: false as const, error: "Only unpacked pending orders can change confirmation stage" };
+      }
+      await tx.order.update({
+        where: { id: o.id },
+        data: { confirmationStatus: to },
+      });
+      return { ok: true as const };
+    });
+    if (!r.ok) return r;
+    return { ok: true, message: `Marked ${STAGE_META[to].label.toLowerCase()}.` };
   }
 
   await tenantTx(async (tx, tenantId) => {
@@ -139,7 +202,12 @@ export async function bulkOrderAction(numbers: number[], op: BulkOp): Promise<Bu
   const result: BulkResult = { done: [], skipped: [] };
   if (!list.length || !["pack", "book", "cancel"].includes(op)) return result;
 
-  const rows = await tenantTx((tx) => tx.order.findMany({ where: { number: { in: list } }, select: { number: true, status: true, packed: true } }));
+  const rows = await tenantTx((tx) =>
+    tx.order.findMany({
+      where: { number: { in: list } },
+      select: { number: true, status: true, packed: true, confirmationStatus: true },
+    }),
+  );
   const stageOf = new Map(rows.map((r) => [r.number, stageOfRow(r)]));
   const target: OrderStage = op === "pack" ? "packed" : op === "book" ? "booked" : "cancelled";
   const eligible: number[] = [];

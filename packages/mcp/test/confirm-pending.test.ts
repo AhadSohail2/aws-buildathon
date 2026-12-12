@@ -5,6 +5,10 @@ const findUniquePending = vi.fn();
 const deleteManyPending = vi.fn();
 const packOrder = vi.fn();
 const bookParcelsForStore = vi.fn();
+const createProduct = vi.fn();
+const cancelOrder = vi.fn();
+const createManualOrder = vi.fn();
+const unpackOrder = vi.fn();
 const sendWhatsApp = vi.fn();
 
 vi.mock("@crackastore/db", () => ({
@@ -22,6 +26,10 @@ vi.mock("@crackastore/db", () => ({
 vi.mock("@crackastore/store", () => ({
   packOrder: (...args: unknown[]) => packOrder(...args),
   bookParcelsForStore: (...args: unknown[]) => bookParcelsForStore(...args),
+  createProduct: (...args: unknown[]) => createProduct(...args),
+  cancelOrder: (...args: unknown[]) => cancelOrder(...args),
+  createManualOrder: (...args: unknown[]) => createManualOrder(...args),
+  unpackOrder: (...args: unknown[]) => unpackOrder(...args),
 }));
 
 const { handlePendingOnInbound } = await import("../src/confirm");
@@ -48,9 +56,19 @@ describe("handlePendingOnInbound", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     deleteManyPending.mockResolvedValue({ count: 1 });
-    packOrder.mockResolvedValue({ ok: true, orderNumber: 1042 });
-    bookParcelsForStore.mockResolvedValue({ booked: [10] });
+    packOrder.mockResolvedValue({ packed: true, autoBook: false });
+    bookParcelsForStore.mockResolvedValue({ booked: [10], failed: [] });
+    cancelOrder.mockResolvedValue({ ok: true });
+    createManualOrder.mockResolvedValue({ ok: true, order: { number: 1100 } });
+    unpackOrder.mockResolvedValue({ ok: true });
     sendWhatsApp.mockResolvedValue(undefined);
+    createProduct.mockResolvedValue({
+      ok: true,
+      name: "Cotton kurta",
+      sku: "P-0003",
+      price: 2490,
+      stock: 12,
+    });
   });
 
   it("returns none when nothing is pending", async () => {
@@ -108,5 +126,86 @@ describe("handlePendingOnInbound", () => {
     expect(result).toMatchObject({ status: "committed", toolName: "send_whatsapp" });
     expect(sendWhatsApp).toHaveBeenCalledWith({ to: "923009998887", text: "Salam" });
     expect(packOrder).not.toHaveBeenCalled();
+  });
+
+  it("creates the product only after YES", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "add_product",
+        arguments: { name: "Cotton kurta", price: 2490, stock: 12, description: "Soft cotton" },
+        summary: "Add Cotton kurta",
+      }),
+    );
+
+    const result = await handlePendingOnInbound(ctx, "YES");
+
+    expect(result).toMatchObject({ status: "committed", toolName: "add_product" });
+    expect(createProduct).toHaveBeenCalledWith("store_1", {
+      name: "Cotton kurta",
+      priceRupees: 2490,
+      stock: 12,
+      description: "Soft cotton",
+    });
+  });
+
+  it("does not create a product when the admin has not confirmed", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "add_product",
+        arguments: { name: "Cotton kurta", price: 2490, stock: 12 },
+        summary: "Add Cotton kurta",
+      }),
+    );
+
+    const result = await handlePendingOnInbound(ctx, "add another one");
+
+    expect(result).toEqual({ status: "none" });
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it("commits cancel_order on YES", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "cancel_order",
+        arguments: { orderNumber: 1042, reason: "Fake order" },
+        summary: "Cancel order #1042",
+      }),
+    );
+    const result = await handlePendingOnInbound(ctx, "yes");
+    expect(result).toMatchObject({ status: "committed", toolName: "cancel_order" });
+    expect(cancelOrder).toHaveBeenCalledWith("store_1", 1042, "Fake order");
+  });
+
+  it("commits create_order on YES", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "create_order",
+        arguments: {
+          phone: "03001234567",
+          name: "Sara",
+          city: "Lahore",
+          address: "Street 5",
+          source: "whatsapp",
+          items: [{ product: "Blue Kameez", qty: 2 }],
+        },
+        summary: "Create order",
+      }),
+    );
+    const result = await handlePendingOnInbound(ctx, "haan");
+    expect(result).toMatchObject({ status: "committed", toolName: "create_order" });
+    expect(createManualOrder).toHaveBeenCalled();
+  });
+
+  it("commits update_order_status unpack on YES", async () => {
+    findUniquePending.mockResolvedValue(
+      pending({
+        toolName: "update_order_status",
+        arguments: { orderNumber: 1042, to: "to_confirm" },
+        summary: "Unpack order",
+      }),
+    );
+    const result = await handlePendingOnInbound(ctx, "ji");
+    expect(result).toMatchObject({ status: "committed", toolName: "update_order_status" });
+    expect(unpackOrder).toHaveBeenCalledWith("store_1", 1042);
   });
 });

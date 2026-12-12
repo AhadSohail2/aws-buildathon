@@ -282,6 +282,9 @@ importers:
       '@crackastore/gateway':
         specifier: workspace:*
         version: link:../../packages/gateway
+      '@crackastore/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@crackastore/store':
         specifier: workspace:*
         version: link:../../packages/store
@@ -364,6 +367,9 @@ importers:
       '@crackastore/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@crackastore/store':
+        specifier: workspace:*
+        version: link:../../packages/store
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.16(supports-color@7.2.0))(@opentelemetry/api@1.9.1)(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -398,6 +404,9 @@ importers:
       typescript:
         specifier: ^5
         version: 5.9.3
+      vitest:
+        specifier: ^3
+        version: 3.2.7(@types/node@20.19.43)(jiti@2.7.0)(jsdom@26.1.0(supports-color@7.2.0))(lightningcss@1.32.0)(supports-color@7.2.0)(tsx@4.23.15)
 
   apps/worker:
     dependencies:
@@ -416,6 +425,9 @@ importers:
       '@crackastore/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@crackastore/store':
+        specifier: workspace:*
+        version: link:../../packages/store
       pg-boss:
         specifier: 12.40.0
         version: 12.40.0(@opentelemetry/api@1.9.1)
@@ -614,6 +626,10 @@ importers:
         version: 3.2.7(@types/node@20.19.43)(jiti@2.7.0)(jsdom@26.1.0(supports-color@7.2.0))(lightningcss@1.32.0)(supports-color@7.2.0)(tsx@4.23.15)
 
   packages/shared:
+    dependencies:
+      pg-boss:
+        specifier: 12.40.0
+        version: 12.40.0(@opentelemetry/api@1.9.1)
     devDependencies:
       typescript:
         specifier: ^5
@@ -624,6 +640,9 @@ importers:
       '@crackastore/db':
         specifier: workspace:*
         version: link:../db
+      resend:
+        specifier: 6.41.0
+        version: 6.41.0
     devDependencies:
       '@eslint/js':
         specifier: ^9

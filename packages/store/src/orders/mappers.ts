@@ -1,7 +1,26 @@
 import type { Prisma, Tx } from "@crackastore/db";
 import { fromJson } from "../json";
 import { iso } from "../time";
-import type { Order, OrderLabel, ProductArt } from "../types";
+import type {
+  Order,
+  OrderConfirmationSummary,
+  OrderLabel,
+  ProductArt,
+} from "../types";
+
+const confirmationInclude = {
+  select: {
+    id: true,
+    status: true,
+    needsAttention: true,
+    escalationReason: true,
+    lastCustomerLanguage: true,
+    remindAt: true,
+    noReplyAt: true,
+    firstMessageSentAt: true,
+    reminderSentAt: true,
+  },
+} as const;
 
 export function findOrders(tx: Tx, where: Prisma.OrderWhereInput = {}, page?: { take: number; skip: number }) {
   return tx.order.findMany({
@@ -12,13 +31,35 @@ export function findOrders(tx: Tx, where: Prisma.OrderWhereInput = {}, page?: { 
       lines: true,
       events: { orderBy: { position: "asc" } },
       labels: { include: { label: { select: { id: true, name: true, color: true } } } },
+      confirmation: confirmationInclude,
     },
   });
 }
 
 export type DbOrder = Awaited<ReturnType<typeof findOrders>>[number];
 
-export function toOrder(o: DbOrder): Order {
+/** Orders loaded without the confirmation join (e.g. nested under confirmation). */
+export type OrderRowInput = Omit<DbOrder, "confirmation"> & {
+  confirmation?: DbOrder["confirmation"] | null;
+};
+
+function toConfirmationSummary(
+  c: NonNullable<DbOrder["confirmation"]>,
+): OrderConfirmationSummary {
+  return {
+    id: c.id,
+    status: c.status,
+    needsAttention: c.needsAttention,
+    escalationReason: c.escalationReason ?? undefined,
+    lastCustomerLanguage: c.lastCustomerLanguage,
+    remindAt: iso(c.remindAt),
+    noReplyAt: iso(c.noReplyAt),
+    firstMessageSentAt: iso(c.firstMessageSentAt),
+    reminderSentAt: iso(c.reminderSentAt),
+  };
+}
+
+export function toOrder(o: OrderRowInput): Order {
   return {
     id: o.id,
     tenantId: o.tenantId,
@@ -47,6 +88,8 @@ export function toOrder(o: DbOrder): Order {
     cityInput: o.cityInput,
     cityMatch: o.cityMatch,
     packed: o.packed,
+    confirmationStatus: o.confirmationStatus,
+    confirmation: o.confirmation ? toConfirmationSummary(o.confirmation) : undefined,
     rider: o.riderName ? { name: o.riderName, phoneMasked: o.riderPhoneMasked ?? "" } : undefined,
     events: o.events.map((e) => ({
       id: e.id,

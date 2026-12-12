@@ -21,9 +21,23 @@ describe("tool input schemas", () => {
   });
 
   it("rejects a fake confirmed flag on write tools", () => {
-    expect(confirmKeys("confirm_and_pack")).not.toContain("confirmed");
-    expect(confirmKeys("book_parcels")).not.toContain("confirmed");
-    expect(confirmKeys("send_whatsapp")).not.toContain("confirmed");
+    const writes = [
+      "confirm_and_pack",
+      "book_parcels",
+      "send_whatsapp",
+      "add_product",
+      "update_product",
+      "archive_product",
+      "update_stock",
+      "create_order",
+      "update_order_status",
+      "update_order_details",
+      "cancel_order",
+    ] as const;
+    for (const name of writes) {
+      expect(confirmKeys(name), name).not.toContain("confirmed");
+    }
+    expect(confirmKeys("add_product")).not.toContain("sku");
     // Extra keys must not slip confirmation past Zod.
     expect(confirmAndPackSchema.safeParse({ orderNumber: 1, confirmed: true }).success).toBe(true);
     expect(

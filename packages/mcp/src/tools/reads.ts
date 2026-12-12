@@ -19,6 +19,7 @@ import type {
   checkStockSchema,
   getCustomerSchema,
   getOrderSchema,
+  getOrdersByPhoneSchema,
   listLowStockSchema,
   listOrdersSchema,
 } from "./schemas";
@@ -66,6 +67,25 @@ export async function runGetOrder(
     const order = await getOrderByNumber(ctx.storeId, args.orderNumber);
     if (!order) return { ok: false, error: "Order not found" };
     return { ok: true, order: formatOrderBrief(order) };
+  });
+}
+
+export async function runGetOrdersByPhone(
+  ctx: StoreAgentContext,
+  args: z.infer<typeof getOrdersByPhoneSchema>,
+) {
+  return auditedToolCall(ctx, "get_orders_by_phone", args, async () => {
+    const orders = await listOrders(
+      ctx.storeId,
+      { q: args.phone },
+      { take: args.limit, skip: 0 },
+    );
+    return {
+      ok: true,
+      phone: args.phone,
+      count: orders.length,
+      orders: orders.map(formatOrderBrief),
+    };
   });
 }
 
