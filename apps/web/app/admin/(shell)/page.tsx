@@ -53,9 +53,10 @@ export default async function DashboardPage() {
   const trendMax = Math.max(...dash.orderTrend, 1);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="today-dash flex flex-col">
       <AutoRefresh />
       <PageHeader
+        className="dash-rise"
         eyebrow={formatLongDate(now)}
         title={`${greeting(now)}, ${user.firstName}.`}
         actions={
@@ -70,7 +71,7 @@ export default async function DashboardPage() {
         }
       />
 
-      <section aria-label="Key numbers" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Key numbers" className="dash-rise grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4" style={{ animationDelay: "80ms" }}>
         <StatCard
           variant="hero"
           label="Orders today"
@@ -93,7 +94,7 @@ export default async function DashboardPage() {
         <StatCard label="Returns to review" value={dash.returnsToReview} sub={<Pill tone="red">{dash.returnsNeedCall} need a call</Pill>} />
       </section>
 
-      <Card>
+      <Card className="dash-rise mt-5" style={{ animationDelay: "160ms" }}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle>Parcels in motion</CardTitle>
@@ -117,7 +118,7 @@ export default async function DashboardPage() {
         />
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]">
+      <div className="dash-rise mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_23.75rem]" style={{ animationDelay: "240ms" }}>
         <Card className="flex flex-col">
           <div className="flex items-baseline justify-between">
             <CardTitle>Latest orders</CardTitle>

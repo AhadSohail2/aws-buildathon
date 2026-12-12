@@ -6,10 +6,10 @@ import { flushSync } from "react-dom";
 import { cx } from "@crackastore/ui";
 
 type Theme = "light" | "dark";
-const KEY = "crackastore-theme";
+const KEY = "crackastore-theme-v2";
 
 /** Runs in <head> before paint so the saved theme never flashes. */
-export const themeInitScript = `try{var t=localStorage.getItem("${KEY}");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}`;
+export const themeInitScript = `try{var t=localStorage.getItem("${KEY}");if(!t)t="dark";document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}`;
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");

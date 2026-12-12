@@ -9,22 +9,23 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   return (
-    <>
+    <div className="login-form">
       <Suspense>
         <RedirectIfSignedIn searchParams={searchParams} />
       </Suspense>
-      <h1 className="font-display text-hero font-semibold tracking-display-lg">Welcome back.</h1>
-      <p className="mt-2 mb-8 text-md text-mute">Sign in to run your store.</p>
+      <div className="login-eyebrow text-brand">CrackAStore workspace</div>
+      <h2>Sign in to see today’s orders.</h2>
+      <p>Orders, dispatch and cash on delivery, in one place.</p>
       <Suspense>
         <LoginNotice />
         <LoginForm appOrigins={trustedAppOrigins()} />
       </Suspense>
-      <p className="mt-6 text-sm text-mute">
+      <p className="login-switch">
         New to CrackAStore?{" "}
         <KeepNextLink to="/signup" searchParams={searchParams}>
           Open a store
         </KeepNextLink>
       </p>
-    </>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { safeReturnTo } from "@crackastore/auth/urls";
 import { Button, Checkbox, Field, cx } from "@crackastore/ui";
-import { Check, Eye, EyeOff, MailCheck, X } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, MailCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -195,7 +195,7 @@ export function LoginForm({ appOrigins = [] }: { appOrigins?: readonly string[] 
       <Link href="/forgot-password" className="-mt-2 self-end text-sm text-green hover:underline">
         Forgot password?
       </Link>
-      <Button type="submit" size="lg" fullWidth disabled={pending}>
+      <Button type="submit" size="lg" fullWidth disabled={pending} iconEnd={<ArrowRight aria-hidden />} className="login-submit">
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>
