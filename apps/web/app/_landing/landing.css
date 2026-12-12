@@ -42,7 +42,7 @@
 .landing-hero h1 {
   max-width: 11ch;
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(3.4rem, 7.2vw, 6.6rem);
+  font-size: clamp(2.35rem, 4.4vw, 3.85rem);
   font-weight: 560;
   letter-spacing: -0.038em;
   line-height: 0.9;
