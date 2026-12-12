@@ -4,10 +4,11 @@ import { createDraftsForNewProducts } from "@/lib/products/auto-drafts";
 /**
  * New-product watcher.
  *
- * Every 10 minutes, reads the store's products (STORE_PRODUCTS_URL, or the
- * demo catalog) and creates a DRAFT Instagram post (Gemini caption + branded
- * template image) for every product that has no post yet. Drafts are never
- * published automatically; the seller reviews them in the app.
+ * Every 10 minutes, for each user with Instagram connected, reads that user's
+ * owned Karobar store catalogue (shared DB, active products with photos) and
+ * creates a DRAFT Instagram post (Gemini caption + branded template image)
+ * for every product that has no post yet. Drafts are never published
+ * automatically; the seller reviews them in the app or via WhatsApp.
  */
 export const productDraftsTask = schedules.task({
   id: "product-drafts",

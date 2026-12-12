@@ -1,15 +1,19 @@
 import { db } from "@/lib/db";
-import { listProducts } from "./source";
+import { notifyAdminInstagramDraft } from "@/lib/whatsapp/notify-draft";
 import { createProductPost } from "./create-post";
+import { listProductsForOwner } from "./store-catalog";
 
 /**
- * "No seller effort" product posting: find store products that have no post
- * yet and create a DRAFT Instagram post for each (run on a cron, see
+ * "No seller effort" product posting: for each user with Instagram connected,
+ * load that user's owned store catalogue from the shared Karobar database and
+ * create a DRAFT Instagram post for products that have no post yet (cron:
  * trigger/product-drafts.ts).
  *
  * A product counts as already handled for a user when any of their posts has
  * imagePrompt "product:<id>" and is not FAILED/DELETED, so re-runs never
  * duplicate drafts and failed attempts are retried on the next run.
+ *
+ * Products without a photo are skipped by listProductsForOwner.
  */
 
 /** Drafts created per user per run: keeps AI usage and the drafts list calm. */
@@ -28,10 +32,6 @@ export async function createDraftsForNewProducts(): Promise<{
   users: number;
   results: ProductDraftResult[];
 }> {
-  const products = await listProducts();
-  if (products.length === 0) return { products: 0, users: 0, results: [] };
-
-  // Every user with a connected Instagram account gets drafts for the store.
   const accounts = await db.connectedAccount.findMany({
     where: { platform: "INSTAGRAM", isConnected: true },
     select: { userId: true },
@@ -39,8 +39,25 @@ export async function createDraftsForNewProducts(): Promise<{
   });
 
   const results: ProductDraftResult[] = [];
+  let productCount = 0;
 
   for (const { userId } of accounts) {
+    let products;
+    try {
+      products = await listProductsForOwner(userId);
+    } catch (e) {
+      results.push({
+        userId,
+        productId: "",
+        ok: false,
+        error: `Store catalogue: ${(e as Error).message}`,
+      });
+      continue;
+    }
+
+    productCount += products.length;
+    if (products.length === 0) continue;
+
     const existing = await db.generatedPost.findMany({
       where: {
         userId,
@@ -49,7 +66,11 @@ export async function createDraftsForNewProducts(): Promise<{
       },
       select: { imagePrompt: true },
     });
-    const done = new Set(existing.map((p) => p.imagePrompt));
+    const done = new Set(
+      existing
+        .map((row: { imagePrompt: string | null }) => row.imagePrompt)
+        .filter((v: string | null): v is string => typeof v === "string"),
+    );
     const fresh = products
       .filter((p) => !done.has(`product:${p.id}`))
       .slice(0, MAX_PER_USER_PER_RUN);
@@ -57,13 +78,36 @@ export async function createDraftsForNewProducts(): Promise<{
     // Sequential: each draft makes a Gemini call; avoid rate-limit bursts.
     for (const product of fresh) {
       try {
-        const post = await createProductPost(userId, product.id);
+        const post = await createProductPost(userId, product);
         results.push({ userId, productId: product.id, ok: true, postId: post.id });
+
+        if (post.imageUrl) {
+          try {
+            await notifyAdminInstagramDraft({
+              userId,
+              postId: post.id,
+              imageUrl: post.imageUrl,
+              caption: post.caption,
+              hashtags: post.hashtags,
+              title: post.title ?? product.name,
+            });
+          } catch (notifyErr) {
+            console.error(
+              "[auto-drafts] WhatsApp notify failed:",
+              (notifyErr as Error).message,
+            );
+          }
+        }
       } catch (e) {
-        results.push({ userId, productId: product.id, ok: false, error: (e as Error).message });
+        results.push({
+          userId,
+          productId: product.id,
+          ok: false,
+          error: (e as Error).message,
+        });
       }
     }
   }
 
-  return { products: products.length, users: accounts.length, results };
+  return { products: productCount, users: accounts.length, results };
 }

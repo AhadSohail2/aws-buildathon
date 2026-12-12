@@ -2,12 +2,13 @@ import { SAMPLE_PRODUCTS } from "./sample-products";
 import type { Product } from "./types";
 
 /**
- * Where product listings come from.
+ * Legacy / demo product listings.
  *
- * - STORE_PRODUCTS_URL set: GET that URL; it must return a JSON array of
- *   `Product` objects (or `{ products: Product[] }`). Optional
- *   STORE_API_KEY is sent as a Bearer token. This is the hook for the Store app.
- * - Otherwise: the built-in sample catalog, for demos.
+ * Prefer {@link listProductsForOwner} from `./store-catalog` (shared Karobar DB).
+ * This path remains for demos:
+ * - STORE_PRODUCTS_URL set: GET that URL; JSON array of `Product` (or `{ products }`).
+ *   Optional STORE_API_KEY as Bearer.
+ * - Otherwise: the built-in sample catalog.
  */
 export async function listProducts(): Promise<Product[]> {
   const url = process.env.STORE_PRODUCTS_URL;

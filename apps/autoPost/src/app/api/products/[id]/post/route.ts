@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { createProductPost, ProductPostError } from "@/lib/products/create-post";
+import { createProductPostById, ProductPostError } from "@/lib/products/create-post";
 
 /** sharp + satori need the Node runtime; caption + render + upload takes a few seconds. */
 export const runtime = "nodejs";
@@ -24,7 +24,7 @@ export async function POST(
 
   const { id } = await params;
   try {
-    const post = await createProductPost(session.user.id, id);
+    const post = await createProductPostById(session.user.id, id);
     return NextResponse.json({
       postId: post.id,
       status: post.status.toLowerCase(),
