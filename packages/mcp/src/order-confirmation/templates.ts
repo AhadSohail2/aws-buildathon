@@ -47,29 +47,15 @@ function addressBlock(order: OrderMessageContext["order"], language: CustomerLan
   return `Delivery address: ${line}`;
 }
 
-/** First outreach: Roman Urdu + English (language unknown). */
+/** First outreach in polite English (default before the customer’s language is known). */
 export function buildInitialConfirmationMessage(ctx: OrderMessageContext): string {
   const { storeName, order } = ctx;
   const lines = lineSummary(order);
   const total = formatRs(orderTotal(order));
   return [
-    `Assalam o alaikum ${order.customer.name},`,
-    "",
-    `${storeName} se aap ka order #${order.number} receive ho gaya hai.`,
-    "",
-    lines,
-    "",
-    `Kul (Cash on Delivery): ${total}`,
-    `Address: ${order.customer.address}, ${order.customer.city}`,
-    "",
-    `Barah-e-karam order confirm karein — "Haan" ya "Yes" likhein.`,
-    `Address change ya cancel karna ho to isi chat mein likh dein.`,
-    "",
-    "—",
-    "",
     `Hello ${order.customer.name},`,
     "",
-    `We received your order #${order.number} from ${storeName}.`,
+    `Thank you for your order. We received order #${order.number} from ${storeName}.`,
     "",
     lines,
     "",
@@ -77,7 +63,7 @@ export function buildInitialConfirmationMessage(ctx: OrderMessageContext): strin
     `Delivery address: ${order.customer.address}, ${order.customer.city}`,
     "",
     `Please reply "Yes" to confirm this order.`,
-    `If you need to change the address or cancel, just tell us here.`,
+    `If you need to change the address or cancel, just reply here and we will help.`,
   ].join("\n");
 }
 
@@ -99,17 +85,13 @@ export function buildReminderMessage(ctx: OrderMessageContext, language?: Custom
       `Barah-e-karam "Haan" likh kar confirm karein, ya address change / cancel bata dein.`,
     ].join("\n");
   }
-  // Unknown language: bilingual reminder
-  if (!language || language === "en") {
-    return [
-      `Assalam o alaikum ${order.customer.name},`,
-      "",
-      `Order #${order.number} ki confirmation ka intezar hai. "Haan" / "Yes" likh kar confirm karein.`,
-      "",
-      `Hello ${order.customer.name}, we are still waiting to confirm order #${order.number}. Please reply "Yes" to confirm, or tell us if you need changes.`,
-    ].join("\n");
-  }
-  return buildReminderMessage(ctx, "en");
+  // Unknown language: polite English reminder
+  return [
+    `Hello ${order.customer.name},`,
+    "",
+    `We are still waiting to confirm order #${order.number}.`,
+    `Please reply "Yes" to confirm, or tell us if you need any changes.`,
+  ].join("\n");
 }
 
 export function buildConfirmedMessage(

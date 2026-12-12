@@ -20,7 +20,7 @@ import { mapEvolutionStateToStatus } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
 
 const CUSTOMER_REPLY =
-  "Shukriya. Yeh WhatsApp dukaan ke admin ke liye hai. Order ke liye dukaan ke page par message karein.";
+  "I cannot currently help with that. If you need help with anything else, just tell me. Or if you would like to speak with the owner, reply and we will escalate.";
 
 export type EvolutionWebhookPayload = {
   event?: string;

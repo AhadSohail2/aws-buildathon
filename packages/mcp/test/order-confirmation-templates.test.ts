@@ -31,14 +31,15 @@ const order = {
 } satisfies Pick<Order, "number" | "lines" | "deliveryFee" | "customer">;
 
 describe("confirmation templates", () => {
-  it("builds a bilingual initial message with order facts", () => {
+  it("builds a polite English initial message with order facts", () => {
     const text = buildInitialConfirmationMessage({ storeName: "Noor Textiles", order });
-    expect(text).toContain("Assalam o alaikum Hira");
     expect(text).toContain("Hello Hira");
     expect(text).toContain("#1001");
     expect(text).toContain("Lawn Suit");
     expect(text).toContain("House 12, Street 4");
     expect(text).toMatch(/Cash on Delivery/i);
+    expect(text).toMatch(/Please reply "Yes"/i);
+    expect(text).not.toMatch(/Barah-e-karam|Assalam o alaikum/i);
   });
 
   it("builds language-specific confirm and reminder copy", () => {
