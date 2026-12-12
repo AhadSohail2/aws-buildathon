@@ -34,4 +34,13 @@ describe("scoreShopProduct", () => {
   it("requires every term to match", () => {
     expect(scoreShopProduct(product, ["white", "denim"])).toBe(0);
   });
+
+  it("ranks a name match above a tag-only match", () => {
+    const byName = scoreShopProduct(product, ["lawn"]);
+    const byTag = scoreShopProduct(
+      { ...product, name: "Other", tags: ["lawn"] },
+      ["lawn"],
+    );
+    expect(byName).toBeGreaterThan(byTag);
+  });
 });

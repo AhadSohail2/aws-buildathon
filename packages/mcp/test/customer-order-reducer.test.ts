@@ -231,4 +231,44 @@ describe("reduceCustomerOrder", () => {
     expect(result.shouldPlace).toBe(false);
     expect(result.brief).toEqual({ kind: "placed", orderNumber: 1042 });
   });
+
+  it("offers to reuse a previous delivery profile", () => {
+    const draft: DraftState = {
+      ...emptyDraft("roman_ur"),
+      lines: [{ productId: "p1", variant: "", qty: 1 }],
+      pendingSlot: "more_items",
+    };
+    const afterNo = reduceCustomerOrder({
+      draft,
+      extraction: extraction({ intent: "more_no" }),
+      facts: facts({
+        previousOrder: {
+          name: "Ali",
+          city: "Lahore",
+          address: "House 12 Street 4 Model Town",
+        },
+      }),
+      phone: "+92 300 1234567",
+      messageText: "bas",
+    });
+    expect(afterNo.brief.kind).toBe("reuse_details");
+    expect(afterNo.draft.pendingSlot).toBe("reuse_details");
+
+    const reused = reduceCustomerOrder({
+      draft: afterNo.draft,
+      extraction: extraction({ intent: "confirm" }),
+      facts: facts({
+        previousOrder: {
+          name: "Ali",
+          city: "Lahore",
+          address: "House 12 Street 4 Model Town",
+        },
+      }),
+      phone: "+92 300 1234567",
+      messageText: "haan",
+    });
+    expect(reused.brief.kind).toBe("summary");
+    expect(reused.draft.customerName).toBe("Ali");
+    expect(reused.draft.cityMatch).toBe("Lahore");
+  });
 });

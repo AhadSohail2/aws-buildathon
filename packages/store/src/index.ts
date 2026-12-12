@@ -97,6 +97,10 @@ export {
   type PlaceCodOrderResult,
 } from "./orders/place";
 export {
+  notifyNewOrderOwners,
+  type NotifyNewOrderInput,
+} from "./orders/notify";
+export {
   searchShopProducts,
   searchShopProductsTx,
   tokenizeShopQuery,

@@ -16,18 +16,9 @@ import {
 } from "@crackastore/store";
 import { routeInbound } from "@/lib/gateway/gateway";
 import { enqueueWhatsAppAgentTurn } from "@/lib/whatsapp/agent-queue";
+import { decideInboundAgentEnqueue } from "@/lib/whatsapp/inbound-agent";
 import { mapEvolutionStateToStatus } from "@crackastore/gateway";
 import { whatsappLog } from "@/lib/whatsapp/logger";
-
-const PLAIN_TEXT_TYPES = new Set(["conversation", "extendedTextMessage", "text"]);
-const CUSTOMER_MEDIA_TYPES = new Set([
-  "imageMessage",
-  "audioMessage",
-  "ptt",
-  "videoMessage",
-  "documentMessage",
-  "stickerMessage",
-]);
 
 export type EvolutionWebhookPayload = {
   event?: string;
@@ -385,14 +376,14 @@ async function persistInboundOrOutbound(
 
   // Inbound admin text → admin agent. Customer text/media → order receiver.
   // Both share the whatsapp-agent queue (per-session serialized via pg-boss).
-  const isPlainText = PLAIN_TEXT_TYPES.has(messageType);
-  const isCustomerMedia =
-    participantRole === ChatParticipantRole.customer && CUSTOMER_MEDIA_TYPES.has(messageType);
+  const decision = decideInboundAgentEnqueue({
+    fromMe,
+    participantRole,
+    messageType,
+    hasBody: Boolean(body),
+  });
 
-  if (
-    !fromMe &&
-    ((isPlainText && body) || isCustomerMedia)
-  ) {
+  if (decision.enqueue) {
     try {
       const jobId = await enqueueWhatsAppAgentTurn({
         tenantId: instance.tenantId,
@@ -400,7 +391,7 @@ async function persistInboundOrOutbound(
         messageId: stored.messageId,
       });
       whatsappLog.info(
-        participantRole === ChatParticipantRole.admin
+        decision.role === "admin"
           ? "webhook.admin_message_enqueued"
           : "webhook.customer_message_enqueued",
         {
@@ -414,7 +405,7 @@ async function persistInboundOrOutbound(
       );
     } catch (error) {
       whatsappLog.error(
-        participantRole === ChatParticipantRole.admin
+        decision.role === "admin"
           ? "webhook.admin_enqueue_failed"
           : "webhook.customer_enqueue_failed",
         {

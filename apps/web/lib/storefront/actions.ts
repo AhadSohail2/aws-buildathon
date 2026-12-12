@@ -1,14 +1,20 @@
 "use server";
 
-import { prisma, withTenant } from "@crackastore/db";
-import { CreateOrderError, CITIES, createOrderConfirmationInTx, createOrderInTx, deliveryFor, matchCity } from "@crackastore/store";
+import { withTenant } from "@crackastore/db";
+import {
+  CreateOrderError,
+  CITIES,
+  createOrderConfirmationInTx,
+  createOrderInTx,
+  deliveryFor,
+  matchCity,
+  notifyNewOrderOwners,
+} from "@crackastore/store";
 import { enqueueOrderConfirmationSend } from "@crackastore/shared";
-import { formatMoney } from "@crackastore/ui";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
-import { emailLayout, sendEmail } from "../email";
 import { translator } from "../i18n/messages";
 import { rateLimit } from "../rate-limit";
 import { cartCookie, loadCartLines, readCartId } from "./cart";
@@ -150,9 +156,14 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
 
   (await cookies()).delete(cartCookie(tenant.id));
   updateTag(tags.products(tenant.id));
-  if (tenant.settings.notifyNewOrder) {
-    await notifyOwners(tenant.id, tenant.name, created.number, created.total, name, cityMatch ?? cityInput);
-  }
+  await notifyNewOrderOwners({
+    tenantId: tenant.id,
+    storeName: tenant.name,
+    orderNumber: created.number,
+    totalPaisa: created.total,
+    customerName: name,
+    city: cityMatch ?? cityInput,
+  });
   if (created.confirmationId) {
     const confirmationId = created.confirmationId;
     const tenantId = tenant.id;
@@ -166,23 +177,4 @@ export async function placeOrder(host: string, _prev: CheckoutState, form: FormD
     });
   }
   redirect(`/orders/${created.id}`);
-}
-
-async function notifyOwners(tenantId: string, storeName: string, number: number, total: number, customer: string, city: string) {
-  const owners = await prisma().membership.findMany({ where: { tenantId, role: "owner" }, include: { user: { select: { email: true } } } });
-  const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-  await Promise.all(
-    owners.map((o) =>
-      sendEmail({
-        to: o.user.email,
-        subject: `New COD order #${number} · ${formatMoney(total)}`,
-        text: `${customer} in ${city} placed order #${number} for ${formatMoney(total)} (cash on delivery).\n${appUrl}/admin/orders/${number}`,
-        html: emailLayout({
-          heading: `New order #${number}`,
-          body: `${customer} in ${city} ordered from ${storeName}. Collect ${formatMoney(total)} on delivery.`,
-          cta: { label: "Open order", url: `${appUrl}/admin/orders/${number}` },
-        }),
-      }),
-    ),
-  );
 }

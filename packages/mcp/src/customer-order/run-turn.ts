@@ -3,6 +3,7 @@ import {
   fromJson,
   getCustomer,
   normalisePkMobile,
+  notifyNewOrderOwners,
   placeCodOrder,
   searchShopProducts,
   type ShopProduct,
@@ -218,6 +219,14 @@ export async function runCustomerOrderTurn(
           // Persist orderId in the same logical step before thank-you.
           const placedDraft = markDraftPlaced(result.draft, placed.order.id, placed.order.number);
           await saveDraft(input.storeId, rowId, placedDraft);
+          void notifyNewOrderOwners({
+            tenantId: input.storeId,
+            storeName: store.name,
+            orderNumber: placed.order.number,
+            totalPaisa: placed.order.total,
+            customerName: placedDraft.customerName ?? "",
+            city: placedDraft.cityMatch ?? placedDraft.cityInput ?? "",
+          });
           result = {
             draft: placedDraft,
             brief: { kind: "placed", orderNumber: placed.order.number },
