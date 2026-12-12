@@ -17,6 +17,7 @@ import { notoNastaliq } from "./fonts-urdu";
 import { ContactBox } from "./_landing/contact";
 import { Ledger } from "./_landing/ledger";
 import { Reveal } from "./_landing/reveal";
+import { WhatsAppBot } from "./_landing/whatsapp-bot";
 import "./_landing/landing.css";
 
 export const metadata: Metadata = {
@@ -186,21 +187,10 @@ export default function Home() {
               </Reveal>
               <Reveal delay={80}>
                 <Feature
-                  title="Ship it right, once"
-                  body="Book a day’s parcels in one click, print 4×6 labels, and scan each one at handover."
+                  title="Ask the WhatsApp bot from anywhere"
+                  body="Orders, packing, parcel status, who owes you what. Message the bot from the shop floor, the packing desk, or the road. It answers in Urdu, Roman Urdu, or English."
                 >
-                  <div className="relative h-36 overflow-hidden bg-[oklch(0.14_0.02_222)]">
-                    <span className="absolute start-4 top-4 size-6 border-s border-t border-[oklch(0.7_0.13_28)]" />
-                    <span className="absolute end-4 top-4 size-6 border-e border-t border-[oklch(0.7_0.13_28)]" />
-                    <span className="absolute start-4 bottom-4 size-6 border-s border-b border-[oklch(0.7_0.13_28)]" />
-                    <span className="absolute end-4 bottom-4 size-6 border-e border-b border-[oklch(0.7_0.13_28)]" />
-                    <div className="absolute inset-x-12 top-7 bottom-7 flex gap-[3px] bg-[oklch(0.96_0.012_85)] px-3 py-3">
-                      {Array.from({ length: 34 }, (_, i) => (
-                        <span key={i} className="bg-[oklch(0.22_0.03_230)]" style={{ width: ((i * 7) % 4) + 1 }} />
-                      ))}
-                    </div>
-                    <span className="absolute inset-x-6 h-px bg-[oklch(0.7_0.13_28)] motion-safe:animate-scan" />
-                  </div>
+                  <WhatsAppBot />
                 </Feature>
               </Reveal>
               <Reveal>

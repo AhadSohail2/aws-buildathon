@@ -470,6 +470,111 @@
 }
 .price .landing-btn { justify-content: center; }
 
+/* WhatsApp bot chat — bubbles rise in, then the loop restarts. */
+.wa-bot {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in oklch, var(--whatsapp) 18%, transparent), transparent 55%),
+    var(--card);
+  padding: 0.85rem 0.85rem 1rem;
+}
+.wa-bot-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+.wa-bot-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--whatsapp);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--whatsapp) 22%, transparent);
+  animation: wa-pulse 2.4s ease-in-out infinite;
+}
+.wa-bot-head strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.wa-bot-head span {
+  display: block;
+  color: var(--mute);
+  font-size: 0.72rem;
+}
+.wa-bot-chat {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 11.5rem;
+}
+.wa-bot-you,
+.wa-bot-bot {
+  max-width: 88%;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  opacity: 0;
+  animation: wa-bubble 7.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.wa-bot-you {
+  justify-self: end;
+  border-radius: 12px 12px 2px 12px;
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.wa-bot-bot {
+  justify-self: start;
+  border-radius: 12px 12px 12px 2px;
+  background: color-mix(in oklch, var(--whatsapp) 16%, var(--paper));
+  color: var(--ink);
+  border: 1px solid color-mix(in oklch, var(--whatsapp) 28%, var(--line));
+}
+.wa-bot-typing {
+  display: inline-flex;
+  gap: 0.28rem;
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--whatsapp) 12%, var(--paper));
+  opacity: 0;
+  animation: wa-typing 7.2s ease-in-out infinite;
+}
+.wa-bot-typing i {
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 50%;
+  background: var(--whatsapp);
+  animation: wa-dot 1.1s ease-in-out infinite;
+}
+.wa-bot-typing i:nth-child(2) { animation-delay: 0.15s; }
+.wa-bot-typing i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes wa-bubble {
+  0%, 4% { opacity: 0; transform: translateY(8px); }
+  10%, 88% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes wa-typing {
+  0%, 62% { opacity: 0; }
+  68%, 86% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+@keyframes wa-dot {
+  0%, 100% { transform: translateY(0); opacity: 0.45; }
+  50% { transform: translateY(-2px); opacity: 1; }
+}
+@keyframes wa-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in oklch, var(--whatsapp) 18%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in oklch, var(--whatsapp) 8%, transparent); }
+}
+
 .closing {
   padding: 5rem 1.5rem 5.5rem;
   text-align: center;
@@ -571,7 +676,17 @@
 @media (prefers-reduced-motion: reduce) {
   .ledger-rows li,
   .ledger-bar i,
-  .ledger-slip {
+  .ledger-slip,
+  .wa-bot-you,
+  .wa-bot-bot,
+  .wa-bot-typing,
+  .wa-bot-typing i,
+  .wa-bot-dot {
     animation: none;
+  }
+  .wa-bot-you,
+  .wa-bot-bot,
+  .wa-bot-typing {
+    opacity: 1;
   }
 }
