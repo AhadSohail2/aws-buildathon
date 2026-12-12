@@ -6,11 +6,11 @@ export type ButtonVariant = "primary" | "gold" | "secondary" | "danger" | "whats
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-paper hover:bg-ink-2",
-  gold: "bg-gold text-ink hover:brightness-95",
-  secondary: "border border-line bg-card text-ink hover:bg-paper",
+  primary: "bg-brand text-brand-fg hover:brightness-110",
+  gold: "bg-gold text-ink hover:brightness-95 dark:text-brand-fg",
+  secondary: "border border-line bg-card text-ink hover:bg-brand-soft",
   /** Destructive confirmations (cancel orders, delete). */
-  danger: "bg-red text-card hover:brightness-95",
+  danger: "bg-red text-card hover:brightness-95 dark:text-brand-fg",
   whatsapp: "bg-whatsapp text-card hover:brightness-95",
   /** Storefront only: uses the merchant's theme colour. */
   store: "bg-store-primary text-store-on-primary hover:brightness-95",
@@ -18,13 +18,13 @@ const variants: Record<ButtonVariant, string> = {
   storeInverse: "bg-store-on-primary text-store-primary hover:brightness-95",
 };
 
-/** Outlined button on dark surfaces (e.g. editor top bar). */
-const secondaryOnDark = "border border-paper/25 bg-transparent text-paper hover:bg-ink-2";
+/** Outlined button on inverse surfaces (e.g. editor top bar, landing). */
+const secondaryOnDark = "border border-on-inverse/25 bg-transparent text-on-inverse hover:bg-on-inverse/10";
 
 const sizes: Record<ButtonSize, string> = {
   sm: "h-8 gap-1.5 px-3.5 text-sm",
-  md: "h-11 gap-2 px-5 text-base",
-  lg: "h-13 gap-2 px-6 text-lg",
+  md: "min-h-11 gap-2 px-5 text-base",
+  lg: "min-h-12 gap-2 px-6 text-lg",
 };
 
 interface ButtonOwnProps {
@@ -47,7 +47,7 @@ export function buttonClassName({
   className,
 }: ButtonOwnProps & { className?: string }) {
   return cx(
-    "inline-flex shrink-0 items-center justify-center rounded-pill font-semibold whitespace-nowrap transition",
+    "inline-flex shrink-0 items-center justify-center rounded-input font-bold whitespace-nowrap transition duration-200",
     "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75]",
     variant === "secondary" && onDark ? secondaryOnDark : variants[variant],
@@ -84,10 +84,8 @@ export function Button({
   );
 }
 
-export type ButtonLinkProps = ButtonOwnProps &
-  Omit<ComponentPropsWithoutRef<typeof Link>, "className"> & { className?: string };
+export type ButtonLinkProps = ButtonOwnProps & ComponentPropsWithoutRef<typeof Link>;
 
-/** A link that looks like a Button. */
 export function ButtonLink({
   variant,
   size,

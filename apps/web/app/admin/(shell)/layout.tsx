@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { AdminStoreSwitcher } from "@/components/admin/store-switcher";
+import { ThemeToggle } from "@/components/admin/theme-toggle";
 import { getAdminContext } from "@/lib/data/tenant";
 
 /** Session and dashboard counts are per-request; do not prerender the shell. */
@@ -21,8 +22,8 @@ export default function AdminShellLayout({ children }: LayoutProps<"/admin">) {
 function ShellFallback() {
   return (
     <div className="flex min-h-dvh" aria-busy>
-      <div className="hidden h-dvh w-62 shrink-0 bg-ink lg:block" />
-      <div className="flex-1 px-10 py-9">
+      <div className="hidden h-dvh w-[252px] shrink-0 border-e border-line bg-card lg:block" />
+      <div className="flex-1 px-8 py-8">
         <div className="h-20 w-96 animate-pulse rounded-card bg-sand" />
         <div className="mt-6 h-72 animate-pulse rounded-card bg-sand" />
       </div>
@@ -52,13 +53,18 @@ async function Shell({ children }: { children: ReactNode }) {
     plan: { name: tenant.plan.name, used: tenant.plan.ordersUsed, limit: tenant.plan.ordersLimit, unit: "orders this month" },
     storeSwitcher: <AdminStoreSwitcher stores={stores} activeId={tenant.id} />,
     account: <AccountMenu user={{ name: user.name, email: user.email }} />,
+    footerExtra: (
+      <div className="flex justify-end px-1">
+        <ThemeToggle />
+      </div>
+    ),
   };
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh bg-paper">
       <a
         href="#main"
-        className="sr-only z-50 rounded-pill bg-gold px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+        className="sr-only z-50 rounded-pill bg-brand px-4 py-2 font-semibold text-brand-fg focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
       >
         Skip to content
       </a>
@@ -69,13 +75,19 @@ async function Shell({ children }: { children: ReactNode }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <div data-surface="dark" className="bg-ink px-5 pt-4 pb-3 text-paper lg:hidden">
-          <Logo />
+        <div className="border-b border-line bg-card px-5 pt-4 pb-3 lg:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <Logo onDark={false} />
+            <ThemeToggle />
+          </div>
           <nav aria-label="Main" className="-mx-5 mt-3 overflow-x-auto px-5">
             <ul className="flex gap-1.5">
               {nav.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} className="block rounded-pill bg-ink-2 px-3 py-1.5 text-sm whitespace-nowrap text-paper/85">
+                  <Link
+                    href={n.href}
+                    className="block rounded-[10px] bg-paper px-3 py-1.5 text-sm whitespace-nowrap text-ink/85 transition hover:bg-brand-soft"
+                  >
                     {n.label}
                   </Link>
                 </li>
@@ -84,7 +96,7 @@ async function Shell({ children }: { children: ReactNode }) {
           </nav>
         </div>
 
-        <main id="main" className="mx-auto w-full max-w-[96rem] px-5 py-8 lg:px-10 lg:py-9">
+        <main id="main" className="mx-auto w-full max-w-[1600px] px-5 py-8 lg:px-8 lg:pt-8 lg:pb-10">
           {children}
         </main>
       </div>

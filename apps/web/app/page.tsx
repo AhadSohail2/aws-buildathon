@@ -28,6 +28,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { appUrl } from "@/lib/config";
 import { PLANS } from "@/lib/plans";
+import { ThemeToggle } from "@/components/admin/theme-toggle";
 import { HeroPhone } from "./_landing/hero-phone";
 import { Reveal } from "./_landing/reveal";
 
@@ -105,23 +106,24 @@ function Feature({ icon, title, body, children, delay = 0 }: { icon: ReactNode; 
 export default function Home() {
   return (
     <div className="bg-paper text-ink">
-      <a href="#main" className="sr-only z-50 rounded-pill bg-gold px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:start-4 focus:top-4">
+      <a href="#main" className="sr-only z-50 rounded-pill bg-brand px-4 py-2 font-semibold text-brand-fg focus:not-sr-only focus:fixed focus:start-4 focus:top-4">
         Skip to content
       </a>
 
       {/* ---------------------------------------------------------- header */}
-      <header data-surface="dark" className="sticky top-[env(safe-area-inset-top,0px)] z-40 border-b border-paper/10 bg-ink/95 text-paper backdrop-blur">
+      <header data-surface="dark" className="sticky top-[env(safe-area-inset-top,0px)] z-40 border-b border-on-inverse/10 bg-inverse/95 text-on-inverse backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
           <Link href="/" aria-label="CrackAStore home">
-            <Logo />
+            <Logo onDark />
           </Link>
-          <nav aria-label="Main" className="ms-auto hidden items-center gap-6 text-sm text-paper/80 md:flex">
-            <a href="#features" className="hover:text-paper">Features</a>
-            <a href="#how" className="hover:text-paper">How it works</a>
-            <a href="#pricing" className="hover:text-paper">Pricing</a>
-            <a href="#faq" className="hover:text-paper">FAQ</a>
+          <nav aria-label="Main" className="ms-auto hidden items-center gap-6 text-sm text-on-inverse-mute md:flex">
+            <a href="#features" className="hover:text-on-inverse">Features</a>
+            <a href="#how" className="hover:text-on-inverse">How it works</a>
+            <a href="#pricing" className="hover:text-on-inverse">Pricing</a>
+            <a href="#faq" className="hover:text-on-inverse">FAQ</a>
           </nav>
           <div className="ms-auto flex items-center gap-2 md:ms-0">
+            <ThemeToggle className="border-on-inverse/20 bg-inverse text-on-inverse hover:border-gold" />
             <ButtonLink href={appUrl("/login")} variant="secondary" onDark size="sm">
               Sign in
             </ButtonLink>
@@ -134,7 +136,7 @@ export default function Home() {
 
       <main id="main">
         {/* ------------------------------------------------------------ hero */}
-        <section data-surface="dark" className="relative overflow-hidden bg-ink px-5 pt-16 pb-24 text-paper sm:px-8 lg:pt-24 lg:pb-32">
+        <section data-surface="dark" className="relative overflow-hidden bg-inverse px-5 pt-16 pb-24 text-on-inverse sm:px-8 lg:pt-24 lg:pb-32">
           {/* Woven stripes motif, echoing the storefront art. */}
           <div aria-hidden className="pointer-events-none absolute inset-y-0 end-0 hidden w-1/2 opacity-[0.06] lg:block">
             <div className="flex h-full justify-end gap-6 pe-10">
@@ -158,7 +160,7 @@ export default function Home() {
                 </h1>
               </Reveal>
               <Reveal delay={160}>
-                <p className="mt-6 max-w-xl text-lg text-paper/75">
+                <p className="mt-6 max-w-xl text-lg text-on-inverse-mute">
                   CrackAStore is the store builder with cash on delivery built in. Take orders, pack and dispatch,
                   and see exactly who owes you what.
                 </p>
@@ -171,7 +173,7 @@ export default function Home() {
                   See how it works
                 </ButtonLink>
               </Reveal>
-              <Reveal delay={320} className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-paper/70">
+              <Reveal delay={320} className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-on-inverse-mute">
                 {["No card needed", "Free plan to start", "Urdu or English store"].map((t) => (
                   <span key={t} className="inline-flex items-center gap-1.5">
                     <Check aria-hidden className="size-4 text-gold" /> {t}
@@ -195,12 +197,12 @@ export default function Home() {
                 </Card>
               </div>
               <div aria-hidden className="absolute end-0 bottom-20 hidden w-60 motion-safe:animate-float-slow sm:block lg:-end-10">
-                <Card variant="dark" padding="sm" className="border border-paper/15 shadow-mockup">
-                  <p className="text-xs text-gold">COD remitted this week</p>
-                  <p className="mt-1 font-display text-title font-semibold">
+                <Card variant="dark" padding="sm" className="shadow-mockup">
+                  <p className="text-xs text-brand-fg/80">COD remitted this week</p>
+                  <p className="mt-1 font-sans text-title font-bold">
                     <Money amount={27060000} variant="inherit" />
                   </p>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-pill bg-paper/15">
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-pill bg-brand-fg/15">
                     <div className="h-full w-[62%] origin-left rounded-pill bg-gold motion-safe:animate-grow" />
                   </div>
                 </Card>
@@ -214,7 +216,7 @@ export default function Home() {
           <div className="flex w-max motion-safe:animate-marquee">
             {[...MARQUEE, ...MARQUEE].map((t, i) => (
               <span key={i} className="flex items-center gap-6 px-6 font-mono text-sm tracking-label whitespace-nowrap uppercase">
-                {t} <span className="size-1.5 rounded-full bg-ink" />
+                {t} <span className="size-1.5 rounded-full bg-brand" />
               </span>
             ))}
           </div>
@@ -252,14 +254,14 @@ export default function Home() {
               body="Book a day’s parcels in one click, print 4×6 labels, and scan each one at handover."
               delay={100}
             >
-              <div data-surface="dark" className="relative h-36 overflow-hidden rounded-row bg-ink">
+              <div data-surface="dark" className="relative h-36 overflow-hidden rounded-row bg-inverse">
                 <span className="absolute start-4 top-4 size-6 border-s-2 border-t-2 border-gold" />
                 <span className="absolute end-4 top-4 size-6 border-e-2 border-t-2 border-gold" />
                 <span className="absolute start-4 bottom-4 size-6 border-s-2 border-b-2 border-gold" />
                 <span className="absolute end-4 bottom-4 size-6 border-e-2 border-b-2 border-gold" />
                 <div className="absolute inset-x-14 top-8 bottom-8 flex gap-[3px] bg-card px-3 py-3">
                   {Array.from({ length: 34 }, (_, i) => (
-                    <span key={i} className="bg-ink" style={{ width: ((i * 7) % 4) + 1 }} />
+                    <span key={i} className="bg-brand" style={{ width: ((i * 7) % 4) + 1 }} />
                   ))}
                 </div>
                 <span className="absolute inset-x-6 h-0.5 bg-gold motion-safe:animate-scan" style={{ top: "50%" }} />
@@ -326,11 +328,11 @@ export default function Home() {
               { icon: <Banknote aria-hidden />, title: "Take COD orders", body: "Share your store link. Orders arrive in seconds; book, label, hand over and get paid." },
             ].map((s, i) => (
               <Reveal as="li" key={s.title} delay={i * 120} className="relative">
-                <span className="relative z-10 flex size-12 items-center justify-center rounded-full bg-ink text-gold [&_svg]:size-5 [&_svg]:stroke-[1.75]">
+                <span className="relative z-10 flex size-12 items-center justify-center rounded-full bg-brand text-brand-fg [&_svg]:size-5 [&_svg]:stroke-[1.75]">
                   {s.icon}
                 </span>
-                <p className="mt-5 font-mono text-xs tracking-label text-mute uppercase">Step {i + 1}</p>
-                <h3 className="mt-1 font-display text-title font-semibold tracking-display">{s.title}</h3>
+                <p className="mt-5 text-xs font-bold tracking-label text-mute uppercase">Step {i + 1}</p>
+                <h3 className="mt-1 font-sans text-title font-bold tracking-tight">{s.title}</h3>
                 <p className="mt-2 text-md text-mute">{s.body}</p>
               </Reveal>
             ))}
@@ -368,11 +370,11 @@ export default function Home() {
                       <CardTitle as="h3">{p.name.replace(" plan", "")}</CardTitle>
                       {featured ? <Pill tone="new">Most stores</Pill> : null}
                     </div>
-                    <p className="font-display text-stat font-semibold tracking-display-lg">
+                    <p className="font-sans text-stat font-bold tracking-tight">
                       {p.price ? <Money amount={p.price} variant="inherit" /> : "Free"}
-                      {p.price ? <span className={cx("ms-1 text-md font-normal", featured ? "text-paper/60" : "text-mute")}>/ month</span> : null}
+                      {p.price ? <span className={cx("ms-1 text-md font-normal", featured ? "text-brand-fg/70" : "text-mute")}>/ month</span> : null}
                     </p>
-                    <ul className={cx("flex flex-col gap-2 text-md", featured ? "text-paper/85" : "text-ink")}>
+                    <ul className={cx("flex flex-col gap-2 text-md", featured ? "text-brand-fg/90" : "text-ink")}>
                       {[
                         `${p.ordersPerMonth.toLocaleString("en-US")} orders a month`,
                         `${p.products.toLocaleString("en-US")} products`,
@@ -414,12 +416,12 @@ export default function Home() {
         </Section>
 
         {/* ------------------------------------------------------------ CTA */}
-        <section data-surface="dark" className="bg-ink px-5 py-20 text-paper sm:px-8">
+        <section data-surface="dark" className="bg-inverse px-5 py-20 text-on-inverse sm:px-8">
           <Reveal className="mx-auto flex max-w-4xl flex-col items-center text-center">
             <h2 className="font-display text-heading font-semibold tracking-display-lg sm:text-hero">
               Your first COD order could ship tonight.
             </h2>
-            <p className="mt-4 max-w-xl text-lg text-paper/70">
+            <p className="mt-4 max-w-xl text-lg text-on-inverse-mute">
               Set up takes minutes. Add products, share your store, and start taking cash-on-delivery orders.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">

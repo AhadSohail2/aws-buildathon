@@ -87,16 +87,16 @@ export function StoreSwitcher({ stores, activeId, onSelect, pending, createHref,
           }
         }}
         className={cx(
-          "flex w-full items-center gap-3 rounded-row bg-ink-2 p-3 text-start transition hover:brightness-110 disabled:opacity-70",
-          open && "brightness-110",
+          "flex w-full items-center gap-3 rounded-row bg-paper p-3 text-start text-ink transition hover:bg-brand-soft disabled:opacity-70",
+          open && "bg-brand-soft",
         )}
       >
-        <Avatar>{initial(active.name)}</Avatar>
+        <Avatar tone="brand">{initial(active.name)}</Avatar>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-medium">{active.name}</span>
-          <span className="block truncate font-mono text-2xs text-paper/60">{active.host}</span>
+          <span className="block truncate font-mono text-2xs text-mute">{active.host}</span>
         </span>
-        <ChevronsUpDown aria-hidden className="size-4 shrink-0 stroke-[1.75] text-paper/50" />
+        <ChevronsUpDown aria-hidden className="size-4 shrink-0 stroke-[1.75] text-mute" />
       </button>
 
       {open ? (
@@ -105,9 +105,9 @@ export function StoreSwitcher({ stores, activeId, onSelect, pending, createHref,
           role="menu"
           aria-label="Your stores"
           onKeyDown={onMenuKey}
-          className="absolute inset-x-0 top-full z-30 mt-2 rounded-row border border-paper/10 bg-ink-2 p-1.5 shadow-pop"
+          className="absolute inset-x-0 top-full z-30 mt-2 rounded-row border border-line bg-card p-1.5 shadow-pop"
         >
-          <p className="px-2.5 pt-1.5 pb-1 text-2xs font-medium tracking-label text-paper/50 uppercase">Your stores</p>
+          <p className="px-2.5 pt-1.5 pb-1 text-2xs font-bold tracking-label text-mute uppercase">Your stores</p>
           <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
             {stores.map((s) => {
               const current = s.id === active.id;
@@ -122,16 +122,16 @@ export function StoreSwitcher({ stores, activeId, onSelect, pending, createHref,
                       setOpen(false);
                       if (!current) onSelect(s.id);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-input px-2.5 py-2 text-start outline-none hover:bg-ink focus-visible:bg-ink"
+                    className="flex w-full items-center gap-2.5 rounded-input px-2.5 py-2 text-start outline-none hover:bg-brand-soft focus-visible:bg-brand-soft"
                   >
-                    <Avatar size="sm" tone={current ? "gold" : "ink"}>
+                    <Avatar size="sm" tone={current ? "brand" : "gold"}>
                       {initial(s.name)}
                     </Avatar>
                     <span className="min-w-0 flex-1">
-                      <span className={cx("block truncate text-sm", current ? "font-semibold text-paper" : "text-paper/85")}>{s.name}</span>
-                      <span className="block truncate font-mono text-2xs text-paper/50">{s.host}</span>
+                      <span className={cx("block truncate text-sm", current ? "font-semibold text-ink" : "text-ink/85")}>{s.name}</span>
+                      <span className="block truncate font-mono text-2xs text-mute">{s.host}</span>
                     </span>
-                    {current ? <Check aria-hidden className="size-4 shrink-0 text-gold" /> : null}
+                    {current ? <Check aria-hidden className="size-4 shrink-0 text-brand" /> : null}
                   </button>
                 </li>
               );
@@ -139,15 +139,15 @@ export function StoreSwitcher({ stores, activeId, onSelect, pending, createHref,
           </ul>
           {createHref ? (
             <>
-              <div className="mx-2 my-1.5 border-t border-paper/10" />
+              <div className="mx-2 my-1.5 border-t border-line" />
               <Link
                 href={createHref}
                 role="menuitem"
                 tabIndex={-1}
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-input px-2.5 py-2 text-sm text-paper/85 outline-none hover:bg-ink hover:text-paper focus-visible:bg-ink"
+                className="flex items-center gap-2.5 rounded-input px-2.5 py-2 text-sm text-ink/85 outline-none hover:bg-brand-soft hover:text-ink focus-visible:bg-brand-soft"
               >
-                <span className="inline-flex size-7 items-center justify-center rounded-segment border border-dashed border-paper/25">
+                <span className="inline-flex size-7 items-center justify-center rounded-segment border border-dashed border-line">
                   <Plus aria-hidden className="size-4" />
                 </span>
                 Create a new store

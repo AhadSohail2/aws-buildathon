@@ -146,6 +146,8 @@ describe("parseTheme / storeLookStyle", () => {
     };
     const style = storeLookStyle({ theme, design }) as Record<string, string>;
     expect(style["--store-primary"]).toBe("#9C3D2A");
+    expect(style["--font-source-serif"]).toBe("var(--font-s-space-grotesk)");
+    expect(style["--font-hanken"]).toBe("var(--font-s-inter)");
     expect(style["--font-fraunces"]).toBe("var(--font-s-space-grotesk)");
     expect(style["--font-dm-sans"]).toBe("var(--font-s-inter)");
     expect(style["--shape-card"]).toBe("0px");
@@ -161,8 +163,10 @@ describe("parseTheme / storeLookStyle", () => {
   it("never points a font variable back at itself", () => {
     for (const k of FONT_KEYS) {
       const style = storeLookStyle({ theme, design: { ...DEFAULT_DESIGN, headingFont: k, bodyFont: k } }) as Record<string, string>;
-      expect(style["--font-fraunces"]).not.toMatch(/--font-(fraunces|dm-sans)\)/);
-      expect(style["--font-dm-sans"]).not.toMatch(/--font-(fraunces|dm-sans)\)/);
+      expect(style["--font-source-serif"]).not.toMatch(/--font-(source-serif|hanken|fraunces|dm-sans)\)/);
+      expect(style["--font-hanken"]).not.toMatch(/--font-(source-serif|hanken|fraunces|dm-sans)\)/);
+      expect(style["--font-fraunces"]).not.toMatch(/--font-(source-serif|hanken|fraunces|dm-sans)\)/);
+      expect(style["--font-dm-sans"]).not.toMatch(/--font-(source-serif|hanken|fraunces|dm-sans)\)/);
     }
   });
 });

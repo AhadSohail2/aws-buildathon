@@ -26,7 +26,7 @@ export function Checkbox({ indeterminate = false, invalid, label, className, ...
         aria-invalid={invalid || undefined}
         className={cx(
           "peer size-4.5 cursor-pointer appearance-none rounded-badge border bg-card",
-          "checked:border-ink checked:bg-ink indeterminate:border-ink indeterminate:bg-ink",
+          "checked:border-brand checked:bg-brand indeterminate:border-brand indeterminate:bg-brand",
           "disabled:cursor-not-allowed disabled:opacity-50",
           invalid ? "border-red" : "border-line",
         )}

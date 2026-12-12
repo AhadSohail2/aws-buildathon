@@ -303,6 +303,9 @@ export function storeLookStyle({ theme, design }: StoreLook): CSSProperties {
   const upper = design.headingCase === "upper";
   return {
     ...storeThemeStyle(theme),
+    /* Platform theme reads --font-source-serif / --font-hanken; keep legacy aliases too. */
+    "--font-source-serif": fontFamily(design.headingFont),
+    "--font-hanken": fontFamily(design.bodyFont),
     "--font-fraunces": fontFamily(design.headingFont),
     "--font-dm-sans": fontFamily(design.bodyFont),
     ...type,

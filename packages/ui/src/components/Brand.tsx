@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { cx } from "../lib/cx";
 
-/** "CrackAStore." wordmark with the marigold dot. */
-export function Logo({ onDark = true, size = "md", className }: { onDark?: boolean; size?: "md" | "lg"; className?: string }) {
+/** "CrackAStore." wordmark with the aqua brand dot. */
+export function Logo({ onDark = false, size = "md", className }: { onDark?: boolean; size?: "md" | "lg"; className?: string }) {
   return (
     <span
       className={cx(
-        "inline-flex items-baseline font-display font-semibold tracking-display",
+        "inline-flex items-baseline font-display font-black tracking-display",
         size === "md" ? "text-title" : "text-hero",
-        onDark ? "text-paper" : "text-ink",
+        onDark ? "text-on-inverse" : "text-ink",
         className,
       )}
     >
@@ -21,12 +21,12 @@ export function Logo({ onDark = true, size = "md", className }: { onDark?: boole
   );
 }
 
-export type AvatarTone = "gold" | "ink" | "red" | "store";
+export type AvatarTone = "gold" | "ink" | "red" | "store" | "brand";
 
 /** Letter tile: store switcher (rounded square) or customer (circle). */
 export function Avatar({
   children,
-  tone = "gold",
+  tone = "brand",
   shape = "square",
   size = "md",
   className,
@@ -41,9 +41,10 @@ export function Avatar({
     <span
       aria-hidden
       className={cx(
-        "inline-flex shrink-0 items-center justify-center font-display font-semibold",
-        tone === "gold" && "bg-gold text-ink",
-        tone === "ink" && "bg-ink text-gold",
+        "inline-flex shrink-0 items-center justify-center font-sans font-bold",
+        tone === "gold" && "bg-gold text-ink dark:text-brand-fg",
+        tone === "ink" && "bg-ink-2 text-gold",
+        tone === "brand" && "bg-brand text-brand-fg",
         tone === "red" && "bg-red text-card",
         tone === "store" && "bg-store-primary text-store-on-primary",
         shape === "circle" ? "rounded-full" : "rounded-segment",
@@ -58,7 +59,7 @@ export function Avatar({
   );
 }
 
-/** Small mono uppercase label above page titles: "CATALOG · 48 PRODUCTS". */
+/** Small uppercase label above page titles. */
 export function Eyebrow({
   tone = "mute",
   children,
@@ -72,9 +73,9 @@ export function Eyebrow({
   return (
     <p
       className={cx(
-        "font-mono text-xs tracking-label uppercase",
+        "text-xs font-bold tracking-label uppercase",
         tone === "mute" && "text-mute",
-        tone === "onDark" && "text-paper/60",
+        tone === "onDark" && "text-brand-fg/70",
         tone === "gold" && "text-gold",
         className,
       )}
@@ -84,7 +85,7 @@ export function Eyebrow({
   );
 }
 
-/** Admin page heading: eyebrow, big Fraunces title, actions on the end side. */
+/** Admin page heading: eyebrow, bold sans title, actions on the end side. */
 export function PageHeader({
   eyebrow,
   title,
@@ -100,10 +101,10 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cx("flex flex-wrap items-end justify-between gap-4", className)}>
+    <header className={cx("mb-7 flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="min-w-0">
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h1 className="mt-1.5 font-display text-hero font-semibold tracking-display-lg text-ink">{title}</h1>
+        <h1 className="mt-1.5 font-sans text-hero font-bold tracking-tight text-ink">{title}</h1>
         {children ? <div className="mt-3 flex flex-wrap gap-2">{children}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}

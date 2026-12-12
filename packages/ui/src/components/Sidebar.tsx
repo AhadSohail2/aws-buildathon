@@ -79,6 +79,8 @@ export interface SidebarProps {
   storeSwitcher?: ReactNode;
   /** Account controls (signed-in user, sign out), above the plan meter. */
   account?: ReactNode;
+  /** Optional slot above the account row (e.g. theme toggle). */
+  footerExtra?: ReactNode;
   className?: string;
   /** Where the logo links (default /admin, the platform admin). */
   homeHref?: string;
@@ -106,33 +108,36 @@ export function Sidebar({
   pathname = "",
   storeSwitcher,
   account,
+  footerExtra,
   className,
   homeHref = "/admin",
 }: SidebarProps) {
   return (
     <aside
-      data-surface="dark"
-      className={cx("flex h-full w-62 shrink-0 flex-col bg-ink px-5 pt-7 pb-6 text-paper", className)}
+      className={cx(
+        "flex h-full w-[252px] shrink-0 flex-col border-e border-line bg-card px-[17px] pt-7 pb-6 text-ink",
+        className,
+      )}
     >
       <Link href={homeHref} className="self-start rounded-segment px-1.5" aria-label="CrackAStore home">
-        <Logo />
+        <Logo onDark={false} />
       </Link>
 
       {storeSwitcher ? (
         <div className="mt-6">{storeSwitcher}</div>
       ) : (
-        <div className="mt-6 flex items-center gap-3 rounded-row bg-ink-2 p-3">
-          <Avatar>{store.name.charAt(0).toUpperCase()}</Avatar>
+        <div className="mt-6 flex items-center gap-3 rounded-row bg-paper p-3">
+          <Avatar tone="brand">{store.name.charAt(0).toUpperCase()}</Avatar>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-base font-medium">{store.name}</span>
-            <span className="block truncate font-mono text-2xs text-paper/60">{store.host}</span>
+            <span className="block truncate font-mono text-2xs text-mute">{store.host}</span>
           </span>
-          <ChevronsUpDown aria-hidden className="size-4 shrink-0 stroke-[1.75] text-paper/50" />
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 stroke-[1.75] text-mute" />
         </div>
       )}
 
       <nav aria-label="Main" className="mt-8">
-        <p className="px-1.5 text-2xs font-medium tracking-label text-paper/50 uppercase">{sectionLabel}</p>
+        <p className="px-1.5 text-2xs font-bold tracking-label text-mute uppercase">{sectionLabel}</p>
         <ul className="mt-2 flex flex-col gap-1">
           {items.map((item) => {
             const Icon = NAV_ICONS[item.icon] ?? Package;
@@ -143,11 +148,16 @@ export function Sidebar({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cx(
-                    "flex h-10 items-center gap-3 rounded-input px-3 text-base transition",
-                    active ? "bg-ink-2 font-semibold text-paper" : "text-paper/80 hover:bg-ink-2/60 hover:text-paper",
+                    "flex h-10 items-center gap-3 rounded-[10px] px-3 text-base font-medium transition duration-200",
+                    active
+                      ? "bg-brand font-semibold text-brand-fg"
+                      : "text-ink/80 hover:bg-brand-soft hover:text-ink",
                   )}
                 >
-                  <Icon aria-hidden className={cx("size-4.5 stroke-[1.75]", active ? "text-gold" : "text-paper/70")} />
+                  <Icon
+                    aria-hidden
+                    className={cx("size-4.5 stroke-[1.75]", active ? "text-brand-fg" : "text-mute")}
+                  />
                   <span className="flex-1">{item.label}</span>
                   {item.badge === "new" ? (
                     <Badge tone="new">NEW</Badge>
@@ -165,24 +175,25 @@ export function Sidebar({
       </nav>
 
       <div className="mt-auto flex flex-col gap-3 pt-6">
-      {account}
-      {plan ? (
-        <div className="rounded-row bg-ink-2 p-4">
-          <p className="text-sm font-semibold">{plan.name}</p>
-          <Meter
-            className="mt-3"
-            value={plan.used}
-            max={plan.limit}
-            tone="gold"
-            onDark
-            label={`${plan.name} usage`}
-            valueText={`${plan.used} of ${plan.limit} ${plan.unit}`}
-          />
-          <p className="mt-2.5 text-xs text-paper/60">
-            {plan.used.toLocaleString("en-US")} of {plan.limit.toLocaleString("en-US")} {plan.unit}
-          </p>
-        </div>
-      ) : null}
+        {footerExtra}
+        {account}
+        {plan ? (
+          <div className="rounded-row bg-brand p-4 text-brand-fg">
+            <p className="text-sm font-semibold">{plan.name}</p>
+            <Meter
+              className="mt-3"
+              value={plan.used}
+              max={plan.limit}
+              tone="gold"
+              onDark
+              label={`${plan.name} usage`}
+              valueText={`${plan.used} of ${plan.limit} ${plan.unit}`}
+            />
+            <p className="mt-2 text-2xs text-brand-fg/75">
+              {plan.used} of {plan.limit} {plan.unit}
+            </p>
+          </div>
+        ) : null}
       </div>
     </aside>
   );

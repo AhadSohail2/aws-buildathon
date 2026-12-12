@@ -188,7 +188,7 @@ export function ThemePanel({ look, onChange }: { look: StoreLook; onChange: (loo
                   onClick={() => setDesign({ headingFont: p.heading, bodyFont: p.body })}
                   className={cx(
                     "rounded-pill border px-2.5 py-1 text-xs hover:border-ink",
-                    active ? "border-ink bg-ink text-paper" : "border-line",
+                    active ? "border-brand bg-brand text-brand-fg" : "border-line",
                   )}
                   style={{ fontFamily: fontFamily(p.heading) }}
                 >

@@ -20,7 +20,7 @@ export function Chip({ children, icon, onRemove, removeLabel, selected, classNam
         "inline-flex h-7 items-center gap-1.5 rounded-pill border ps-3 text-sm font-medium",
         "[&_svg]:size-3.5 [&_svg]:stroke-[1.75]",
         onRemove ? "pe-1" : "pe-3",
-        selected ? "border-ink bg-ink text-paper" : "border-transparent bg-sand text-ink",
+        selected ? "border-brand bg-brand text-brand-fg" : "border-transparent bg-sand text-ink",
         className,
       )}
     >

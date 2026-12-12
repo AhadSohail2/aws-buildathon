@@ -78,11 +78,11 @@ export default async function GetStartedPage() {
                 return (
                   <li key={step.id} aria-current="step" className="rounded-row border border-gold bg-gold-wash p-5">
                     <div className="flex gap-4">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-sm text-gold">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand font-mono text-sm text-brand-fg">
                         {i + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-display text-title font-semibold tracking-display">{step.title}</h2>
+                        <h2 className="font-sans text-title font-bold tracking-tight">{step.title}</h2>
                         <p className="mt-0.5 text-sm text-mute">{step.description}</p>
                         <ButtonLink href={step.href} size="sm" className="mt-4">
                           Start
@@ -104,7 +104,7 @@ export default async function GetStartedPage() {
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <h2 className={cx("font-display text-title font-semibold tracking-display", !step.done && "text-mute")}>
+                    <h2 className={cx("font-sans text-title font-bold tracking-tight", !step.done && "text-mute")}>
                       {step.title}
                     </h2>
                     <p className="text-sm text-mute">{step.description}</p>
@@ -134,11 +134,11 @@ export default async function GetStartedPage() {
           <Card variant="dark">
             <Eyebrow tone="gold">Your progress</Eyebrow>
             <p className="mt-3 flex items-baseline gap-2">
-              <span className="font-display text-jumbo font-semibold">{doneCount}</span>
-              <span className="text-md text-paper/70">of {steps.length} steps</span>
+              <span className="font-sans text-jumbo font-bold">{doneCount}</span>
+              <span className="text-md text-brand-fg/70">of {steps.length} steps</span>
             </p>
             <Meter className="mt-4" size="md" onDark tone="gold" value={doneCount} max={steps.length} label="Setup progress" />
-            <p className="mt-3 text-sm text-paper/70">
+            <p className="mt-3 text-sm text-brand-fg/70">
               {minutesLeft > 0 ? `About ${minutesLeft} minutes left` : "All done — you’re live!"}
             </p>
           </Card>

@@ -533,16 +533,16 @@ function Editor({
   return (
     <div className={cx("flex h-dvh flex-col overflow-hidden bg-paper", tenant.fontClass)}>
       {/* Top bar */}
-      <header data-surface="dark" className="flex shrink-0 items-center gap-2 bg-ink px-3 py-2 text-paper md:gap-3 md:px-4">
+      <header data-surface="dark" className="flex shrink-0 items-center gap-2 bg-inverse px-3 py-2 text-on-inverse md:gap-3 md:px-4">
         <IconLink href="/admin/storefront" label="Back to storefront pages" tone="onDark" size="sm" icon={<ChevronLeft aria-hidden />} />
-        <span className="hidden sm:block"><Logo /></span>
-        <label className="ms-1 flex min-w-0 items-center gap-2 rounded-pill bg-ink-2 py-1 ps-3.5 pe-2 text-sm">
+        <span className="hidden sm:block"><Logo onDark /></span>
+        <label className="ms-1 flex min-w-0 items-center gap-2 rounded-pill bg-on-inverse/10 py-1 ps-3.5 pe-2 text-sm">
           <span className="sr-only">Page to edit</span>
           <select
             value={page.slug}
             disabled={switching}
             onChange={(e) => openPage(e.target.value)}
-            className="max-w-36 min-w-0 cursor-pointer truncate bg-transparent font-medium text-paper outline-none sm:max-w-52 [&>optgroup]:bg-card [&>optgroup]:text-ink"
+            className="max-w-36 min-w-0 cursor-pointer truncate bg-transparent font-medium text-on-inverse outline-none sm:max-w-52 [&>optgroup]:bg-card [&>optgroup]:text-ink"
           >
             {[...new Set(pages.map((p) => p.group))].map((group) => (
               <optgroup key={group} label={group}>
@@ -552,7 +552,7 @@ function Editor({
               </optgroup>
             ))}
           </select>
-          <span className="hidden truncate font-mono text-xs text-paper/60 2xl:inline">{tenant.host}</span>
+          <span className="hidden truncate font-mono text-xs text-on-inverse-mute 2xl:inline">{tenant.host}</span>
         </label>
 
         <div className="mx-auto flex items-center gap-1">
@@ -573,10 +573,10 @@ function Editor({
         </div>
 
         <span className="hidden flex-col items-end leading-tight md:flex">
-          <span className={cx("font-mono text-xs", save.kind === "error" ? "text-red-soft" : "text-paper/70")} aria-live="polite">
+          <span className={cx("font-mono text-xs", save.kind === "error" ? "text-red-soft" : "text-on-inverse-mute")} aria-live="polite">
             {statusText}
           </span>
-          <span className="text-2xs text-paper/50">{unpublished ? "Unpublished changes" : "Live"}</span>
+          <span className="text-2xs text-on-inverse-mute/80">{unpublished ? "Unpublished changes" : "Live"}</span>
         </span>
         {unpublished ? (
           <IconButton label="Discard changes" tone="onDark" size="sm" icon={<RotateCcw aria-hidden />} onClick={() => setConfirmDiscard(true)} disabled={discarding || publishing} />
@@ -702,7 +702,7 @@ function Editor({
         {drawer ? <button type="button" aria-label="Close panel" className="absolute inset-0 z-30 bg-ink/30 lg:hidden" onClick={() => setDrawer(null)} /> : null}
 
         {notice ? (
-          <p role="status" className="pointer-events-none absolute bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-pill bg-ink px-4 py-2 text-sm text-paper shadow-pop lg:bottom-6">
+          <p role="status" className="pointer-events-none absolute bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-pill bg-inverse px-4 py-2 text-sm text-on-inverse shadow-pop lg:bottom-6">
             {notice}
           </p>
         ) : null}
@@ -767,14 +767,14 @@ function BlockToolbar({
   onDelete: () => void;
   onEdit: () => void;
 }) {
-  const btn = "flex size-8 items-center justify-center rounded-segment hover:bg-ink-2 disabled:opacity-30 [&_svg]:size-4";
+  const btn = "flex size-8 items-center justify-center rounded-segment hover:bg-on-inverse/10 disabled:opacity-30 [&_svg]:size-4";
   return (
     // Inside the zoomed preview: undo the zoom so the toolbar stays readable.
     <div
       role="toolbar"
       aria-label={`${label} actions`}
       onClick={(e) => e.stopPropagation()}
-      className="flex origin-top-right items-center gap-0.5 rounded-input bg-ink p-1 text-paper shadow-pop"
+      className="flex origin-top-right items-center gap-0.5 rounded-input bg-inverse p-1 text-on-inverse shadow-pop"
       style={scale !== 1 ? { transform: `scale(${1 / scale})` } : undefined}
     >
       <span className="px-2 text-xs font-semibold whitespace-nowrap">{label}</span>

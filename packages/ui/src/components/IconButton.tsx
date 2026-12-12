@@ -8,7 +8,7 @@ const tones: Record<Tone, string> = {
   card: "border border-line bg-card text-ink hover:bg-paper",
   paper: "bg-paper text-ink hover:bg-sand",
   ghost: "text-mute hover:bg-sand hover:text-ink",
-  onDark: "text-paper/70 hover:bg-ink-2 hover:text-paper",
+  onDark: "text-on-inverse-mute hover:bg-on-inverse/10 hover:text-on-inverse",
 };
 
 function classes(tone: Tone, size: "sm" | "md", className?: string) {

@@ -24,11 +24,11 @@ export function FilterTabs({ tabs, label, className }: { tabs: FilterTab[]; labe
               aria-current={t.active ? "page" : undefined}
               className={cx(
                 "inline-flex h-9 items-center gap-2 rounded-pill px-3.5 text-sm transition",
-                t.active ? "bg-ink font-semibold text-paper" : "bg-card text-ink ring-1 ring-line hover:bg-paper",
+                t.active ? "bg-brand font-semibold text-brand-fg" : "bg-card text-ink ring-1 ring-line hover:bg-paper",
               )}
             >
               {t.label}
-              {t.count !== undefined ? <span className={cx("font-mono text-xs", t.active ? "text-gold" : "text-mute")}>{t.count}</span> : null}
+              {t.count !== undefined ? <span className={cx("font-mono text-xs", t.active ? "text-brand-fg/80" : "text-mute")}>{t.count}</span> : null}
             </Link>
           </li>
         ))}

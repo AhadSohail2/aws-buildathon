@@ -68,7 +68,7 @@ export function Segmented<V extends string = string>({
         "inline-flex items-center gap-0.5 rounded-pill p-1",
         variant === "dark" && "bg-sand/60",
         variant === "light" && "border border-line bg-paper",
-        variant === "onDark" && "bg-ink-2",
+        variant === "onDark" && "bg-on-inverse/10",
         fullWidth && "flex w-full",
         className,
       )}
@@ -92,10 +92,10 @@ export function Segmented<V extends string = string>({
               "[&_svg]:size-4 [&_svg]:stroke-[1.75]",
               size === "sm" ? "h-7 px-3 text-xs" : "h-9 px-4 text-sm",
               fullWidth && "flex-1",
-              selected && variant === "dark" && "bg-ink text-paper",
+              selected && variant === "dark" && "bg-brand text-brand-fg",
               selected && variant === "light" && "bg-card text-ink shadow-card",
-              selected && variant === "onDark" && "bg-gold text-ink",
-              !selected && (variant === "onDark" ? "text-paper/60 hover:text-paper" : "text-mute hover:text-ink"),
+              selected && variant === "onDark" && "bg-gold text-ink dark:text-brand-fg",
+              !selected && (variant === "onDark" ? "text-on-inverse-mute hover:text-on-inverse" : "text-mute hover:text-ink"),
             )}
           >
             {opt.icon}

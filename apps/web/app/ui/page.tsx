@@ -61,23 +61,26 @@ const nav: NavItem[] = [
 ];
 
 const swatches = [
-  ["ink", "bg-ink", "#14201B"],
-  ["ink-2", "bg-ink-2", "#1E2F28"],
-  ["paper", "bg-paper", "#F5F0E6"],
-  ["card", "bg-card", "#FFFCF5"],
-  ["line", "bg-line", "#E4DCCB"],
-  ["mute", "bg-mute", "#6F7A72"],
-  ["gold", "bg-gold", "#F4A62A"],
-  ["gold-soft", "bg-gold-soft", "#FBE7BE"],
-  ["gold-wash", "bg-gold-wash", "#FDF3DC"],
-  ["green", "bg-green", "#1E6B4E"],
-  ["green-soft", "bg-green-soft", "#D9EBDD"],
-  ["blue", "bg-blue", "#2F5D8A"],
-  ["blue-soft", "bg-blue-soft", "#DCE6F0"],
-  ["red", "bg-red", "#C9482B"],
-  ["red-soft", "bg-red-soft", "#F6D9CE"],
-  ["red-wash", "bg-red-wash", "#FBEAE3"],
-  ["sand", "bg-sand", "#E9E1CF"],
+  ["ink", "bg-ink", "foreground"],
+  ["ink-2", "bg-ink-2", "indigo-deep"],
+  ["brand", "bg-brand", "primary teal"],
+  ["brand-soft", "bg-brand-soft", "teal soft"],
+  ["inverse", "bg-inverse", "story panel"],
+  ["paper", "bg-paper", "background"],
+  ["card", "bg-card", "surface"],
+  ["line", "bg-line", "border"],
+  ["mute", "bg-mute", "muted text"],
+  ["gold", "bg-gold", "aqua highlight"],
+  ["gold-soft", "bg-gold-soft", "aqua soft"],
+  ["gold-wash", "bg-gold-wash", "aqua wash"],
+  ["green", "bg-green", "success"],
+  ["green-soft", "bg-green-soft", "success soft"],
+  ["blue", "bg-blue", "info"],
+  ["blue-soft", "bg-blue-soft", "info soft"],
+  ["red", "bg-red", "madder"],
+  ["red-soft", "bg-red-soft", "madder soft"],
+  ["red-wash", "bg-red-wash", "madder wash"],
+  ["sand", "bg-sand", "muted surface"],
   ["whatsapp", "bg-whatsapp", "#16824A"],
 ] as const;
 
@@ -155,7 +158,7 @@ export default function UiPreviewPage() {
       </nav>
 
       {/* ---------------------------------------------------------------- Brand */}
-      <Section id="brand" title="Brand foundations" note="Figma 00 · node 9:148">
+      <Section id="brand" title="Brand foundations" note="Lovable design system · cool stone / teal / coral / aqua">
         <Card variant="dark" padding="lg" className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
           <div>
             <Logo size="lg" />
@@ -180,14 +183,14 @@ export default function UiPreviewPage() {
               <div className="flex items-center gap-4">
                 <dt className="w-20 font-display text-hero font-semibold tracking-display-lg">Aa</dt>
                 <dd>
-                  <span className="block text-base font-semibold">Fraunces</span>
+                  <span className="block text-base font-semibold">Source Serif 4</span>
                   <span className="text-xs text-paper/60">Display & numbers</span>
                 </dd>
               </div>
               <div className="flex items-center gap-4">
                 <dt className="w-20 font-sans text-heading">Aa</dt>
                 <dd>
-                  <span className="block text-base font-semibold">DM Sans</span>
+                  <span className="block text-base font-semibold">Hanken Grotesk</span>
                   <span className="text-xs text-paper/60">Interface</span>
                 </dd>
               </div>
@@ -314,7 +317,7 @@ export default function UiPreviewPage() {
       </Section>
 
       {/* ---------------------------------------------------------------- Stats */}
-      <Section id="stats" title="StatCard" note="Fraunces value · sub pill · hero on ink">
+      <Section id="stats" title="StatCard" note="Bold sans value · sub pill · hero on brand">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             variant="hero"

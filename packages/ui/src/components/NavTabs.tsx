@@ -36,7 +36,7 @@ export function NavTabs({
                 aria-current={active ? "page" : undefined}
                 className={cx(
                   "inline-flex h-9 items-center rounded-pill px-4 text-sm font-medium whitespace-nowrap transition",
-                  active ? "bg-ink text-paper" : "text-mute hover:text-ink",
+                  active ? "bg-brand text-brand-fg" : "text-mute hover:text-ink",
                 )}
               >
                 {t.label}

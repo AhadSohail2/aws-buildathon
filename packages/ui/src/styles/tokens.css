@@ -1,71 +1,139 @@
 /*
  * CrackAStore platform design tokens — the single source of truth.
- * Source: Figma "00 Brand foundations" (node 9:148) + Build Brief.
+ * Visual system ported from the Lovable CrackAStore UI (cool stone / teal / coral / aqua).
+ * Existing token NAMES are preserved so Tailwind utilities (`bg-paper`, `text-ink`, …) keep working.
  *
- * Components may only reference these (via the Tailwind theme in theme.css).
  * Merchant storefront colours are NOT here: they are tenant data, injected as
  * --store-* variables on storefront pages only (see storeThemeStyle()).
  */
 :root {
-  /* Colour */
-  --ink: #14201b;
-  --ink-2: #1e2f28;
-  --paper: #f5f0e6;
-  --card: #fffcf5;
-  --line: #e4dccb;
-  --mute: #6f7a72;
+  color-scheme: light;
 
-  --gold: #f4a62a;
-  --gold-soft: #fbe7be;
-  --gold-wash: #fdf3dc;
+  /* Colour — Lovable 60/30/10 (stone ~235 / teal ~210 / coral ~25) + aqua ~195 */
+  --ink: oklch(0.22 0.04 235);
+  --ink-2: oklch(0.3 0.055 220);
+  --paper: oklch(0.97 0.01 235);
+  --card: oklch(0.995 0.004 235);
+  --line: oklch(0.86 0.02 235);
+  --mute: oklch(0.42 0.03 235);
 
-  --green: #1e6b4e;
-  --green-soft: #d9ebdd;
+  /* Brand primary (teal) — buttons, active nav */
+  --brand: oklch(0.4 0.075 210);
+  --brand-fg: oklch(0.98 0.01 210);
+  --brand-soft: oklch(0.93 0.025 210);
 
-  --blue: #2f5d8a;
-  --blue-soft: #dce6f0;
+  /* Inverse surfaces (landing hero, auth story, editor chrome) — stay dark in both themes */
+  --inverse: oklch(0.3 0.055 220);
+  --on-inverse: oklch(0.96 0.015 220);
+  --on-inverse-mute: oklch(0.78 0.035 220);
 
-  --red: #c9482b;
-  --red-soft: #f6d9ce;
-  --red-wash: #fbeae3;
+  /* Aqua highlight (Lovable “gold” / marigold — no yellow) */
+  --gold: oklch(0.68 0.09 195);
+  --gold-soft: oklch(0.94 0.03 210);
+  --gold-wash: oklch(0.96 0.02 210);
 
-  --sand: #e9e1cf;
+  --green: oklch(0.48 0.1 155);
+  --green-soft: oklch(0.94 0.04 155);
 
-  /* Not in the brief's table: the WhatsApp button colour seen in screens 05/06.
-     Darkened from the brand green so white text passes WCAG AA (4.5:1). */
-  --whatsapp: #16824a;
+  --blue: oklch(0.45 0.08 230);
+  --blue-soft: oklch(0.93 0.025 230);
 
-  /* Shape */
+  --red: oklch(0.48 0.14 25);
+  --red-soft: oklch(0.95 0.03 30);
+  --red-wash: oklch(0.97 0.02 30);
+
+  --sand: oklch(0.94 0.015 235);
+
+  /* WhatsApp control colour; darkened for white text WCAG AA */
+  --whatsapp: oklch(0.45 0.1 155);
+
+  /* Shape — flatter Lovable radii */
   --shape-badge: 6px;
   --shape-segment: 8px;
-  --shape-input: 12px;
-  --shape-row: 13px;
-  --shape-card: 22px;
-  --shape-frame: 40px;
+  --shape-input: 8px;
+  --shape-row: 10px;
+  --shape-card: 12px;
+  --shape-frame: 16px;
   --shape-pill: 999px;
 
   /* Depth */
-  --depth-card: 0 1px 3px rgba(20, 32, 27, 0.07);
-  --depth-mockup: 0 18px 48px rgba(20, 32, 27, 0.16);
-  /* Menus, dropdowns and dialogs floating over the page. */
-  --depth-pop: 0 12px 32px -6px rgba(20, 32, 27, 0.18), 0 2px 6px rgba(20, 32, 27, 0.08);
+  --depth-card: 0 1px 0 oklch(0.26 0.04 235 / 6%), 0 8px 24px -10px oklch(0.3 0.05 220 / 18%);
+  --depth-mockup: 0 18px 48px oklch(0.3 0.05 220 / 16%);
+  --depth-pop: 0 12px 32px -6px oklch(0.3 0.05 220 / 18%), 0 2px 6px oklch(0.26 0.04 235 / 8%);
 
-  /* Focus ring colour; dark surfaces swap it to gold via [data-surface="dark"]. */
-  --focus-ring: var(--ink);
-
-  /* Input background: card on the paper app background, paper inside cards. */
+  --focus-ring: var(--brand);
   --field-bg: var(--card);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-surface="card"] {
   --field-bg: var(--paper);
 }
 
-/* Paper panels inside cards (mapping rows) switch inputs back to card. */
 [data-surface="paper"] {
   --field-bg: var(--card);
 }
 
 [data-surface="dark"] {
+  --focus-ring: var(--gold);
+}
+
+/*
+ * Night mode — deep teal room, aqua highlights (from Lovable .dark).
+ * Applied via `class="dark"` on <html>.
+ */
+.dark {
+  color-scheme: dark;
+
+  --ink: oklch(0.95 0.015 220);
+  --ink-2: oklch(0.16 0.035 225);
+  --paper: oklch(0.2 0.03 230);
+  --card: oklch(0.25 0.035 230);
+  --line: oklch(0.36 0.04 230);
+  --mute: oklch(0.74 0.03 230);
+
+  --brand: oklch(0.78 0.09 195);
+  --brand-fg: oklch(0.22 0.04 230);
+  --brand-soft: oklch(0.32 0.045 220);
+
+  --inverse: oklch(0.16 0.035 225);
+  --on-inverse: oklch(0.95 0.015 220);
+  --on-inverse-mute: oklch(0.74 0.03 230);
+
+  --gold: oklch(0.75 0.09 195);
+  --gold-soft: oklch(0.32 0.04 210);
+  --gold-wash: oklch(0.28 0.04 210);
+
+  --green: oklch(0.78 0.11 155);
+  --green-soft: oklch(0.3 0.05 155);
+
+  --blue: oklch(0.78 0.08 230);
+  --blue-soft: oklch(0.32 0.045 230);
+
+  --red: oklch(0.78 0.11 30);
+  --red-soft: oklch(0.3 0.05 30);
+  --red-wash: oklch(0.28 0.045 30);
+
+  --sand: oklch(0.28 0.03 230);
+
+  --whatsapp: oklch(0.55 0.12 155);
+
+  --depth-card: 0 1px 0 oklch(0 0 0 / 30%), 0 8px 24px -10px oklch(0 0 0 / 55%);
+  --depth-mockup: 0 18px 48px oklch(0 0 0 / 45%);
+  --depth-pop: 0 12px 32px -6px oklch(0 0 0 / 50%), 0 2px 6px oklch(0 0 0 / 25%);
+
+  --focus-ring: var(--gold);
+  --field-bg: var(--card);
+}
+
+.dark [data-surface="card"] {
+  --field-bg: var(--paper);
+}
+
+.dark [data-surface="paper"] {
+  --field-bg: var(--card);
+}
+
+.dark [data-surface="dark"] {
   --focus-ring: var(--gold);
 }

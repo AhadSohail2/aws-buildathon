@@ -11,22 +11,22 @@ export type CardVariant =
   | "highlight";
 
 const variants: Record<CardVariant, string> = {
-  default: "border border-line bg-card text-ink shadow-card",
-  /** Ink card: hero stats, rider card, scanner. */
-  dark: "bg-ink text-paper shadow-card",
+  default: "border border-line bg-card text-ink",
+  /** Brand-filled card: hero stats, scanner. */
+  dark: "bg-brand text-brand-fg",
   /** Gold wash with gold outline: the current onboarding step, DNS pending. */
   warning: "border border-gold bg-gold-wash text-ink",
   /** Card with red outline: mismatch review. */
-  danger: "border border-red bg-card text-ink shadow-card",
+  danger: "border border-red bg-card text-ink",
   /** Red wash with red outline: disputed money. */
   dangerWash: "border border-red bg-red-wash text-ink",
   /** Soft green note: low return risk, "fast" hints. */
   success: "bg-green-soft text-green",
-  /** Soft gold panel without border: needs attention, tips. */
+  /** Soft aqua panel without border: needs attention, tips. */
   highlight: "bg-gold-soft text-ink",
 };
 
-const paddings = { none: "", sm: "p-4", md: "p-5", lg: "p-6" } as const;
+const paddings = { none: "", sm: "p-4", md: "p-5", lg: "p-5" } as const;
 
 type CardProps<T extends ElementType> = {
   as?: T;
@@ -66,7 +66,7 @@ export function CardTitle({
   children: ReactNode;
 }) {
   return (
-    <Tag className={cx("font-display text-title font-semibold tracking-display", className)}>{children}</Tag>
+    <Tag className={cx("text-lg font-bold tracking-tight", className)}>{children}</Tag>
   );
 }
 

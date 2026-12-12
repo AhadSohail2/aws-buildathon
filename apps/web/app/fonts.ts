@@ -1,17 +1,16 @@
-import { DM_Sans, Fraunces, JetBrains_Mono } from "next/font/google";
+import { Hanken_Grotesk, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 
-/** Display, numbers, card titles. */
-export const fraunces = Fraunces({
+/** Display headings (Lovable Source Serif 4). */
+export const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  axes: ["opsz"],
+  variable: "--font-source-serif",
   display: "swap",
 });
 
-/** Interface. */
-export const dmSans = DM_Sans({
+/** Interface body (Lovable Hanken Grotesk). */
+export const hanken = Hanken_Grotesk({
   subsets: ["latin"],
-  variable: "--font-dm-sans",
+  variable: "--font-hanken",
   display: "swap",
 });
 
@@ -22,4 +21,4 @@ export const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const fontVariables = [fraunces.variable, dmSans.variable, jetbrainsMono.variable].join(" ");
+export const fontVariables = [sourceSerif.variable, hanken.variable, jetbrainsMono.variable].join(" ");

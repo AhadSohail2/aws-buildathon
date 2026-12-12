@@ -29,7 +29,7 @@ export function RadioCard({ title, description, tone = "ink", className, ...inpu
           "relative flex size-5.5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-line bg-card",
           tone === "store"
             ? "peer-checked:border-store-primary peer-checked:bg-store-primary"
-            : "peer-checked:border-ink peer-checked:bg-ink",
+            : "peer-checked:border-brand peer-checked:bg-brand",
           "after:size-2 after:rounded-full after:bg-card after:opacity-0 peer-checked:after:opacity-100",
         )}
       />

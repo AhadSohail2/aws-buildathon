@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { themeInitScript } from "@/components/admin/theme-toggle";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -11,8 +12,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" dir="ltr" className={`${fontVariables} h-full`}>
-      <body className="min-h-full bg-paper text-ink">{children}</body>
+    <html lang="en" dir="ltr" className={`${fontVariables} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-full bg-paper text-ink antialiased">{children}</body>
     </html>
   );
 }
