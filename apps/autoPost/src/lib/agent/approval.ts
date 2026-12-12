@@ -9,6 +9,7 @@ import {
   sendDraftReadyEmail,
   sendPostFailedEmail,
 } from "@/lib/email";
+import { notifyAdminInstagramDraft } from "@/lib/whatsapp/notify-draft";
 import { publishGeneratedPost } from "./publish-post";
 // Type-only import: erased at build time, so the trigger task module is never
 // bundled into Next.js. We trigger it by id via `tasks.trigger`.
@@ -17,10 +18,12 @@ import type { approvalTimerTask } from "../../../trigger/approval-timer";
 /**
  * Approval system (Feature 5).
  *
- * Routes a freshly generated post into one of three flows based on the
- * account's `ApprovalMode`, issues one-time approval tokens, and schedules the
- * Trigger.dev approval-timer for the NOTIFY_AND_WAIT timeout. Also exposes the
- * token-claim primitives used by the approve/reject routes and the timer.
+ * When the store owner has WhatsApp connected with an admin phone, drafts are
+ * sent there for YES approval — never AUTO_UPLOAD and never the approval-timer
+ * (silence / reject does not publish).
+ *
+ * Otherwise routes by `ApprovalMode`: email tokens + Trigger.dev approval-timer
+ * for NOTIFY_AND_WAIT, immediate publish for AUTO_UPLOAD, or draft-only email.
  */
 
 /** Default wait window when an account has no explicit `waitDurationMinutes`. */
@@ -109,6 +112,19 @@ export async function routeGeneratedPost(
   const hashtags = readHashtags(post.hashtags);
   const mode = post.account.settings?.approvalMode ?? "NOTIFY_AND_WAIT";
 
+  // WhatsApp YES approval wins over AUTO_UPLOAD / email timer / draft-only.
+  if (post.imageUrl) {
+    const viaWhatsApp = await routeViaWhatsAppApproval({
+      userId: post.userId,
+      postId: post.id,
+      imageUrl: post.imageUrl,
+      caption: post.caption,
+      hashtags: post.hashtags,
+      title: post.title,
+    });
+    if (viaWhatsApp) return viaWhatsApp;
+  }
+
   if (mode === "AUTO_UPLOAD") {
     return routeAutoUpload(postId, options.timezone);
   }
@@ -128,7 +144,7 @@ export async function routeGeneratedPost(
     return { action: "DRAFT_SENT", postId };
   }
 
-  // NOTIFY_AND_WAIT (default).
+  // NOTIFY_AND_WAIT (default) — email + optional timeout auto-post.
   const waitMinutes =
     post.account.settings?.waitDurationMinutes ?? DEFAULT_WAIT_MINUTES;
 
@@ -171,6 +187,35 @@ export async function routeGeneratedPost(
   }
 
   return { action: "NOTIFY_SENT", postId, approvalTokenId: id };
+}
+
+/**
+ * Prefer WhatsApp admin YES when available. Returns null so callers fall back
+ * to email / AUTO_UPLOAD when the store has no WhatsApp admin.
+ */
+async function routeViaWhatsAppApproval(input: {
+  userId: string;
+  postId: string;
+  imageUrl: string;
+  caption: string | null;
+  hashtags: unknown;
+  title: string | null;
+}): Promise<RouteResult | null> {
+  const result = await notifyAdminInstagramDraft(input);
+
+  if (result.reason === "no_store" || result.reason === "no_whatsapp") {
+    return null;
+  }
+
+  // Do not create an approval token or schedule approval-timer. Reject / ignore
+  // must leave the draft unpublished until an explicit YES.
+  return {
+    action: "NOTIFY_SENT",
+    postId: input.postId,
+    ...(result.reason === "send_failed"
+      ? { error: "WhatsApp approval notify failed." }
+      : {}),
+  };
 }
 
 async function routeAutoUpload(

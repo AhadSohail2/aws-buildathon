@@ -331,7 +331,8 @@ export async function processAccount(
     };
   }
 
-  // Step 8 — route by approval mode (publishes / emails as appropriate).
+  // Step 8 — route approval. WhatsApp admin → YES wait (no auto-upload / timer).
+  // Otherwise ApprovalMode (email, AUTO_UPLOAD, or draft-only).
   const route = await routeGeneratedPost(postId, { timezone: tz });
   const actionTaken = actionFromRoute(route.action);
 

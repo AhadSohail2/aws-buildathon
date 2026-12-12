@@ -12,8 +12,11 @@ import { publishGeneratedPost } from "@/lib/agent/publish-post";
 /**
  * Approval timer (Feature 5.2).
  *
- * Triggered with `{ delay: approvalExpiresAt }` when a post enters
- * NOTIFY_AND_WAIT. When it fires:
+ * Triggered with `{ delay: approvalExpiresAt }` only for the email
+ * NOTIFY_AND_WAIT path. WhatsApp YES approval never schedules this task, so
+ * silence there never publishes.
+ *
+ * When it fires:
  *  - If the user already approved/rejected (token used) → do nothing.
  *  - Otherwise auto-post and email an "auto-posted after timeout" notice.
  *
