@@ -26,6 +26,13 @@ describe("buildAdminSystemPrompt", () => {
     expect(prompt).toMatch(/supplier/i);
     expect(prompt).toMatch(/not ["']dispatched["']/i);
     expect(prompt).toMatch(/to confirm|packed|booked/i);
+    expect(prompt).toMatch(/aaj kya hai/i);
+    expect(prompt).toMatch(/list_orders with status no_reply/);
+    expect(prompt).toMatch(/list_low_stock/);
+    expect(prompt).toMatch(/Packed and not yet booked/);
+    expect(prompt).toMatch(/Do not offer ads, discounts/);
+    expect(prompt).toMatch(/confirm_and_pack/);
+    expect(prompt).toMatch(/update_stock/);
   });
 
   it("lists every catalog tool so the prompt cannot drift", () => {

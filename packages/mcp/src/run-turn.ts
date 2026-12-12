@@ -107,7 +107,7 @@ export async function runAdminTurn(input: RunAdminTurnInput): Promise<RunAdminTu
       system: buildAdminSystemPrompt(storeMeta.storeName ?? undefined),
       messages,
       tools,
-      stopWhen: stepCountIs(5),
+      stopWhen: stepCountIs(8),
     });
 
     const text = (result.text ?? "").trim() || fallbackForPending(pending, input.messageText);
