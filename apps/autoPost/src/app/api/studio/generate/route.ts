@@ -13,7 +13,6 @@ interface GenerateBody {
 
 const PLATFORM_MAP: Record<string, Platform> = {
   instagram: "INSTAGRAM",
-  linkedin: "LINKEDIN",
 };
 
 /**

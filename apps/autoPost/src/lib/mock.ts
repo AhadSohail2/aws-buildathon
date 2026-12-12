@@ -7,7 +7,7 @@ export type PostStatus =
   | "uploaded"
   | "failed";
 
-export type Platform = "linkedin" | "instagram";
+export type Platform = "instagram";
 
 export interface Post {
   id: string;
@@ -54,14 +54,6 @@ export const brand = {
 };
 
 export const platformIntel = {
-  linkedin: {
-    audience: "Founders, product leaders, fellow designers",
-    pillars: ["Process behind the work", "Founder lessons", "Studio culture", "Design opinions"],
-    posting: "Tue / Thu mornings, 9:00am local",
-    caption: "Long-form, narrative, 3–5 short paragraphs",
-    hashtags: "Minimal — 2 to 3, lowercase",
-    cta: "Soft — 'curious to hear yours', 'reply if this resonates'",
-  },
   instagram: {
     audience: "Creative directors, brand builders, design-curious founders",
     pillars: ["Behind-the-scenes", "Mood references", "Type & color studies", "Client reveals"],
@@ -73,26 +65,10 @@ export const platformIntel = {
 };
 
 export const accounts: Account[] = [
-  { platform: "linkedin", connected: true, handle: "lumen-studio", followers: 4820 },
   { platform: "instagram", connected: true, handle: "@lumen.studio", followers: 12400 },
 ];
 
 export const posts: Post[] = [
-  {
-    id: "p1",
-    caption:
-      "We almost didn't ship this one. The first three rounds felt right but read flat — it took a fourth pass to find the warmth that made the system feel inevitable.",
-    hashtags: ["#brandidentity", "#designprocess"],
-    cta: "What's a project you almost killed?",
-    platform: "linkedin",
-    status: "pending",
-    source: "ai",
-    createdAt: "2026-06-18T08:12:00Z",
-    scheduledFor: "2026-06-19T09:00:00Z",
-    prompt: "Reflection on iteration in a recent brand project",
-    model: "Lumen v3",
-    image: "creator-mustard",
-  },
   {
     id: "p2",
     caption: "Quiet morning. Type studies for a wellness brand we'll show soon.",
@@ -105,18 +81,6 @@ export const posts: Post[] = [
     scheduledFor: "2026-06-18T11:00:00Z",
     model: "Lumen v3",
     image: "studio-result",
-  },
-  {
-    id: "p3",
-    caption:
-      "A short note on naming: the brief said 'modern, premium, trustworthy' — three words that mean nothing. Here's how we got to one that did.",
-    hashtags: ["#naming", "#brandstrategy"],
-    cta: "How do you cut through vague briefs?",
-    platform: "linkedin",
-    status: "uploaded",
-    source: "manual",
-    createdAt: "2026-06-15T09:02:00Z",
-    image: "creator-chair",
   },
   {
     id: "p4",
@@ -132,16 +96,6 @@ export const posts: Post[] = [
     image: "hero-bg",
   },
   {
-    id: "p5",
-    caption: "Draft — three openings, none of them right yet.",
-    hashtags: [],
-    cta: "",
-    platform: "linkedin",
-    status: "draft",
-    source: "manual",
-    createdAt: "2026-06-18T06:00:00Z",
-  },
-  {
     id: "p6",
     caption: "Failed to publish — Instagram token expired.",
     hashtags: ["#process"],
@@ -153,33 +107,9 @@ export const posts: Post[] = [
     model: "Lumen v2",
     image: "auth-bg",
   },
-  {
-    id: "p7",
-    caption:
-      "Rejected this one — it was too clever and not honest enough. The AI suggested a punchline; we wanted a reflection.",
-    hashtags: ["#writing"],
-    cta: "",
-    platform: "linkedin",
-    status: "rejected",
-    source: "ai",
-    createdAt: "2026-06-13T08:00:00Z",
-    model: "Lumen v3",
-    prompt: "Witty post about late nights",
-    image: "creator-smile",
-  },
 ];
 
 export const planItems: PlanItem[] = [
-  {
-    id: "pl1",
-    topic: "How we name brands",
-    goal: "Authority",
-    description: "A 4-step framework with one real example from this quarter.",
-    cta: "Reply with the worst brief you've ever received",
-    platform: "linkedin",
-    date: "2026-06-15",
-    status: "planned",
-  },
   {
     id: "pl2",
     topic: "Sage palette reveal",
@@ -189,16 +119,6 @@ export const planItems: PlanItem[] = [
     platform: "instagram",
     date: "2026-06-16",
     status: "in-progress",
-  },
-  {
-    id: "pl3",
-    topic: "Studio diary: June",
-    goal: "Connection",
-    description: "What we shipped, what we killed, what we learned.",
-    cta: "What did your month look like?",
-    platform: "linkedin",
-    date: "2026-06-18",
-    status: "planned",
   },
   {
     id: "pl4",
@@ -221,16 +141,6 @@ export const planItems: PlanItem[] = [
     status: "planned",
   },
   {
-    id: "pl6",
-    topic: "Quiet briefs win",
-    goal: "Authority",
-    description: "Why the best clients write short, specific briefs.",
-    cta: "Your worst brief?",
-    platform: "linkedin",
-    date: "2026-06-20",
-    status: "planned",
-  },
-  {
     id: "pl7",
     topic: "Saturday studio reset",
     goal: "Connection",
@@ -243,17 +153,17 @@ export const planItems: PlanItem[] = [
 ];
 
 export const activity = [
-  { id: "a1", type: "generated", text: "AI drafted a post for LinkedIn — pending your approval", time: "12m ago" },
+  { id: "a1", type: "generated", text: "AI drafted an Instagram post — pending your approval", time: "12m ago" },
   { id: "a2", type: "uploaded", text: "Posted to Instagram · Color study #214", time: "2h ago" },
-  { id: "a3", type: "detected", text: "Missed scheduled post detected · 11:00 LinkedIn", time: "yesterday" },
+  { id: "a3", type: "detected", text: "Missed scheduled Instagram post detected · 11:00", time: "yesterday" },
   { id: "a4", type: "brand", text: "Brand profile updated — tone refined", time: "2d ago" },
   { id: "a5", type: "approved", text: "You approved 3 posts in the queue", time: "3d ago" },
 ];
 
 export const notifications = [
-  { id: "n1", group: "Today", type: "approval", title: "Approval needed", body: "AI drafted a LinkedIn post for tomorrow 9:00am.", time: "12m" },
+  { id: "n1", group: "Today", type: "approval", title: "Approval needed", body: "AI drafted an Instagram post for tomorrow 9:00am.", time: "12m" },
   { id: "n2", group: "Today", type: "success", title: "Posted to Instagram", body: "Color study #214 went live.", time: "2h" },
-  { id: "n3", group: "Earlier", type: "warning", title: "Missed post detected", body: "Yesterday's 11:00 LinkedIn post was skipped.", time: "1d" },
+  { id: "n3", group: "Earlier", type: "warning", title: "Missed post detected", body: "Yesterday's 11:00 Instagram post was skipped.", time: "1d" },
   { id: "n4", group: "Earlier", type: "error", title: "Upload failed", body: "Instagram token expired — reconnect to resume.", time: "4d" },
 ];
 

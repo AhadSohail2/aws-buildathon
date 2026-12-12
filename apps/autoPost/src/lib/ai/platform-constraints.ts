@@ -10,18 +10,12 @@ export interface PlatformConstraints {
   hashtagGuidance: string;
 }
 
-const CONSTRAINTS: Record<Platform, PlatformConstraints> = {
+const CONSTRAINTS: Partial<Record<Platform, PlatformConstraints>> = {
   INSTAGRAM: {
     captionLimit: 2200,
     imageSize: "1024x1536",
     outputDimensions: { width: 1080, height: 1350 },
     hashtagGuidance: "Use 5–15 relevant hashtags; mix broad and niche tags.",
-  },
-  LINKEDIN: {
-    captionLimit: 3000,
-    imageSize: "1536x1024",
-    outputDimensions: { width: 1200, height: 627 },
-    hashtagGuidance: "Use 3–5 professional hashtags at the end of the caption.",
   },
   FACEBOOK: {
     captionLimit: 63206,
@@ -44,7 +38,7 @@ const CONSTRAINTS: Record<Platform, PlatformConstraints> = {
 };
 
 export function getPlatformConstraints(platform: Platform): PlatformConstraints {
-  return CONSTRAINTS[platform];
+  return CONSTRAINTS[platform] ?? CONSTRAINTS.INSTAGRAM!;
 }
 
 export function formatPlatformName(platform: Platform): string {

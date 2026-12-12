@@ -51,8 +51,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     postId: post.id,
-    platform:
-      post.account.platform === "LINKEDIN" ? "linkedin" : "instagram",
+    platform: post.account.platform.toLowerCase(),
     status: post.status,
     imageUrl: post.imageUrl,
     imageProvider: post.imageProvider,

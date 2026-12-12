@@ -1,5 +1,5 @@
 "use client";
-import { FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaInstagram } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Loader2, Plus, Sparkles, X } from "lucide-react";
@@ -55,7 +55,6 @@ const EMPTY_INTEL: InstagramIntel = {
 };
 
 export default function Brand() {
-  const [tab, setTab] = useState<"linkedin" | "instagram">("instagram");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -254,25 +253,11 @@ export default function Brand() {
         </div>
 
         <div className="glass rounded-[1.75rem] p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div className="font-display text-2xl">Per-platform voice</div>
-            <div className="flex items-center gap-1 bg-cream-soft rounded-full p-1">
-              <TabBtn active={tab === "instagram"} onClick={() => setTab("instagram")} icon={<FaInstagram className="h-3.5 w-3.5" />}>Instagram</TabBtn>
-              <TabBtn active={tab === "linkedin"} onClick={() => setTab("linkedin")} icon={<FaLinkedin className="h-3.5 w-3.5" />}>LinkedIn</TabBtn>
-            </div>
+          <div className="mb-5">
+            <div className="font-display text-2xl">Instagram voice</div>
           </div>
 
-          {tab === "linkedin" ? (
-            <motion.div key="linkedin" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center justify-center text-center py-20 px-6">
-              <div className="h-14 w-14 rounded-2xl bg-[#0a66c2]/10 grid place-items-center text-[#0a66c2] mb-4">
-                <FaLinkedin className="h-7 w-7" />
-              </div>
-              <div className="font-display text-xl">LinkedIn is coming soon</div>
-              <p className="mt-2 text-sm text-ink/50 max-w-sm">Per-platform voice for LinkedIn isn&apos;t available yet. For now, your brand intelligence is tuned for Instagram.</p>
-              <span className="mt-4 text-[10px] uppercase tracking-wider px-3 py-1 rounded-full bg-ink/5 text-ink/50">Not connected</span>
-            </motion.div>
-          ) : (
-            <motion.div key="instagram" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
               {account && (
                 <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-cream-soft to-cream-soft/40 border border-sage/10 p-3">
                   <div className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-pink-500 to-orange-400 grid place-items-center text-white flex-shrink-0 ring-2 ring-background">
@@ -323,7 +308,6 @@ export default function Brand() {
                 </div>
               )}
             </motion.div>
-          )}
         </div>
       </div>
 
@@ -376,14 +360,6 @@ function EditField({ k, v, onChange, multi }: { k: string; v: string; onChange: 
         />
       )}
     </div>
-  );
-}
-
-function TabBtn({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} className={cn("flex items-center gap-2 px-3.5 h-8 rounded-full text-xs transition", active ? "bg-sage-deep text-cream shadow" : "text-ink/70 hover:text-ink")}>
-      {icon}{children}
-    </button>
   );
 }
 

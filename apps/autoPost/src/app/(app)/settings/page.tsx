@@ -1,6 +1,6 @@
 "use client";
 
-import { FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaInstagram } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -507,17 +507,6 @@ function AccountsTab({
   return (
     <Card title="Connected accounts">
       <div className="space-y-3">
-        <Acc
-          icon={<FaLinkedin className="h-4 w-4" />}
-          color="bg-blue-600"
-          name="LinkedIn"
-          subtitle="Coming soon"
-          action={
-            <Button variant="outline" className="rounded-full" disabled>
-              Connect
-            </Button>
-          }
-        />
         {instagramAccounts.length === 0 ? (
           <Acc
             icon={<FaInstagram className="h-4 w-4" />}

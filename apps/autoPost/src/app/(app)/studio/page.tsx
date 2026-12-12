@@ -1,6 +1,6 @@
 "use client";
 
-import { FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaInstagram } from "react-icons/fa";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Pencil, Save, Send, Sparkles, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
@@ -12,8 +12,6 @@ import { cn } from "@/lib/utils";
 import { ImgPlaceholder } from "@/components/img-placeholder";
 import { SchedulePostDialog } from "@/components/schedule-post-dialog";
 import { mediaUrl } from "@/lib/media-url";
-
-type Platform = "instagram" | "linkedin";
 
 interface ConnectedAccount {
   id: string;
@@ -45,7 +43,7 @@ const EMPTY_RESULT: StudioResult = {
 };
 
 export default function Studio() {
-  const [platform, setPlatform] = useState<Platform>("instagram");
+  const platform = "instagram";
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
   const [topic, setTopic] = useState("");
   const [imageDirection, setImageDirection] = useState("");
@@ -61,7 +59,7 @@ export default function Studio() {
   const hasAccount = accounts.some(
     (a) => a.platform.toLowerCase() === platform
   );
-  const canPublish = platform === "instagram" && hasAccount;
+  const canPublish = hasAccount;
   const hasResult = Boolean(result.postId);
   const isTemplateImage = /-template$/.test(result.imageProvider ?? "");
 
@@ -96,9 +94,6 @@ export default function Studio() {
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error ?? "Failed to load post.");
-        if (data.platform === "linkedin" || data.platform === "instagram") {
-          setPlatform(data.platform);
-        }
         applyPost({
           postId: data.postId,
           imageUrl: data.imageUrl,
@@ -118,11 +113,7 @@ export default function Studio() {
       return;
     }
     if (!hasAccount) {
-      toast.error(
-        platform === "instagram"
-          ? "Connect Instagram first to generate on-brand posts."
-          : "Connect LinkedIn first to generate for this platform."
-      );
+      toast.error("Connect Instagram first to generate on-brand posts.");
       return;
     }
 
@@ -304,34 +295,16 @@ export default function Studio() {
           <div>
             <Label className="text-xs uppercase tracking-wider text-ink/60">Platform</Label>
             <div className="mt-2 flex gap-2">
-              <Pick
-                active={platform === "instagram"}
-                onClick={() => setPlatform("instagram")}
-                icon={<FaInstagram className="h-4 w-4" />}
-              >
+              <Pick active icon={<FaInstagram className="h-4 w-4" />}>
                 Instagram
-              </Pick>
-              <Pick
-                active={platform === "linkedin"}
-                onClick={() => setPlatform("linkedin")}
-                icon={<FaLinkedin className="h-4 w-4" />}
-              >
-                LinkedIn
               </Pick>
             </div>
             {!hasAccount && (
               <p className="mt-2 text-xs text-amber-700/80">
-                No {platform === "instagram" ? "Instagram" : "LinkedIn"} account connected.
-                {platform === "instagram" ? (
-                  <>
-                    {" "}
-                    <a href="/api/instagram/connect" className="underline">
-                      Connect Instagram
-                    </a>
-                  </>
-                ) : (
-                  " LinkedIn publishing is not available yet — you can still generate and save drafts."
-                )}
+                No Instagram account connected.{" "}
+                <a href="/api/instagram/connect" className="underline">
+                  Connect Instagram
+                </a>
               </p>
             )}
           </div>
@@ -533,13 +506,7 @@ export default function Studio() {
               className="rounded-full bg-sage-deep text-cream hover:bg-sage-deep/90 flex-1"
               onClick={handlePublish}
               disabled={!hasResult || !canPublish || publishing}
-              title={
-                !canPublish
-                  ? platform === "linkedin"
-                    ? "LinkedIn publishing is not available yet"
-                    : "Connect Instagram to publish"
-                  : undefined
-              }
+              title={!canPublish ? "Connect Instagram to publish" : undefined}
             >
               {publishing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -569,7 +536,7 @@ function Pick({
   children,
 }: {
   active: boolean;
-  onClick: () => void;
+  onClick?: () => void;
   icon: React.ReactNode;
   children: React.ReactNode;
 }) {

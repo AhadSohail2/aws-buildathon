@@ -45,7 +45,3 @@ INSTAGRAM_WEBHOOK_VERIFY_TOKEN="87536acce962435260b610298f9e15074f01d8d775a7bcc4
 # ---------- Trigger.dev - background jobs (daily check, auto-publish, approval timer) ----------
 TRIGGER_PROJECT_REF="proj_lqaqtiexpkesurjvoawk"
 TRIGGER_SECRET_KEY="tr_dev_sk_3HV39EjcBd5U62M91FhDWzTz"
-
-# ---------- OPTIONAL: LinkedIn analysis (third-party scraper API) ----------
-LINKEDIN_SCRAPER_API_URL=""
-LINKEDIN_SCRAPER_API_KEY=""

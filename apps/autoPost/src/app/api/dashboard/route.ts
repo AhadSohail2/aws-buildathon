@@ -22,8 +22,6 @@ function platformName(platform: Platform): string {
   switch (platform) {
     case "INSTAGRAM":
       return "Instagram";
-    case "LINKEDIN":
-      return "LinkedIn";
     case "FACEBOOK":
       return "Facebook";
     case "TWITTER":

@@ -32,7 +32,7 @@ function readHashtags(value: unknown): string[] {
 export interface PublishPostContext {
   /** Resolved recipient for any notification email the caller sends. */
   recipientEmail: string | null;
-  /** "Instagram", "LinkedIn", … for email copy. */
+  /** "Instagram", … for email copy. */
   platformName: string;
   userId: string;
 }

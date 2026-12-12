@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaInstagram } from "react-icons/fa";
 import { ImageIcon, Loader2, Upload, X } from "lucide-react";
 import {
   Dialog,
@@ -16,9 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-
-type Platform = "instagram" | "linkedin";
 
 interface ConnectedAccount {
   id: string;
@@ -52,7 +49,7 @@ export function UploadPostDialog({
 
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
-  const [platform, setPlatform] = useState<Platform>("instagram");
+  const platform = "instagram";
 
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -66,7 +63,7 @@ export function UploadPostDialog({
   const selectedAccount = accounts.find(
     (a) => a.platform.toLowerCase() === platform
   );
-  const canPublishInstagram = platform === "instagram" && Boolean(selectedAccount);
+  const canPublishInstagram = Boolean(selectedAccount);
 
   useEffect(() => {
     if (!open) return;
@@ -159,9 +156,7 @@ export function UploadPostDialog({
       return;
     }
     if (!selectedAccount) {
-      toast.error(
-        `Connect ${platform === "instagram" ? "Instagram" : "LinkedIn"} first.`
-      );
+      toast.error("Connect Instagram first.");
       return;
     }
     if (!caption.trim()) {
@@ -256,32 +251,18 @@ export function UploadPostDialog({
             <Label className="text-xs uppercase tracking-wider text-ink/60">
               Platform
             </Label>
-            <div className="mt-2 flex gap-2">
-              <PlatformPick
-                active={platform === "instagram"}
-                onClick={() => setPlatform("instagram")}
-                icon={<FaInstagram className="h-4 w-4" />}
-              >
-                Instagram
-              </PlatformPick>
-              <PlatformPick
-                active={platform === "linkedin"}
-                onClick={() => setPlatform("linkedin")}
-                icon={<FaLinkedin className="h-4 w-4" />}
-              >
-                LinkedIn
-              </PlatformPick>
+            <div className="mt-2 flex items-center gap-2 h-10 px-3 rounded-xl border border-sage-deep bg-sage-deep text-cream text-sm">
+              <FaInstagram className="h-4 w-4" />
+              Instagram
             </div>
             {loadingAccounts ? (
               <p className="mt-2 text-xs text-ink/50">Loading accounts…</p>
             ) : !selectedAccount ? (
               <p className="mt-2 text-xs text-amber-700/80">
-                No {platform} account connected.{" "}
-                {platform === "instagram" && (
-                  <a href="/api/instagram/connect" className="underline">
-                    Connect Instagram
-                  </a>
-                )}
+                No Instagram account connected.{" "}
+                <a href="/api/instagram/connect" className="underline">
+                  Connect Instagram
+                </a>
               </p>
             ) : (
               <p className="mt-2 text-xs text-ink/50">
@@ -452,33 +433,5 @@ export function UploadPostDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function PlatformPick({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex-1 h-10 rounded-xl text-sm flex items-center justify-center gap-2 border transition",
-        active
-          ? "bg-sage-deep text-cream border-sage-deep"
-          : "bg-background border-border/60 text-ink/70 hover:bg-cream-soft"
-      )}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }

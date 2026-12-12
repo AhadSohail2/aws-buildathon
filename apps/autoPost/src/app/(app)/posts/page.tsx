@@ -1,6 +1,6 @@
 "use client";
 
-import { FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaInstagram } from "react-icons/fa";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -115,29 +115,15 @@ function formatScheduled(value: string) {
   });
 }
 
-function PlatformIcon({
-  platform,
-  className,
-}: {
-  platform: string;
-  className?: string;
-}) {
-  const isLinkedIn = platform === "linkedin";
+function PlatformIcon({ className }: { platform?: string; className?: string }) {
   return (
     <span
       className={cn(
-        "grid place-items-center text-white",
-        isLinkedIn
-          ? "bg-blue-600"
-          : "bg-gradient-to-br from-pink-500 to-orange-500",
+        "grid place-items-center text-white bg-gradient-to-br from-pink-500 to-orange-500",
         className
       )}
     >
-      {isLinkedIn ? (
-        <FaLinkedin className="h-1/2 w-1/2" />
-      ) : (
-        <FaInstagram className="h-1/2 w-1/2" />
-      )}
+      <FaInstagram className="h-1/2 w-1/2" />
     </span>
   );
 }

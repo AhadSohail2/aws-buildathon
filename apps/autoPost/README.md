@@ -36,7 +36,7 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 | `RESEND_API_KEY` | Needed for emails (see Known gaps). |
 | `STORE_PRODUCTS_URL`, `STORE_API_KEY` | Optional: the Store app's products API. Without it, the demo catalog is used. |
 | `STORE_WHATSAPP_NUMBER` | Optional: shown on product posts under "Order on WhatsApp". |
-| `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`, `OPENAI_API_KEY`, `LINKEDIN_SCRAPER_API_URL`, `LINKEDIN_SCRAPER_API_KEY` | Optional / not used in the current setup. |
+| `GEMINI_TEXT_MODEL`, `GEMINI_IMAGE_MODEL`, `OPENAI_API_KEY` | Optional / not used in the current setup. |
 
 ### 2. Database (Neon)
 
@@ -93,7 +93,6 @@ Run three processes:
 
 - **Gemini image generation** needs billing enabled in Google AI Studio (templates are used meanwhile).
 - **Emails** (verification, approvals, post notices) need a real `RESEND_API_KEY`.
-- **LinkedIn** is coming soon.
 - **Sample products** are shown until `STORE_PRODUCTS_URL` points to the Store app's API.
 
 ### 9. Security
@@ -163,7 +162,6 @@ Set these in Vercel → Project → Settings → Environment Variables (Producti
 | `STORE_PRODUCTS_URL` | No | Store API returning a JSON array (or `{ "products": [...] }`) of products. Without it the demo catalog is used. |
 | `STORE_API_KEY` | No | Sent as `Authorization: Bearer` to `STORE_PRODUCTS_URL`. |
 | `STORE_WHATSAPP_NUMBER` | No | Shown on product posts under "Order on WhatsApp". |
-| `LINKEDIN_SCRAPER_API_URL` / `LINKEDIN_SCRAPER_API_KEY` | Only for LinkedIn | LinkedIn analysis scraper. |
 
 After the first deploy, run the database migrations once against production: `npx prisma migrate deploy` (with `DATABASE_URL` pointing at production).
 

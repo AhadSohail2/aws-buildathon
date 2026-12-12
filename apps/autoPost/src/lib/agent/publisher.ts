@@ -397,7 +397,7 @@ const ADAPTERS: Partial<Record<Platform, PublisherAdapter>> = {
 
 /**
  * Resolve the publisher adapter for a platform.
- * Returns null for platforms without an adapter yet (e.g. LinkedIn).
+ * Returns null when this platform has no publisher.
  */
 export function getPublisher(platform: Platform): PublisherAdapter | null {
   return ADAPTERS[platform] ?? null;
