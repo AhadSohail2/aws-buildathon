@@ -302,6 +302,8 @@ export interface StorePageSummary {
   visible: boolean;
   menu: "none" | "header" | "footer";
   savedAt: string;
+  /** When this page was last published; null if never. */
+  publishedAt: string | null;
   /** Draft differs from what shoppers see. */
   unpublished: boolean;
 }

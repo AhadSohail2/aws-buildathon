@@ -342,6 +342,7 @@ export function createPrismaRepository(tenant: Tenant): Repository {
         kind: p.kind === "content" || p.kind === "template" ? p.kind : ("home" as const),
         visible: p.visible, menu: (["header", "footer"].includes(p.menu) ? p.menu : "none") as "none" | "header" | "footer",
         savedAt: p.savedAt.toISOString(),
+        publishedAt: p.publishedAt ? p.publishedAt.toISOString() : null,
         unpublished: !p.publishedBlocks || JSON.stringify(p.blocks) !== JSON.stringify(p.publishedBlocks),
       })),
     ),
