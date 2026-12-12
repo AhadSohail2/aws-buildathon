@@ -14,6 +14,8 @@ describe("detectCustomerLanguage", () => {
   it("defaults to English", () => {
     expect(detectCustomerLanguage("Yes please")).toBe("en");
     expect(detectCustomerLanguage("What is the total?")).toBe("en");
+    expect(detectCustomerLanguage("cancel")).toBe("en");
+    expect(detectCustomerLanguage("Please confirm this order")).toBe("en");
   });
 });
 

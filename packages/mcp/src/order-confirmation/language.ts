@@ -4,9 +4,13 @@ export type CustomerLanguage = ConfirmationLanguage;
 
 const URDU_SCRIPT = /[\u0600-\u06FF]/;
 
-/** Roman Urdu cues — enough to prefer roman_ur over English when mixed. */
+/**
+ * Roman Urdu cues — prefer roman_ur when these appear.
+ * Avoid plain English commerce words (order, cancel, confirm, address, cash)
+ * so English messages are not misclassified.
+ */
 const ROMAN_URDU =
-  /\b(kya|kia|hai|hain|karo|karna|kardo|krdo|mujhe|bhej|bhejo|kitne|kitna|haan|han|nahi|nahin|shukriya|maaf|theek|thori|dobara|batao|dikhao|meri|mera|dukaan|order|confirm|cancel|address|bill|kul|paisay|rupees|cod|cash)\b/i;
+  /\b(kya|kia|hai|hain|karo|karna|kardo|krdo|mujhe|bhej|bhejo|kitne|kitna|haan|han|nahi|nahin|shukriya|maaf|theek|thori|dobara|batao|dikhao|meri|mera|dukaan|kul|paisay|barah|intezar|taiyaari|taiyari|rabta)\b/i;
 
 /**
  * Language of the customer's latest message.

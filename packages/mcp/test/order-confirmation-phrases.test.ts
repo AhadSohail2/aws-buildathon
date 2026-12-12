@@ -20,4 +20,9 @@ describe("matchConfirmationPhrase", () => {
     expect(matchConfirmationPhrase("haan mera address galat hai")).toBeNull();
     expect(matchConfirmationPhrase("")).toBeNull();
   });
+
+  it("does not treat bare ok as confirm even with punctuation", () => {
+    expect(matchConfirmationPhrase("ok.")).toBeNull();
+    expect(matchConfirmationPhrase("OK!")).toBeNull();
+  });
 });

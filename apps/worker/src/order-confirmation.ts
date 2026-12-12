@@ -30,6 +30,7 @@ import {
   orderTotal,
   recordConfirmationReply,
   recordIntentClassifiedInTx,
+  shouldRestartSilenceClock,
   toOrder,
   updateConfirmationAddress,
   type Order,
@@ -405,7 +406,7 @@ export async function processConfirmationReply(input: {
       messageId: inbound.id,
       body,
       language,
-      restartClock: true,
+      restartClock: shouldRestartSilenceClock("question"),
     });
     const answer = buildQuestionAnswer(
       messageCtx(row),

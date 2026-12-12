@@ -29,6 +29,12 @@ describe("order stages", () => {
     expect(canMove("no_reply", "confirmed")).toBe(true);
   });
 
+  it("does not allow packing or confirming a cancelled order", () => {
+    expect(canMove("cancelled", "packed")).toBe(false);
+    expect(canMove("cancelled", "confirmed")).toBe(false);
+    expect(canMove("cancelled", "to_confirm")).toBe(false);
+  });
+
   it("treats returned and cancelled as final, delivered can still be returned", () => {
     expect(NEXT_STAGES.returned).toEqual([]);
     expect(NEXT_STAGES.cancelled).toEqual([]);

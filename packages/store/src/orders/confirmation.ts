@@ -25,6 +25,18 @@ export {
   silenceDeadlines,
 } from "./confirmation-internal";
 
+export {
+  isReminderDue,
+  isNoReplyDue,
+  shouldRestartSilenceClock,
+  restartedSilenceDeadlines,
+  customerConfirmSetsPacked,
+  canAutoCancelParcel,
+  canPackParcel,
+  type CustomerIntent,
+  type SilenceClockRow,
+} from "./confirmation-policy";
+
 export type ConfirmationResult<T = void> =
   | ({ ok: true } & T)
   | { ok: false; error: string };

@@ -81,4 +81,64 @@ describe("classifyCustomerReply", () => {
     expect(result.intent).toBe("escalate");
     expect(result.source).toBe("model");
   });
+
+  it("matches cancel phrases without calling the model", async () => {
+    const result = await classifyCustomerReply({ message: "cancel", order });
+    expect(result).toMatchObject({ intent: "cancel", source: "phrase", language: "en" });
+    expect(generateObject).not.toHaveBeenCalled();
+  });
+
+  it("classifies factual questions from the model", async () => {
+    generateObject.mockResolvedValue({
+      object: {
+        intent: "question",
+        newAddress: null,
+        questionTopic: "total",
+        reason: null,
+      },
+    });
+    const result = await classifyCustomerReply({
+      message: "what is the total amount for this order?",
+      order,
+    });
+    expect(result).toMatchObject({
+      intent: "question",
+      source: "model",
+      questionTopic: "total",
+      language: "en",
+    });
+  });
+
+  it("escalates complex questions the model marks as other", async () => {
+    generateObject.mockResolvedValue({
+      object: {
+        intent: "question",
+        newAddress: null,
+        questionTopic: "other",
+        reason: "Needs a person",
+      },
+    });
+    const result = await classifyCustomerReply({
+      message: "can you swap size and also change the fee?",
+      order,
+    });
+    expect(result.intent).toBe("escalate");
+    expect(result.source).toBe("model");
+  });
+
+  it("accepts model confirm for longer yes-style sentences", async () => {
+    generateObject.mockResolvedValue({
+      object: {
+        intent: "confirm",
+        newAddress: null,
+        questionTopic: null,
+        reason: null,
+      },
+    });
+    const result = await classifyCustomerReply({
+      message: "yes please go ahead with this order",
+      order,
+    });
+    expect(result).toMatchObject({ intent: "confirm", source: "model" });
+  });
 });
