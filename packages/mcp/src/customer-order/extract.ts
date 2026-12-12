@@ -145,8 +145,8 @@ export function fallbackExtract(input: {
     };
   }
 
-  // product / greeting
-  if (/^(hi|hello|hey|assalam|salam|salamualaikum)\b/i.test(text) && text.split(/\s+/).length <= 4) {
+  // Greetings and small talk are not product names.
+  if (isSocialMessage(text)) {
     return emptyExtraction("greeting", "fallback");
   }
 
@@ -160,6 +160,36 @@ export function fallbackExtract(input: {
     address: null,
     source: "fallback",
   };
+}
+
+const SOCIAL_FILLER =
+  /^(?:there|sir|bhai|ji|jee|bro|dear|please|pls|team|dost)?$/i;
+
+/**
+ * Hello, salam, thanks, and short small talk.
+ * These must never be searched as product names.
+ */
+export function isSocialMessage(text: string): boolean {
+  const value = text
+    .trim()
+    .replace(/[.!?؟]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!value || value.length > 80) return false;
+
+  if (
+    /^(?:hi+|hello+|hey+|helo|salam|aoa|assalam(?:u ?alaikum| o alaikum)?|as+alam(?:u ?alaikum| o alaikum)?|salamualaikum|good (?:morning|evening|afternoon|night)|thanks|thank you|thx|shukriya|jazakallah|how are you|how r you|how're you|kya haal(?: hai)?|kaise ho|kese ho|kya scene)$/i.test(
+      value,
+    )
+  ) {
+    return true;
+  }
+
+  const prefixed = value.match(
+    /^(?:hi+|hello+|hey+|salam|aoa|assalam(?:u ?alaikum| o alaikum)?)\b\s*(.*)$/i,
+  );
+  if (!prefixed) return false;
+  return SOCIAL_FILLER.test((prefixed[1] ?? "").trim());
 }
 
 function emptyExtraction(intent: ExtractionIntent, source: SlotExtraction["source"]): SlotExtraction {
@@ -239,9 +269,18 @@ export async function extractCustomerSlots(input: {
       ].join("\n"),
     });
 
+    const productQuery = object.productQuery?.trim() || null;
+    const socialOnProductSlot =
+      (input.pendingSlot === "product" || input.pendingSlot === "more_items") &&
+      (isSocialMessage(input.message) || (productQuery != null && isSocialMessage(productQuery)));
+
+    if (socialOnProductSlot) {
+      return emptyExtraction("greeting", "model");
+    }
+
     return {
       intent: object.intent,
-      productQuery: object.productQuery?.trim() || null,
+      productQuery,
       qty: object.qty,
       variant: object.variant?.trim() || null,
       name: object.name?.trim() || null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveOrderLanguage } from "../src/customer-order/language";
-import { fallbackExtract } from "../src/customer-order/extract";
+import { fallbackExtract, isSocialMessage } from "../src/customer-order/extract";
 import { renderReplyBrief } from "../src/customer-order/templates";
 
 describe("resolveOrderLanguage", () => {
@@ -35,6 +35,21 @@ describe("fallbackExtract", () => {
 
   it("reads qty from the message on the qty slot", () => {
     expect(fallbackExtract({ message: "2", pendingSlot: "qty" }).qty).toBe(2);
+  });
+
+  it("treats greetings and small talk as greetings, not product names", () => {
+    for (const message of ["hello", "Hi there", "assalam o alaikum", "how are you", "thanks"]) {
+      const extracted = fallbackExtract({ message, pendingSlot: "product" });
+      expect(extracted.intent).toBe("greeting");
+      expect(extracted.productQuery).toBeNull();
+    }
+    expect(isSocialMessage("salam bhai")).toBe(true);
+  });
+
+  it("still treats a product phrase as a product", () => {
+    const extracted = fallbackExtract({ message: "White Lawn Suit", pendingSlot: "product" });
+    expect(extracted.intent).toBe("product");
+    expect(extracted.productQuery).toBe("White Lawn Suit");
   });
 });
 

@@ -56,6 +56,45 @@ function extraction(over: Partial<SlotExtraction> = {}): SlotExtraction {
 }
 
 describe("reduceCustomerOrder", () => {
+  it("greets even when a search result was attached for the same turn", () => {
+    const result = reduceCustomerOrder({
+      draft: emptyDraft("en"),
+      extraction: extraction({ intent: "greeting" }),
+      facts: facts({
+        search: { exact: null, matches: [], suggestions: [] },
+      }),
+      phone: "+92 300 1234567",
+      messageText: "hello",
+    });
+    expect(result.brief.kind).toBe("greeting");
+  });
+
+  it("does not treat hello as a missing product when the extractor mislabels it", () => {
+    const result = reduceCustomerOrder({
+      draft: emptyDraft("en"),
+      extraction: extraction({ intent: "product", productQuery: "hello" }),
+      facts: facts({
+        search: { exact: null, matches: [], suggestions: [] },
+      }),
+      phone: "+92 300 1234567",
+      messageText: "hello",
+    });
+    expect(result.brief.kind).toBe("greeting");
+  });
+
+  it("asks what they want instead of searching an unrelated message", () => {
+    const result = reduceCustomerOrder({
+      draft: emptyDraft("en"),
+      extraction: extraction({ intent: "unrelated" }),
+      facts: facts({
+        search: { exact: null, matches: [], suggestions: [] },
+      }),
+      phone: "+92 300 1234567",
+      messageText: "what is the weather",
+    });
+    expect(result.brief.kind).toBe("unrelated");
+  });
+
   it("greets when the customer says salam", () => {
     const result = reduceCustomerOrder({
       draft: emptyDraft("roman_ur"),

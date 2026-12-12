@@ -1,4 +1,5 @@
 import { deliveryFor, matchCity, suggestCity, type ShopProduct } from "@crackastore/store";
+import { isSocialMessage } from "./extract";
 import {
   matchMoreItemsNo,
   matchMoreItemsYes,
@@ -367,7 +368,11 @@ export function reduceCustomerOrder(input: {
     if (matchMoreItemsNo(messageText) || extraction.intent === "more_no") {
       return goToDetailsOrSummary(draft, facts, phone);
     }
-    if (extraction.productQuery || extraction.intent === "product") {
+    if (
+      (extraction.productQuery || extraction.intent === "product") &&
+      !isSocialMessage(messageText) &&
+      !(extraction.productQuery && isSocialMessage(extraction.productQuery))
+    ) {
       draft = { ...draft, pendingSlot: "product" };
     } else if (!matchOrderCancel(messageText) && extraction.intent !== "cancel") {
       return {
@@ -525,12 +530,32 @@ export function reduceCustomerOrder(input: {
     return { draft, brief: { kind: "ask_address" }, shouldPlace: false };
   }
 
-  // Product collection (default)
-  if (extraction.productQuery || extraction.intent === "product" || facts.search) {
-    const query = extraction.productQuery ?? messageText.trim();
-    if (query) {
-      return handleProductSearch(draft, facts, query, extraction.qty, extraction.variant);
-    }
+  // Hello / thanks while choosing a product is a greeting, never a catalog miss.
+  if (
+    draft.pendingSlot === "product" &&
+    !draft.pendingProductId &&
+    (isSocialMessage(messageText) ||
+      extraction.intent === "greeting" ||
+      (extraction.productQuery != null && isSocialMessage(extraction.productQuery)))
+  ) {
+    return {
+      draft: { ...draft, pendingSlot: "product" },
+      brief: draft.lines.length
+        ? { kind: "ask_product" }
+        : { kind: "greeting", storeName: facts.storeName },
+      shouldPlace: false,
+    };
+  }
+
+  // Search only when they actually named or asked for a product.
+  const productQuery = extraction.productQuery?.trim() || null;
+  if (
+    extraction.intent === "product" &&
+    productQuery &&
+    !isSocialMessage(messageText) &&
+    !isSocialMessage(productQuery)
+  ) {
+    return handleProductSearch(draft, facts, productQuery, extraction.qty, extraction.variant);
   }
 
   if (extraction.intent === "greeting" || (!linesReady(draft) && !messageText.trim())) {
@@ -558,15 +583,12 @@ export function reduceCustomerOrder(input: {
   }
 
   if (!draft.lines.length && !draft.pendingProductId) {
-    if (messageText.trim() && !extraction.productQuery) {
-      // Fallback: treat message as product query when on product slot.
-      return handleProductSearch(draft, facts, messageText.trim(), extraction.qty, extraction.variant);
-    }
     return {
       draft: { ...draft, pendingSlot: "product" },
-      brief: draft.lines.length === 0 && !messageText.trim()
-        ? { kind: "greeting", storeName: facts.storeName }
-        : { kind: "ask_product" },
+      brief:
+        !messageText.trim() || extraction.intent === "greeting" || isSocialMessage(messageText)
+          ? { kind: "greeting", storeName: facts.storeName }
+          : { kind: "ask_product" },
       shouldPlace: false,
     };
   }

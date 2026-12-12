@@ -12,7 +12,7 @@ import {
 import { generateText, type LanguageModel } from "ai";
 import { createAdminModel } from "../model";
 import { loadOrCreateDraft, saveDraft } from "./draft-store";
-import { extractCustomerSlots } from "./extract";
+import { extractCustomerSlots, isSocialMessage } from "./extract";
 import { resolveOrderLanguage } from "./language";
 import { markDraftPlaced, reduceCustomerOrder } from "./reducer";
 import { renderReplyBrief } from "./templates";
@@ -144,17 +144,15 @@ export async function runCustomerOrderTurn(
           }
         : null;
 
+    const productQuery = extraction.productQuery?.trim() ?? "";
     const needsSearch =
-      Boolean(extraction.productQuery) ||
-      draft.pendingSlot === "product" ||
-      extraction.intent === "product";
+      extraction.intent === "product" &&
+      productQuery.length > 0 &&
+      !isSocialMessage(input.messageText) &&
+      !isSocialMessage(productQuery);
 
     const search = needsSearch
-      ? await searchShopProducts(
-          input.storeId,
-          extraction.productQuery ?? input.messageText.trim(),
-          5,
-        )
+      ? await searchShopProducts(input.storeId, productQuery, 5)
       : null;
 
     const pendingProduct = draft.pendingProductId
@@ -302,8 +300,17 @@ async function maybePolish(
   model?: LanguageModel,
 ): Promise<string> {
   if (!process.env.AI_API_KEY?.trim() && !model) return text;
-  // Keep structured summaries / errors exact.
-  if (brief.kind === "summary" || brief.kind === "placed" || brief.kind === "error") {
+  // Keep structured summaries / errors exact, and never let a rewrite
+  // turn a greeting or a clarifying question into a product miss.
+  if (
+    brief.kind === "summary" ||
+    brief.kind === "placed" ||
+    brief.kind === "error" ||
+    brief.kind === "greeting" ||
+    brief.kind === "unrelated" ||
+    brief.kind === "ask_product" ||
+    brief.kind === "stale_reset"
+  ) {
     return text;
   }
   try {
